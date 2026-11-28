@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>Piece</title>
+<meta name="description" content="Product detail.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500;6..96,600&family=Jost:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="assets/css/runway.css">
+<link rel="stylesheet" href="assets/css/site.css">
+<link rel="stylesheet" href="assets/css/pages.css">
+</head>
+<body>
+
+<main class="page page--product">
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="shop.html">Shop</a>
+    <span aria-hidden="true">/</span>
+    <span data-crumb></span>
+  </nav>
+
+  <div class="pdp" data-pdp hidden>
+    <div class="pdp__media">
+      <img data-pdp-image alt="" width="400" height="500">
+    </div>
+
+    <div class="pdp__info">
+      <p class="pdp__type" data-pdp-type></p>
+      <h1 class="pdp__name" data-pdp-name></h1>
+      <p class="pdp__price" data-pdp-price></p>
+      <p class="pdp__blurb" data-pdp-blurb></p>
+
+      <fieldset class="pdp__opt">
+        <legend data-pdp-optname>Size</legend>
+        <div class="pdp__sizes" data-pdp-sizes></div>
+      </fieldset>
+
+      <button class="pdp__add" type="button" data-pdp-add>Add to bag</button>
+      <p class="pdp__msg" role="status" aria-live="polite" data-pdp-msg></p>
+
+      <dl class="pdp__meta">
+        <dt>Fit</dt><dd>Relaxed through the body. Take your usual size.</dd>
+        <dt>Care</dt><dd>Cold wash, dry flat, warm iron on the reverse.</dd>
+        <dt>Shipping</dt><dd>Complimentary over $200. Returns within 30 days.</dd>
+      </dl>
+    </div>
+  </div>
+
+  <p class="pdp__missing" data-pdp-missing hidden>
+    That piece could not be found. <a href="shop.html">Back to the shop</a>.
+  </p>
+
+  <section class="pdp__also" data-also hidden>
+    <h2 class="section-title">Styled with</h2>
+    <ul class="grid grid--4" data-also-grid role="list"></ul>
+  </section>
+</main>
+
+<script src="assets/data/site.js" defer></script>
+<script src="assets/data/catalog.js" defer></script>
+<script src="assets/js/chrome.js" defer></script>
+<script src="assets/js/bag.js" defer></script>
+<script src="assets/js/product.js" defer></script>
+</body>
+</html>

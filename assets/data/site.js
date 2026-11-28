@@ -1,0 +1,70 @@
+/* ------------------------------------------------------------------
+   Brand + site configuration.
+   Change BRAND.name here and it updates the wordmark, every page title,
+   the vendor lines in the runway panel and the footer. One place only.
+------------------------------------------------------------------- */
+(function (w) {
+  'use strict';
+
+  w.SITE = {
+    brand: {
+      name: 'SANJU',
+      /* Shown under the wordmark in the footer. */
+      tagline: 'Quiet luxury, cut for the way you actually dress.',
+      /* Wordmark letter-spacing, tuned per brand name length. */
+      tracking: '.42em'
+    },
+
+    nav: [
+      { label: 'Home', href: 'index.html' },
+      { label: 'Shop', href: 'shop.html' },
+      { label: 'Lookbook', href: 'index.html#runway' },
+      { label: 'Account', href: 'account.html' }
+    ],
+
+    /* Hidden on phones (spec 12.1 hides nav links 2 and 3). */
+    navHideOnPhone: ['Shop', 'Lookbook'],
+
+    footer: [
+      {
+        title: 'Shop',
+        links: [
+          { label: 'All pieces', href: 'shop.html' },
+          { label: 'Knitwear', href: 'shop.html?category=Knitwear' },
+          { label: 'Footwear', href: 'shop.html?category=Footwear' },
+          { label: 'Jersey', href: 'shop.html?category=Jersey' }
+        ]
+      },
+      {
+        title: 'Client care',
+        links: [
+          { label: 'Sizing guide', href: 'account.html#sizing' },
+          { label: 'Shipping & returns', href: 'account.html#shipping' },
+          { label: 'Care instructions', href: 'account.html#care' },
+          { label: 'Contact', href: 'account.html#contact' }
+        ]
+      },
+      {
+        title: 'Maison',
+        links: [
+          { label: 'Our story', href: 'account.html#story' },
+          { label: 'Materials', href: 'account.html#materials' },
+          { label: 'Stockists', href: 'account.html#stockists' },
+          { label: 'Journal', href: 'account.html#journal' }
+        ]
+      }
+    ],
+
+    /* The runway home-page module copy. */
+    runway: {
+      title: 'Wear the Season.',
+      sub: 'Six looks, styled head to toe. Tap a pin to see the piece.',
+      panelTitle: 'In this look',
+      bundleTitle: 'Complete the look',
+      ctaAdd: 'Add full look to bag',
+      ctaDone: 'Full look in your bag',
+      hint: 'Tap a dot to shop the piece',
+      word: 'Look'
+    }
+  };
+})(window);

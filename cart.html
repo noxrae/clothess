@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>Your bag</title>
+<meta name="description" content="Your styling bag.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500;6..96,600&family=Jost:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="assets/css/runway.css">
+<link rel="stylesheet" href="assets/css/site.css">
+<link rel="stylesheet" href="assets/css/pages.css">
+</head>
+<body>
+
+<main class="page page--cart">
+  <header class="page-head">
+    <p class="page-kicker">Styling bag</p>
+    <h1 class="page-title">Your bag</h1>
+    <p class="page-sub">Saved on this device. No payment is collected in this demonstration storefront.</p>
+  </header>
+
+  <div class="cart" data-cart>
+    <div class="cart__list" data-cart-list></div>
+
+    <aside class="cart__summary" data-cart-summary hidden>
+      <h2 class="section-title">Summary</h2>
+      <dl class="cart__totals">
+        <dt>Subtotal</dt><dd data-cart-subtotal></dd>
+        <dt>Shipping</dt><dd data-cart-shipping></dd>
+      </dl>
+      <p class="cart__total"><span>Total</span><strong data-cart-total></strong></p>
+      <button class="cart__checkout" type="button" data-checkout>Proceed to checkout</button>
+      <button class="cart__export" type="button" data-export>Download shortlist</button>
+      <p class="cart__note" role="status" aria-live="polite" data-cart-note></p>
+    </aside>
+  </div>
+</main>
+
+<script src="assets/data/site.js" defer></script>
+<script src="assets/data/catalog.js" defer></script>
+<script src="assets/js/chrome.js" defer></script>
+<script src="assets/js/bag.js" defer></script>
+<script src="assets/js/cart.js" defer></script>
+</body>
+</html>

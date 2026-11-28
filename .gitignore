@@ -1,0 +1,30 @@
+# OS
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*~
+
+# Dependencies / build output (none today, but keep them out)
+node_modules/
+dist/
+build/
+.cache/
+
+# Local env
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# Screenshots and scratch output
+*.png.tmp
+/tmp/

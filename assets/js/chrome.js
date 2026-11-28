@@ -1,0 +1,134 @@
+/* ------------------------------------------------------------------
+   Shared site chrome — header, footer, styling-bag dialog, toast.
+   Injected into every page so there is one source for all of them.
+   Must run before bag.js and runway.js (script order in each page).
+------------------------------------------------------------------- */
+(function (w, d) {
+  'use strict';
+
+  var S = w.SITE;
+  if (!S) return;
+
+  var here = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+
+  function el(tag, cls, attrs) {
+    var n = d.createElement(tag);
+    if (cls) n.className = cls;
+    if (attrs) for (var k in attrs) if (attrs[k] != null) n.setAttribute(k, attrs[k]);
+    return n;
+  }
+
+  /* ---------------- header ---------------- */
+  function header() {
+    var h = el('header', 'site-header shopify-section-group-header-group');
+
+    var brand = el('a', 'brand', { href: 'index.html', 'aria-label': S.brand.name + ' home' });
+    var mark = el('span', 'brand-mark');
+    mark.textContent = S.brand.name;
+    mark.style.letterSpacing = S.brand.tracking;
+    brand.appendChild(mark);
+    h.appendChild(brand);
+
+    var nav = el('nav', null, { 'aria-label': 'Main navigation' });
+    S.nav.forEach(function (link) {
+      var a = el('a', null, { href: link.href });
+      a.textContent = link.label;
+      var target = link.href.split('#')[0].toLowerCase();
+      if (target === here) a.setAttribute('aria-current', 'page');
+      if (S.navHideOnPhone.indexOf(link.label) > -1) a.classList.add('hide-phone');
+      nav.appendChild(a);
+    });
+    h.appendChild(nav);
+
+    var bag = el('button', null, { id: 'open-bag', type: 'button', 'aria-label': 'Open styling bag' });
+    bag.innerHTML =
+      '<svg width="22" height="24" viewBox="0 0 24 26" fill="none" stroke="currentColor" ' +
+      'stroke-width="1.3" aria-hidden="true"><path d="M4 8h16l1 16H3L4 8zM8 8V6a4 4 0 0 1 8 0v2"/></svg>' +
+      '<span data-cart-count>0</span>';
+    h.appendChild(bag);
+
+    return h;
+  }
+
+  /* ---------------- footer ---------------- */
+  function footer() {
+    var f = el('footer', 'site-footer');
+    var inner = el('div', 'site-footer__inner');
+
+    var lead = el('div', 'site-footer__lead');
+    var mk = el('span', 'brand-mark brand-mark--lg');
+    mk.textContent = S.brand.name;
+    mk.style.letterSpacing = S.brand.tracking;
+    lead.appendChild(mk);
+    var tag = el('p', 'site-footer__tagline');
+    tag.textContent = S.brand.tagline;
+    lead.appendChild(tag);
+    inner.appendChild(lead);
+
+    var cols = el('div', 'site-footer__cols');
+    S.footer.forEach(function (col) {
+      var c = el('div', 'site-footer__col');
+      var t = el('h4');
+      t.textContent = col.title;
+      c.appendChild(t);
+      var ul = el('ul');
+      col.links.forEach(function (link) {
+        var li = d.createElement('li');
+        var a = el('a', null, { href: link.href });
+        a.textContent = link.label;
+        li.appendChild(a);
+        ul.appendChild(li);
+      });
+      c.appendChild(ul);
+      cols.appendChild(c);
+    });
+    inner.appendChild(cols);
+    f.appendChild(inner);
+
+    var base = el('div', 'site-footer__base');
+    var small = d.createElement('p');
+    small.textContent = '© ' + new Date().getFullYear() + ' ' + S.brand.name +
+      '. A demonstration storefront — no payment is collected.';
+    base.appendChild(small);
+    f.appendChild(base);
+
+    return f;
+  }
+
+  /* ---------------- bag dialog + toast ---------------- */
+  function bagDialog() {
+    var dlg = el('dialog', null, { id: 'bag-dialog' });
+    dlg.innerHTML =
+      '<div class="bag-heading">' +
+        '<h2>Your styling bag</h2>' +
+        '<button id="close-bag" type="button" aria-label="Close styling bag">&times;</button>' +
+      '</div>' +
+      '<p class="bag-note">A local outfit shortlist saved on this device. ' +
+        'No payment or order is collected here.</p>' +
+      '<div id="bag-items"></div>' +
+      '<p id="bag-total"></p>' +
+      '<button id="export-bag" type="button">Download outfit shortlist</button>';
+    return dlg;
+  }
+
+  /* ---------------- mount ---------------- */
+  function mount() {
+    if (!d.querySelector('.site-header')) d.body.insertBefore(header(), d.body.firstChild);
+
+    if (!d.querySelector('.site-footer') && !d.body.hasAttribute('data-no-footer')) {
+      d.body.appendChild(footer());
+    }
+    if (!d.getElementById('bag-dialog')) d.body.appendChild(bagDialog());
+    if (!d.getElementById('bag-status')) {
+      d.body.appendChild(el('div', null, {
+        id: 'bag-status', role: 'status', 'aria-live': 'polite'
+      }));
+    }
+
+    /* page title follows the brand */
+    if (d.title.indexOf('—') === -1) d.title = d.title + ' — ' + S.brand.name;
+  }
+
+  if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', mount);
+  else mount();
+})(window, document);

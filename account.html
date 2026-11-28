@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>Account</title>
+<meta name="description" content="Your account, sizing, shipping and care.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500;6..96,600&family=Jost:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="assets/css/runway.css">
+<link rel="stylesheet" href="assets/css/site.css">
+<link rel="stylesheet" href="assets/css/pages.css">
+</head>
+<body>
+
+<main class="page page--account">
+  <header class="page-head">
+    <p class="page-kicker">Client</p>
+    <h1 class="page-title">Account</h1>
+    <p class="page-sub">Sign in to follow an order, keep your sizes and save looks across devices.</p>
+  </header>
+
+  <div class="account">
+    <section class="account__auth" aria-labelledby="signin-title">
+      <h2 class="section-title" id="signin-title">Sign in</h2>
+      <form class="form" data-signin novalidate>
+        <label class="field">
+          <span>Email</span>
+          <input type="email" name="email" autocomplete="email" required placeholder="you@example.com">
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input type="password" name="password" autocomplete="current-password" required minlength="8">
+        </label>
+        <button class="btn btn--solid" type="submit">Sign in</button>
+        <p class="form__msg" role="status" aria-live="polite" data-signin-msg></p>
+        <p class="bag-note">Accounts are not connected in this demonstration storefront.</p>
+      </form>
+    </section>
+
+    <section class="account__info">
+      <article id="sizing">
+        <h2 class="section-title">Sizing guide</h2>
+        <p>Pieces are cut relaxed through the body and shoulder. Take your usual size for the intended
+           fit, or size down for a closer line. Footwear runs true to European sizing.</p>
+        <table class="table">
+          <caption class="rw__sr">Ready-to-wear measurements in centimetres</caption>
+          <thead><tr><th scope="col">Size</th><th scope="col">Chest</th><th scope="col">Length</th></tr></thead>
+          <tbody>
+            <tr><td>S</td><td>108</td><td>68</td></tr>
+            <tr><td>M</td><td>114</td><td>70</td></tr>
+            <tr><td>L</td><td>120</td><td>72</td></tr>
+            <tr><td>XL</td><td>126</td><td>74</td></tr>
+          </tbody>
+        </table>
+      </article>
+
+      <article id="shipping">
+        <h2 class="section-title">Shipping &amp; returns</h2>
+        <p>Complimentary shipping on orders over $200. Standard delivery arrives in three to five
+           working days. Returns are accepted within 30 days, unworn and with tags attached.</p>
+      </article>
+
+      <article id="care">
+        <h2 class="section-title">Care</h2>
+        <p>Cold wash on a gentle cycle, dry flat away from direct heat, and iron on the reverse.
+           Knitwear is best stored folded rather than hung.</p>
+      </article>
+
+      <article id="materials">
+        <h2 class="section-title">Materials</h2>
+        <p>Jersey is a heavyweight combed cotton. Knitwear is a brushed-back loopback. Footwear uses
+           full-grain leather and nubuck on a bone rubber midsole.</p>
+      </article>
+
+      <article id="story">
+        <h2 class="section-title">Our story</h2>
+        <p>We make a small number of pieces each season and keep them in the line for as long as they
+           are worn. Every look on the runway is built from stock we actually hold.</p>
+      </article>
+
+      <article id="contact">
+        <h2 class="section-title">Contact</h2>
+        <p>Client care is available weekdays. Use the form above or write to the studio, and we will
+           come back to you within one working day.</p>
+      </article>
+    </section>
+  </div>
+</main>
+
+<script src="assets/data/site.js" defer></script>
+<script src="assets/data/catalog.js" defer></script>
+<script src="assets/js/chrome.js" defer></script>
+<script src="assets/js/bag.js" defer></script>
+<script src="assets/js/account.js" defer></script>
+</body>
+</html>

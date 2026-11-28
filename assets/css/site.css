@@ -1,0 +1,78 @@
+/* ------------------------------------------------------------------
+   Site chrome — styling bag dialog + toast (prompt.txt 10.3)
+------------------------------------------------------------------- */
+
+#bag-dialog {
+  border: 1px solid #d9d9d9;
+  background: #fff;
+  color: #151413;
+  padding: 24px;
+  width: min(560px, 100vw - 32px);
+  max-height: 85dvh;
+  overflow: auto;
+}
+#bag-dialog::backdrop {
+  background: #0005;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.bag-heading { display: flex; justify-content: space-between; gap: 20px; align-items: flex-start; }
+.bag-heading h2 { font-size: 25px; font-weight: 400; margin: 0; }
+#close-bag {
+  font-size: 28px;
+  width: 44px; height: 44px;
+  background: none; border: 0;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.bag-note { font-size: 12px; color: #666; line-height: 1.5; }
+
+.bag-row {
+  display: grid;
+  grid-template-columns: 60px 1fr auto;
+  gap: 18px;
+  align-items: center;
+  padding: 18px 0;
+  border-bottom: 1px solid #ddd;
+}
+.bag-row img { width: 60px; height: 80px; object-fit: contain; }
+.bag-row h3 { font-size: 14px; font-weight: 400; margin: 0 0 8px; }
+.bag-row p { font-size: 12px; margin: 0 0 8px; }
+.bag-row a { font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
+.bag-remove {
+  font-size: 20px;
+  padding: 12px;
+  background: none; border: 0;
+  cursor: pointer;
+  line-height: 1;
+}
+
+#bag-total { text-align: right; font-size: 15px; padding: 12px 0; margin: 0; }
+
+#export-bag {
+  background: #151413;
+  color: #fff;
+  border: 0;
+  padding: 16px 20px;
+  width: 100%;
+  cursor: pointer;
+}
+#export-bag:disabled { opacity: .4; cursor: default; }
+
+#bag-status {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #151413;
+  color: #fff;
+  padding: 12px 20px;
+  font-size: 12px;
+  z-index: 2147483002;
+  opacity: 0;
+  transition: opacity .25s;
+  pointer-events: none;
+}
+#bag-status.is-on { opacity: 1; }
