@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in — SANJU admin</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Jost:wght@300;400;500&display=swap">
+<link rel="stylesheet" href="assets/admin.css">
+</head>
+<body>
+
+<div class="login">
+  <form class="login__card" id="form" novalidate>
+    <div class="login__brand">SANJU</div>
+    <p class="login__sub">Administration</p>
+
+    <div class="field">
+      <label for="email">Email</label>
+      <input type="email" id="email" name="email" autocomplete="email" required>
+    </div>
+
+    <div class="field">
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password" autocomplete="current-password" required>
+    </div>
+
+    <button class="btn btn--solid" type="submit" id="submit" style="width:100%">Sign in</button>
+    <p class="login__msg" id="msg" role="status" aria-live="polite"></p>
+  </form>
+</div>
+
+<script type="module">
+import { signIn, currentProfile } from '../assets/js/sb.js';
+
+const form = document.getElementById('form');
+const msg = document.getElementById('msg');
+const submit = document.getElementById('submit');
+
+const next = new URLSearchParams(location.search).get('next') || 'index.html';
+
+/* Already signed in and already an admin? Skip the form. */
+try {
+  const p = await currentProfile();
+  if (p && (p.role === 'admin' || p.role === 'staff')) location.replace(next);
+} catch { /* not signed in — show the form */ }
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  msg.textContent = '';
+
+  const email = form.email.value.trim();
+  const password = form.password.value;
+
+  if (!email || !password) {
+    msg.textContent = 'Enter your email and password.';
+    return;
+  }
+
+  submit.disabled = true;
+  submit.textContent = 'Signing in…';
+
+  try {
+    await signIn(email, password);
+    const profile = await currentProfile();
+
+    if (!profile) {
+      msg.textContent = 'Signed in, but no profile row exists for this account.';
+    } else if (profile.role !== 'admin' && profile.role !== 'staff') {
+      msg.innerHTML =
+        'This account does not have the admin role. Run this in the Supabase SQL editor:<br>' +
+        `<code>update profiles set role = 'admin' where id = '${profile.id}';</code>`;
+    } else {
+      location.replace(next);
+      return;
+    }
+  } catch (err) {
+    msg.textContent = /invalid login/i.test(err.message || '')
+      ? 'That email and password do not match.'
+      : (err.message || 'Could not sign in.');
+  }
+
+  submit.disabled = false;
+  submit.textContent = 'Sign in';
+});
+</script>
+</body>
+</html>

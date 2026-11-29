@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard — SANJU admin</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Jost:wght@300;400;500&display=swap">
+<link rel="stylesheet" href="assets/admin.css">
+</head>
+<body>
+
+<main>
+  <div class="topbar">
+    <div>
+      <h1>Dashboard</h1>
+      <p id="greeting"></p>
+    </div>
+    <div class="topbar__actions">
+      <a class="btn" href="products.html">Products</a>
+      <a class="btn btn--solid" href="product-edit.html">New product</a>
+    </div>
+  </div>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="card">
+    <h2 class="card__title">Setup</h2>
+    <p class="card__sub">What still needs doing before the store can take an order.</p>
+    <div id="checklist" class="loading">Checking…</div>
+  </div>
+
+  <div class="card">
+    <h2 class="card__title">Low stock</h2>
+    <p class="card__sub">Variants at or below their low-stock threshold.</p>
+    <div id="low" class="loading">Loading…</div>
+  </div>
+</main>
+
+<script type="module">
+import { mountShell, toast, reportError, money, escapeHtml, el } from './assets/shell.js';
+import { products, categories, looks, orders, inventory, settings } from '../assets/js/db.js';
+
+const profile = await mountShell();
+if (profile) {
+  document.getElementById('greeting').textContent =
+    `Signed in as ${profile.full_name || profile.email}.`;
+
+  /* ---------- stats ---------- */
+  const statsEl = document.getElementById('stats');
+  function stat(label, value, note) {
+    return el('div', { class: 'stat' },
+      el('div', { class: 'stat__label' }, label),
+      el('div', { class: 'stat__value' }, value),
+      note ? el('div', { class: 'stat__note' }, note) : null);
+  }
+
+  try {
+    const [prodRows, lookRows, orderStats] = await Promise.all([
+      products.list({ limit: 500 }),
+      looks.list(),
+      orders.stats()
+    ]);
+
+    const active = prodRows.filter((p) => p.status === 'active').length;
+    const published = lookRows.filter((l) => l.is_published).length;
+
+    statsEl.append(
+      stat('Revenue', money.format(orderStats.revenue), 'Paid orders'),
+      stat('Orders', String(orderStats.total), `${orderStats.today} today · ${orderStats.pending} pending`),
+      stat('Products', String(prodRows.length), `${active} active`),
+      stat('Looks', String(lookRows.length), `${published} published`)
+    );
+
+    /* ---------- setup checklist ---------- */
+    const [cats, cfg] = await Promise.all([categories.list(), settings.all()]);
+    const store = cfg.store || {};
+
+    const checks = [
+      { done: cats.length > 0, text: `${cats.length} categories`,
+        hint: 'Add the ranges you sell', href: 'categories.html' },
+      { done: prodRows.length > 0, text: `${prodRows.length} products`,
+        hint: 'Add your first product', href: 'product-edit.html' },
+      { done: active > 0, text: `${active} products visible to shoppers`,
+        hint: 'Products stay hidden until their status is Active', href: 'products.html' },
+      { done: published > 0, text: `${published} looks on the home carousel`,
+        hint: 'Upload a model and pin its products', href: 'lookbook.html' },
+      { done: Boolean(store.email && store.phone), text: 'Store contact details',
+        hint: 'Needed on invoices and the Contact page', href: 'settings.html' },
+      { done: Boolean(store.gstin), text: 'GSTIN',
+        hint: 'Needed on tax invoices', href: 'settings.html' },
+      { done: false, text: 'Razorpay keys',
+        hint: 'Added when you supply them — checkout is inactive until then', href: 'settings.html' }
+    ];
+
+    const list = el('div');
+    checks.forEach((c) => {
+      list.append(el('div', {
+        style: 'display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line)'
+      },
+        el('span', {
+          style: `flex:0 0 auto;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;
+                  font-size:11px;margin-top:1px;
+                  background:${c.done ? '#eaf3ed' : '#f4f3f1'};
+                  color:${c.done ? 'var(--ok)' : 'var(--muted)'};
+                  border:1px solid ${c.done ? '#bcdcc8' : 'var(--line-strong)'}`
+        }, c.done ? '✓' : ''),
+        el('div', { style: 'flex:1 1 auto;min-width:0' },
+          el('div', { style: 'font-size:13px' }, c.text),
+          el('div', { style: 'font-size:11px;color:var(--muted);margin-top:3px' }, c.hint)),
+        el('a', { class: 'btn btn--sm', href: c.href }, c.done ? 'Edit' : 'Set up')));
+    });
+    const cl = document.getElementById('checklist');
+    cl.className = '';
+    cl.replaceChildren(list);
+
+    /* ---------- low stock ---------- */
+    const lowEl = document.getElementById('low');
+    const low = await inventory.lowStock();
+    if (!low.length) {
+      lowEl.className = 'empty';
+      lowEl.replaceChildren(el('p', {}, 'Nothing is running low.'));
+    } else {
+      const t = el('table', {},
+        el('thead', {}, el('tr', {},
+          el('th', {}, 'Product'), el('th', {}, 'SKU'),
+          el('th', { class: 'num' }, 'In stock'), el('th', { class: 'num' }, 'Threshold'))),
+        el('tbody', {}, low.map((v) => el('tr', {},
+          el('td', {}, v.product?.title || '—'),
+          el('td', {}, v.sku || '—'),
+          el('td', { class: 'num' },
+            el('span', { class: 'pill pill--low' }, String(v.stock_quantity))),
+          el('td', { class: 'num' }, String(v.low_stock_threshold))))));
+      lowEl.className = '';
+      lowEl.replaceChildren(t);
+    }
+  } catch (err) {
+    reportError(err);
+    document.getElementById('checklist').textContent = 'Could not load.';
+    document.getElementById('low').textContent = 'Could not load.';
+  }
+}
+</script>
+</body>
+</html>

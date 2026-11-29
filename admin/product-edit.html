@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Product — SANJU admin</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Jost:wght@300;400;500&display=swap">
+<link rel="stylesheet" href="assets/admin.css">
+</head>
+<body>
+
+<main>
+  <div class="topbar">
+    <div>
+      <h1 id="title">New product</h1>
+      <p id="sub">Fill in the details, then add sizes to create variants.</p>
+    </div>
+    <div class="topbar__actions">
+      <a class="btn" href="products.html">Back</a>
+      <button class="btn btn--solid" type="button" id="save">Save</button>
+    </div>
+  </div>
+
+  <div class="editor">
+    <!-- ---------- left ---------- -->
+    <div>
+      <div class="card">
+        <h2 class="card__title">Details</h2>
+        <div class="field">
+          <label for="p-title">Title</label>
+          <input type="text" id="p-title" placeholder="Embroidered Bomber Jacket">
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="p-slug">Slug</label>
+            <input type="text" id="p-slug" placeholder="auto from title">
+          </div>
+          <div class="field">
+            <label for="p-category">Category</label>
+            <select id="p-category"><option value="">Uncategorised</option></select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="p-short">Short description</label>
+          <input type="text" id="p-short" placeholder="One line, shown under the title.">
+        </div>
+        <div class="field">
+          <label for="p-desc">Description</label>
+          <textarea id="p-desc" rows="5"></textarea>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="p-material">Material</label>
+            <input type="text" id="p-material" placeholder="100% cotton, 380 gsm">
+          </div>
+          <div class="field">
+            <label for="p-fit">Fit notes</label>
+            <input type="text" id="p-fit" placeholder="Relaxed. Take your usual size.">
+          </div>
+        </div>
+        <div class="field">
+          <label for="p-care">Care instructions</label>
+          <input type="text" id="p-care" placeholder="Cold wash, dry flat.">
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card__title">Images</h2>
+        <p class="card__sub">First image is the one shoppers see in the grid. Drag to reorder.</p>
+        <div class="media-grid" id="media"></div>
+        <input type="file" id="file" accept="image/*" multiple hidden>
+      </div>
+
+      <div class="card">
+        <h2 class="card__title">Sizes &amp; stock</h2>
+        <p class="card__sub" id="variant-help">
+          Add the sizes this piece comes in. Each becomes a variant with its own stock and SKU.
+        </p>
+
+        <div class="field">
+          <label for="opt-name">Option name</label>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <input type="text" id="opt-name" value="Size" style="max-width:160px">
+            <input type="text" id="opt-value" placeholder="Add a value, e.g. M" style="max-width:200px">
+            <button class="btn" type="button" id="opt-add">Add</button>
+            <button class="btn" type="button" id="opt-preset-wear">XS–XL</button>
+            <button class="btn" type="button" id="opt-preset-one">One size</button>
+          </div>
+          <div class="hint">Accessories often need only “One size”. Jeans might use waist numbers.</div>
+          <div class="tagline" id="opt-values"></div>
+        </div>
+
+        <div id="variants"></div>
+      </div>
+    </div>
+
+    <!-- ---------- right ---------- -->
+    <div>
+      <div class="card">
+        <h2 class="card__title">Visibility</h2>
+        <div class="field">
+          <label for="p-status">Status</label>
+          <select id="p-status">
+            <option value="draft">Draft — hidden from the shop</option>
+            <option value="active">Active — visible to shoppers</option>
+            <option value="archived">Archived</option>
+          </select>
+        </div>
+        <label class="check"><input type="checkbox" id="p-featured"> Feature on the home page</label>
+      </div>
+
+      <div class="card">
+        <h2 class="card__title">Pricing</h2>
+        <div class="field">
+          <label for="p-price">Price (₹)</label>
+          <input type="number" id="p-price" min="0" step="0.01" value="0">
+          <div class="hint">Used for variants unless you override a row.</div>
+        </div>
+        <div class="field">
+          <label for="p-compare">Compare at (₹)</label>
+          <input type="number" id="p-compare" min="0" step="0.01" placeholder="Shown struck through">
+        </div>
+        <div class="field">
+          <label for="p-cost">Cost per item (₹)</label>
+          <input type="number" id="p-cost" min="0" step="0.01" placeholder="Never shown to shoppers">
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="p-tax">GST %</label>
+            <input type="number" id="p-tax" min="0" step="0.01" value="5">
+          </div>
+          <div class="field">
+            <label for="p-hsn">HSN code</label>
+            <input type="text" id="p-hsn" placeholder="6110">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card__title">Search listing</h2>
+        <div class="field">
+          <label for="p-seo-title">SEO title</label>
+          <input type="text" id="p-seo-title" placeholder="Defaults to the product title">
+        </div>
+        <div class="field">
+          <label for="p-seo-desc">SEO description</label>
+          <textarea id="p-seo-desc" rows="3"></textarea>
+        </div>
+      </div>
+
+      <div class="card" id="danger" hidden>
+        <h2 class="card__title">Delete</h2>
+        <p class="card__sub">Removes the product, its images, options and variants.</p>
+        <button class="btn btn--danger" type="button" id="delete">Delete product</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script type="module">
+import { mountShell, toast, reportError, money, el, qs, confirmAction } from './assets/shell.js';
+import { products, categories } from '../assets/js/db.js';
+import { slugify, uploadImage, imageSize } from '../assets/js/sb.js';
+
+const profile = await mountShell();
+if (!profile) throw new Error('not admin');
+
+let productId = qs('id');
+let product = null;
+let images = [];
+let option = null;          // the single option row (Size / Colour / …)
+let optionValues = [];
+let variants = [];
+
+const $ = (id) => document.getElementById(id);
+
+/* ---------------- categories ---------------- */
+try {
+  const cats = await categories.list({ includeInactive: true });
+  cats.forEach((c) => $('p-category').append(el('option', { value: c.id }, c.name)));
+} catch (e) { reportError(e); }
+
+/* ---------------- slug auto-fill ---------------- */
+$('p-title').addEventListener('input', (e) => {
+  if (!$('p-slug').dataset.touched) $('p-slug').value = slugify(e.target.value);
+});
+$('p-slug').addEventListener('input', (e) => {
+  e.target.dataset.touched = e.target.value ? '1' : '';
+});
+
+/* ---------------- load existing ---------------- */
+async function load() {
+  if (!productId) { renderMedia(); renderOptionValues(); renderVariants(); return; }
+
+  try {
+    product = await products.get(productId);
+  } catch (err) { reportError(err); return; }
+
+  $('title').textContent = product.title;
+  $('sub').textContent = `Slug: ${product.slug}`;
+  $('danger').hidden = false;
+
+  $('p-title').value = product.title || '';
+  $('p-slug').value = product.slug || '';
+  $('p-slug').dataset.touched = '1';
+  $('p-category').value = product.category_id || '';
+  $('p-short').value = product.short_description || '';
+  $('p-desc').value = product.description || '';
+  $('p-material').value = product.material || '';
+  $('p-fit').value = product.fit_notes || '';
+  $('p-care').value = product.care_instructions || '';
+  $('p-status').value = product.status || 'draft';
+  $('p-featured').checked = !!product.is_featured;
+  $('p-price').value = product.base_price ?? 0;
+  $('p-compare').value = product.compare_at_price ?? '';
+  $('p-cost').value = product.cost_price ?? '';
+  $('p-tax').value = product.tax_rate ?? 5;
+  $('p-hsn').value = product.hsn_code || '';
+  $('p-seo-title').value = product.seo_title || '';
+  $('p-seo-desc').value = product.seo_description || '';
+
+  images = (product.images || []).sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
+  option = (product.options || [])[0] || null;
+  if (option) {
+    $('opt-name').value = option.name;
+    optionValues = (option.values || []).sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
+  }
+  variants = (product.variants || []).sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
+
+  renderMedia(); renderOptionValues(); renderVariants();
+}
+
+/* ---------------- save ---------------- */
+function collect() {
+  const title = $('p-title').value.trim();
+  const slug = $('p-slug').value.trim() || slugify(title);
+  return {
+    title,
+    slug,
+    category_id: $('p-category').value || null,
+    short_description: $('p-short').value.trim() || null,
+    description: $('p-desc').value.trim() || null,
+    material: $('p-material').value.trim() || null,
+    fit_notes: $('p-fit').value.trim() || null,
+    care_instructions: $('p-care').value.trim() || null,
+    status: $('p-status').value,
+    is_featured: $('p-featured').checked,
+    base_price: Number($('p-price').value || 0),
+    compare_at_price: $('p-compare').value ? Number($('p-compare').value) : null,
+    cost_price: $('p-cost').value ? Number($('p-cost').value) : null,
+    tax_rate: Number($('p-tax').value || 0),
+    hsn_code: $('p-hsn').value.trim() || null,
+    seo_title: $('p-seo-title').value.trim() || null,
+    seo_description: $('p-seo-desc').value.trim() || null,
+    published_at: $('p-status').value === 'active' ? new Date().toISOString() : null
+  };
+}
+
+async function save({ silent = false } = {}) {
+  const row = collect();
+  if (!row.title) { toast('Give the product a title.', true); return null; }
+  if (!row.slug) { toast('That title produces an empty slug — set one manually.', true); return null; }
+  if (!(row.base_price >= 0)) { toast('Price must be zero or more.', true); return null; }
+
+  $('save').disabled = true;
+  try {
+    if (productId) {
+      product = await products.update(productId, row);
+    } else {
+      product = await products.create(row);
+      productId = product.id;
+      history.replaceState(null, '', `product-edit.html?id=${productId}`);
+      $('danger').hidden = false;
+    }
+    $('title').textContent = product.title;
+    $('sub').textContent = `Slug: ${product.slug}`;
+    if (!silent) toast('Saved.');
+    return product;
+  } catch (err) {
+    reportError(err);
+    return null;
+  } finally {
+    $('save').disabled = false;
+  }
+}
+
+$('save').addEventListener('click', () => save());
+
+$('delete').addEventListener('click', async () => {
+  if (!productId) return;
+  if (!confirmAction(`Delete "${product?.title || 'this product'}"? This cannot be undone.`)) return;
+  try {
+    await products.remove(productId);
+    toast('Deleted.');
+    location.href = 'products.html';
+  } catch (e) { reportError(e); }
+});
+
+/* ---------------- images ---------------- */
+function renderMedia() {
+  const grid = $('media');
+  const tiles = images.map((img, i) => {
+    const x = el('button', { class: 'media__x', type: 'button', title: 'Remove' }, '×');
+    x.addEventListener('click', async () => {
+      try {
+        await products.removeImage(img.id);
+        images = images.filter((m) => m.id !== img.id);
+        if (images.length) await products.reorderImages(images.map((m) => m.id));
+        renderMedia();
+        toast('Image removed.');
+      } catch (e) { reportError(e); }
+    });
+
+    const tile = el('div', {
+      class: 'media', draggable: 'true', 'data-index': String(i)
+    }, el('img', { src: img.url, alt: img.alt || '', loading: 'lazy' }), x,
+       i === 0 ? el('span', { class: 'media__primary' }, 'Main') : null);
+
+    tile.addEventListener('dragstart', (e) => e.dataTransfer.setData('text/plain', String(i)));
+    tile.addEventListener('dragover', (e) => { e.preventDefault(); tile.classList.add('is-over'); });
+    tile.addEventListener('dragleave', () => tile.classList.remove('is-over'));
+    tile.addEventListener('drop', async (e) => {
+      e.preventDefault();
+      tile.classList.remove('is-over');
+      const from = Number(e.dataTransfer.getData('text/plain'));
+      if (Number.isNaN(from) || from === i) return;
+      const [moved] = images.splice(from, 1);
+      images.splice(i, 0, moved);
+      renderMedia();
+      try {
+        await products.reorderImages(images.map((m) => m.id));
+        toast('Order saved.');
+      } catch (err) { reportError(err); }
+    });
+
+    return tile;
+  });
+
+  const drop = el('div', { class: 'dropzone' },
+    el('div', {}, '+ Add images'),
+    el('div', { style: 'font-size:11px' }, 'or drop files'));
+  drop.addEventListener('click', () => $('file').click());
+  drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('is-over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('is-over'));
+  drop.addEventListener('drop', (e) => {
+    e.preventDefault();
+    drop.classList.remove('is-over');
+    handleFiles(e.dataTransfer.files);
+  });
+
+  grid.replaceChildren(...tiles, drop);
+}
+
+$('file').addEventListener('change', (e) => handleFiles(e.target.files));
+
+async function handleFiles(fileList) {
+  const files = Array.from(fileList || []).filter((f) => f.type.startsWith('image/'));
+  if (!files.length) return;
+
+  /* The product row must exist before images can reference it. */
+  if (!productId) {
+    const saved = await save({ silent: true });
+    if (!saved) { toast('Add a title first, then the images can attach.', true); return; }
+  }
+
+  for (const file of files) {
+    if (file.size > 50 * 1024 * 1024) {
+      toast(`${file.name} is over the 50 MB limit.`, true);
+      continue;
+    }
+    try {
+      toast(`Uploading ${file.name}…`);
+      const { width, height } = await imageSize(file);
+      const { url } = await uploadImage('products', file, productId);
+      const rec = await products.addImage(productId, {
+        url, alt: $('p-title').value.trim(),
+        position: images.length, isPrimary: images.length === 0, width, height
+      });
+      images.push(rec);
+      renderMedia();
+    } catch (err) { reportError(err); }
+  }
+  toast('Images uploaded.');
+  $('file').value = '';
+}
+
+/* ---------------- options & variants ---------------- */
+function renderOptionValues() {
+  const wrap = $('opt-values');
+  if (!optionValues.length) {
+    wrap.replaceChildren(el('span', { style: 'font-size:12px;color:var(--muted)' },
+      'No sizes yet — nothing can be bought until there is at least one.'));
+    return;
+  }
+  wrap.replaceChildren(...optionValues.map((v) => {
+    const x = el('button', { type: 'button', title: `Remove ${v.value}` }, '×');
+    x.addEventListener('click', () => removeValue(v));
+    return el('span', { class: 'chip' }, v.value, x);
+  }));
+}
+
+async function ensureOption() {
+  if (option) return option;
+  if (!productId) {
+    const saved = await save({ silent: true });
+    if (!saved) throw new Error('Add a title first.');
+  }
+  option = await products.addOption(productId, $('opt-name').value.trim() || 'Size', 0);
+  return option;
+}
+
+async function addValue(value) {
+  const v = String(value).trim();
+  if (!v) return;
+  if (optionValues.some((o) => o.value.toLowerCase() === v.toLowerCase())) {
+    toast(`"${v}" is already there.`, true);
+    return;
+  }
+  try {
+    await ensureOption();
+    const rec = await products.addOptionValue(option.id, v, optionValues.length);
+    optionValues.push(rec);
+
+    /* Every option value gets a variant, so it is immediately sellable. */
+    const variant = await products.addVariant(productId, {
+      sku: `${($('p-slug').value || 'sku').toUpperCase()}-${v.toUpperCase()}`.slice(0, 48),
+      price: Number($('p-price').value || 0),
+      stock_quantity: 0,
+      position: variants.length
+    }, [rec.id]);
+    variant.option_values = [{ option_value_id: rec.id }];
+    variants.push(variant);
+
+    renderOptionValues();
+    renderVariants();
+  } catch (err) { reportError(err); }
+}
+
+async function removeValue(v) {
+  if (!confirmAction(`Remove "${v.value}"? Its stock and SKU go with it.`)) return;
+  try {
+    const linked = variants.filter((va) =>
+      (va.option_values || []).some((ov) => ov.option_value_id === v.id));
+    await Promise.all(linked.map((va) => products.removeVariant(va.id)));
+    await products.removeOptionValue(v.id);
+
+    optionValues = optionValues.filter((o) => o.id !== v.id);
+    variants = variants.filter((va) => !linked.includes(va));
+    renderOptionValues();
+    renderVariants();
+    toast('Removed.');
+  } catch (err) { reportError(err); }
+}
+
+$('opt-add').addEventListener('click', () => {
+  addValue($('opt-value').value);
+  $('opt-value').value = '';
+});
+$('opt-value').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); $('opt-add').click(); }
+});
+$('opt-preset-wear').addEventListener('click', async () => {
+  for (const s of ['XS', 'S', 'M', 'L', 'XL']) await addValue(s);
+});
+$('opt-preset-one').addEventListener('click', () => addValue('One size'));
+
+$('opt-name').addEventListener('change', async () => {
+  const name = $('opt-name').value.trim();
+  if (!name) { $('opt-name').value = option?.name || 'Size'; return; }
+  if (!option) return;                       // created with this name on first value
+  try {
+    await products.updateOption(option.id, { name });
+    option.name = name;
+    toast(`Option renamed to "${name}".`);
+  } catch (e) { reportError(e); $('opt-name').value = option.name; }
+});
+
+function valueOf(variant) {
+  const id = (variant.option_values || [])[0]?.option_value_id;
+  return optionValues.find((v) => v.id === id)?.value || '—';
+}
+
+function renderVariants() {
+  const wrap = $('variants');
+  if (!variants.length) { wrap.replaceChildren(); return; }
+
+  const head = el('div', { class: 'variant-head' },
+    el('div', {}, 'Size'), el('div', {}, 'SKU'),
+    el('div', {}, 'Price ₹'), el('div', {}, 'Stock'), el('div', {}, ''));
+
+  const rows = variants.map((v) => {
+    const sku = el('input', { type: 'text', value: v.sku || '' });
+    const price = el('input', { type: 'number', min: '0', step: '0.01', value: v.price ?? 0 });
+    const stock = el('input', { type: 'number', min: '0', step: '1', value: v.stock_quantity ?? 0 });
+
+    const patch = async (field, raw, revert) => {
+      try {
+        await products.updateVariant(v.id, { [field]: raw });
+        v[field] = raw;
+        toast('Saved.');
+      } catch (e) { reportError(e); revert(); }
+    };
+
+    sku.addEventListener('change', () => patch('sku', sku.value.trim() || null, () => { sku.value = v.sku || ''; }));
+    price.addEventListener('change', () => {
+      const n = Number(price.value);
+      if (!(n >= 0)) { toast('Price must be zero or more.', true); price.value = v.price; return; }
+      patch('price', n, () => { price.value = v.price; });
+    });
+    stock.addEventListener('change', () => {
+      const n = Math.floor(Number(stock.value));
+      if (!(n >= 0)) { toast('Stock cannot be negative.', true); stock.value = v.stock_quantity; return; }
+      patch('stock_quantity', n, () => { stock.value = v.stock_quantity; });
+    });
+
+    const del = el('button', { class: 'btn btn--sm btn--danger', title: 'Remove variant' }, '×');
+    del.addEventListener('click', async () => {
+      const ov = optionValues.find((o) =>
+        o.id === (v.option_values || [])[0]?.option_value_id);
+      if (ov) { removeValue(ov); return; }
+      if (!confirmAction('Remove this variant?')) return;
+      try {
+        await products.removeVariant(v.id);
+        variants = variants.filter((x) => x.id !== v.id);
+        renderVariants();
+      } catch (e) { reportError(e); }
+    });
+
+    return el('div', { class: 'variant-row' },
+      el('div', { class: 'variant-row__name' }, valueOf(v)),
+      sku, price, stock, del);
+  });
+
+  wrap.replaceChildren(head, ...rows);
+}
+
+load();
+</script>
+</body>
+</html>

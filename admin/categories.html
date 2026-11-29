@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Categories — SANJU admin</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Jost:wght@300;400;500&display=swap">
+<link rel="stylesheet" href="assets/admin.css">
+</head>
+<body>
+
+<main>
+  <div class="topbar">
+    <div>
+      <h1>Categories</h1>
+      <p>Your product ranges. Adding one here is how the shop grows — no code change needed.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="card__title">Add a category</h2>
+    <p class="card__sub">The slug is the web address, e.g. <code>cargo-pants</code> becomes /shop?category=cargo-pants</p>
+    <form id="add-form">
+      <div class="row">
+        <div class="field">
+          <label for="name">Name</label>
+          <input type="text" id="name" required placeholder="Cargo Pants">
+        </div>
+        <div class="field">
+          <label for="slug">Slug</label>
+          <input type="text" id="slug" placeholder="auto from name">
+        </div>
+        <div class="field">
+          <label for="parent">Sits under</label>
+          <select id="parent"><option value="">Top level</option></select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="description">Description</label>
+        <textarea id="description" rows="2" placeholder="Shown on the category page."></textarea>
+      </div>
+      <button class="btn btn--solid" type="submit" id="add-btn">Add category</button>
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    <div id="list" class="loading">Loading…</div>
+  </div>
+</main>
+
+<script type="module">
+import { mountShell, toast, reportError, el, confirmAction } from './assets/shell.js';
+import { categories, products } from '../assets/js/db.js';
+import { slugify } from '../assets/js/sb.js';
+
+const profile = await mountShell();
+if (profile) {
+  const listEl = document.getElementById('list');
+  const form = document.getElementById('add-form');
+  const parentSel = document.getElementById('parent');
+
+  document.getElementById('name').addEventListener('input', (e) => {
+    const slugField = document.getElementById('slug');
+    if (!slugField.dataset.touched) slugField.value = slugify(e.target.value);
+  });
+  document.getElementById('slug').addEventListener('input', (e) => {
+    e.target.dataset.touched = e.target.value ? '1' : '';
+  });
+
+  let rows = [];
+  let counts = {};
+
+  async function load() {
+    try {
+      const [cats, prods] = await Promise.all([
+        categories.list({ includeInactive: true }),
+        products.list({ limit: 500 })
+      ]);
+      rows = cats;
+      counts = {};
+      prods.forEach((p) => {
+        if (p.category_id) counts[p.category_id] = (counts[p.category_id] || 0) + 1;
+      });
+
+      parentSel.replaceChildren(el('option', { value: '' }, 'Top level'),
+        ...rows.filter((r) => !r.parent_id).map((r) => el('option', { value: r.id }, r.name)));
+
+      render();
+    } catch (err) {
+      reportError(err);
+      listEl.textContent = 'Could not load categories.';
+    }
+  }
+
+  function render() {
+    if (!rows.length) {
+      listEl.className = 'empty';
+      listEl.replaceChildren(
+        el('h3', {}, 'No categories yet'),
+        el('p', {}, 'Add your first range above.'));
+      return;
+    }
+
+    const table = el('table', {},
+      el('thead', {}, el('tr', {},
+        el('th', {}, 'Name'), el('th', {}, 'Slug'), el('th', {}, 'Parent'),
+        el('th', { class: 'num' }, 'Products'), el('th', {}, 'Visible'),
+        el('th', {}, 'Order'), el('th', {}, ''))),
+      el('tbody', {}, rows.map((r, i) => row(r, i))));
+
+    listEl.className = '';
+    listEl.replaceChildren(table);
+  }
+
+  function row(r, i) {
+    const nameInput = el('input', {
+      type: 'text', value: r.name,
+      style: 'min-height:34px;border-color:transparent;background:transparent;padding-left:0'
+    });
+    nameInput.addEventListener('change', async () => {
+      try {
+        await categories.update(r.id, { name: nameInput.value.trim() });
+        r.name = nameInput.value.trim();
+        toast('Renamed.');
+      } catch (e) { reportError(e); nameInput.value = r.name; }
+    });
+
+    const visible = el('input', { type: 'checkbox', ...(r.is_active ? { checked: true } : {}) });
+    visible.addEventListener('change', async () => {
+      try {
+        await categories.update(r.id, { is_active: visible.checked });
+        r.is_active = visible.checked;
+        toast(visible.checked ? 'Visible in the shop.' : 'Hidden from the shop.');
+      } catch (e) { reportError(e); visible.checked = r.is_active; }
+    });
+
+    const up = el('button', { class: 'btn btn--sm', title: 'Move up', disabled: i === 0 }, '↑');
+    const down = el('button', {
+      class: 'btn btn--sm', title: 'Move down', disabled: i === rows.length - 1
+    }, '↓');
+    up.addEventListener('click', () => move(i, -1));
+    down.addEventListener('click', () => move(i, 1));
+
+    const del = el('button', { class: 'btn btn--sm btn--danger' }, 'Delete');
+    del.addEventListener('click', async () => {
+      const n = counts[r.id] || 0;
+      const warn = n
+        ? `"${r.name}" has ${n} product${n === 1 ? '' : 's'}. They will stay, but become uncategorised. Delete it?`
+        : `Delete "${r.name}"?`;
+      if (!confirmAction(warn)) return;
+      try {
+        await categories.remove(r.id);
+        toast('Category deleted.');
+        load();
+      } catch (e) { reportError(e); }
+    });
+
+    return el('tr', {},
+      el('td', {}, nameInput),
+      el('td', {}, el('span', { style: 'color:var(--muted);font-size:12px' }, r.slug)),
+      el('td', {}, rows.find((x) => x.id === r.parent_id)?.name || '—'),
+      el('td', { class: 'num' }, String(counts[r.id] || 0)),
+      el('td', {}, visible),
+      el('td', {}, el('div', { style: 'display:flex;gap:5px' }, up, down)),
+      el('td', { style: 'text-align:right' }, del));
+  }
+
+  async function move(index, dir) {
+    const target = index + dir;
+    if (target < 0 || target >= rows.length) return;
+    [rows[index], rows[target]] = [rows[target], rows[index]];
+    render();
+    try {
+      await categories.reorder(rows.map((r) => r.id));
+      toast('Order saved.');
+    } catch (e) { reportError(e); load(); }
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('add-btn');
+    const name = document.getElementById('name').value.trim();
+    const slugField = document.getElementById('slug');
+    const slug = (slugField.value.trim() || slugify(name));
+
+    if (!name) { toast('Give the category a name.', true); return; }
+    if (!slug) { toast('That name produces an empty slug — set one manually.', true); return; }
+
+    btn.disabled = true;
+    try {
+      await categories.create({
+        name,
+        slug,
+        parent_id: parentSel.value || null,
+        description: document.getElementById('description').value.trim() || null,
+        position: rows.length + 1
+      });
+      form.reset();
+      slugField.dataset.touched = '';
+      toast(`"${name}" added.`);
+      load();
+    } catch (err) { reportError(err); }
+    btn.disabled = false;
+  });
+
+  load();
+}
+</script>
+</body>
+</html>

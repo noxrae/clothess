@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Products — SANJU admin</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Jost:wght@300;400;500&display=swap">
+<link rel="stylesheet" href="assets/admin.css">
+</head>
+<body>
+
+<main>
+  <div class="topbar">
+    <div>
+      <h1>Products</h1>
+      <p id="count"></p>
+    </div>
+    <div class="topbar__actions">
+      <a class="btn btn--solid" href="product-edit.html">New product</a>
+    </div>
+  </div>
+
+  <div class="card" style="padding:16px 22px">
+    <div class="row" style="margin:0">
+      <div class="field" style="margin:0">
+        <label for="search">Search</label>
+        <input type="text" id="search" placeholder="Product title…">
+      </div>
+      <div class="field" style="margin:0">
+        <label for="f-category">Category</label>
+        <select id="f-category"><option value="">All categories</option></select>
+      </div>
+      <div class="field" style="margin:0">
+        <label for="f-status">Status</label>
+        <select id="f-status">
+          <option value="">All</option>
+          <option value="active">Active</option>
+          <option value="draft">Draft</option>
+          <option value="archived">Archived</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <div id="list" class="loading">Loading…</div>
+  </div>
+</main>
+
+<script type="module">
+import { mountShell, toast, reportError, money, el, debounce, primaryImage, confirmAction } from './assets/shell.js';
+import { products, categories } from '../assets/js/db.js';
+
+const profile = await mountShell();
+if (profile) {
+  const listEl = document.getElementById('list');
+  const countEl = document.getElementById('count');
+  const searchEl = document.getElementById('search');
+  const catEl = document.getElementById('f-category');
+  const statusEl = document.getElementById('f-status');
+
+  try {
+    const cats = await categories.list({ includeInactive: true });
+    cats.forEach((c) => catEl.append(el('option', { value: c.id }, c.name)));
+  } catch (e) { reportError(e); }
+
+  async function load() {
+    listEl.className = 'loading';
+    listEl.textContent = 'Loading…';
+    try {
+      const rows = await products.list({
+        search: searchEl.value.trim() || undefined,
+        categoryId: catEl.value || undefined,
+        status: statusEl.value || undefined,
+        limit: 300
+      });
+      render(rows);
+    } catch (err) {
+      reportError(err);
+      listEl.className = '';
+      listEl.textContent = 'Could not load products.';
+    }
+  }
+
+  function render(rows) {
+    countEl.textContent = rows.length
+      ? `${rows.length} product${rows.length === 1 ? '' : 's'}`
+      : '';
+
+    if (!rows.length) {
+      listEl.className = 'empty';
+      listEl.replaceChildren(
+        el('h3', {}, 'Nothing here yet'),
+        el('p', {}, searchEl.value || catEl.value || statusEl.value
+          ? 'No product matches those filters.'
+          : 'Add your first product to get the shop started.'),
+        el('a', { class: 'btn btn--solid', href: 'product-edit.html' }, 'New product'));
+      return;
+    }
+
+    const table = el('table', {},
+      el('thead', {}, el('tr', {},
+        el('th', {}, ''), el('th', {}, 'Title'), el('th', {}, 'Category'),
+        el('th', { class: 'num' }, 'Price'), el('th', { class: 'num' }, 'Stock'),
+        el('th', {}, 'Status'), el('th', {}, ''))),
+      el('tbody', {}, rows.map(renderRow)));
+
+    listEl.className = '';
+    listEl.replaceChildren(table);
+  }
+
+  function renderRow(p) {
+    const img = primaryImage(p);
+    const stock = (p.variants || []).reduce((s, v) => s + (v.stock_quantity || 0), 0);
+    const variantCount = (p.variants || []).length;
+
+    const thumb = img
+      ? el('img', { class: 'thumb', src: img, alt: '', loading: 'lazy' })
+      : el('div', { class: 'thumb' });
+
+    const statusPill = el('span', {
+      class: `pill pill--${p.status}`
+    }, p.status);
+
+    const edit = el('a', { class: 'btn btn--sm', href: `product-edit.html?id=${p.id}` }, 'Edit');
+    const del = el('button', { class: 'btn btn--sm btn--danger' }, 'Delete');
+    del.addEventListener('click', async () => {
+      if (!confirmAction(`Delete "${p.title}"? Its images, options and variants go too.`)) return;
+      try {
+        await products.remove(p.id);
+        toast('Product deleted.');
+        load();
+      } catch (e) { reportError(e); }
+    });
+
+    return el('tr', {},
+      el('td', { style: 'width:56px' }, thumb),
+      el('td', {},
+        el('a', { href: `product-edit.html?id=${p.id}`, style: 'font-weight:500' }, p.title),
+        el('div', { style: 'font-size:11px;color:var(--muted);margin-top:3px' },
+          variantCount ? `${variantCount} variant${variantCount === 1 ? '' : 's'}` : 'No variants yet')),
+      el('td', {}, p.category?.name || '—'),
+      el('td', { class: 'num' }, money.format(p.base_price || 0)),
+      el('td', { class: 'num' },
+        variantCount
+          ? el('span', { class: stock === 0 ? 'pill pill--archived' : (stock <= 5 ? 'pill pill--low' : '') },
+              String(stock))
+          : '—'),
+      el('td', {}, statusPill),
+      el('td', { style: 'text-align:right;white-space:nowrap' },
+        el('div', { style: 'display:inline-flex;gap:6px' }, edit, del)));
+  }
+
+  searchEl.addEventListener('input', debounce(load, 300));
+  catEl.addEventListener('change', load);
+  statusEl.addEventListener('change', load);
+
+  load();
+}
+</script>
+</body>
+</html>
