@@ -5,13 +5,35 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#ffffff">
 <title>Account</title>
-<meta name="description" content="Your account, sizing, shipping and care.">
+<meta name="description" content="Your account, orders, addresses, sizing, shipping and care.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500;6..96,600&family=Jost:wght@300;400;500;600&display=swap">
 <link rel="stylesheet" href="assets/css/runway.css">
 <link rel="stylesheet" href="assets/css/site.css">
 <link rel="stylesheet" href="assets/css/pages.css">
+<style>
+  .or { display:flex; align-items:center; gap:12px; margin:18px 0; color:#66625c; font-size:11px; }
+  .or::before, .or::after { content:''; flex:1; height:1px; background:#e2e0dd; }
+  .btn--google { width:100%; gap:10px; }
+  .tabs { display:flex; gap:18px; border-bottom:1px solid #c8c8c8; margin-bottom:22px; }
+  .tabs button {
+    background:none; border:0; padding:10px 0; font-size:12px; color:#66625c;
+    border-bottom:1px solid transparent; margin-bottom:-1px; cursor:pointer;
+  }
+  .tabs button[aria-selected="true"] { color:#151413; border-bottom-color:#151413; }
+  .order-row { border:1px solid #c8c8c8; border-radius:8px; padding:18px; margin-bottom:14px; }
+  .order-row__top { display:flex; justify-content:space-between; gap:14px; flex-wrap:wrap; align-items:baseline; }
+  .order-row__no { font-size:13px; font-weight:500; }
+  .order-row__meta { font-size:11px; color:#66625c; margin-top:4px; }
+  .status {
+    font-size:10px; letter-spacing:.1em; text-transform:uppercase;
+    padding:3px 9px; border-radius:20px; border:1px solid #c8c8c8; color:#66625c;
+  }
+  .status--delivered { background:#eaf3ed; color:#1f6f43; border-color:#bcdcc8; }
+  .status--cancelled { background:#f7eceb; color:#a12b20; border-color:#e4c9c6; }
+  .signed { display:flex; justify-content:space-between; gap:16px; align-items:center; flex-wrap:wrap; }
+</style>
 </head>
 <body>
 
@@ -19,36 +41,102 @@
   <header class="page-head">
     <p class="page-kicker">Client</p>
     <h1 class="page-title">Account</h1>
-    <p class="page-sub">Sign in to follow an order, keep your sizes and save looks across devices.</p>
+    <p class="page-sub" id="lede">Sign in to follow an order, keep your sizes and save looks across devices.</p>
   </header>
 
   <div class="account">
-    <section class="account__auth" aria-labelledby="signin-title">
+    <!-- ---------- signed out ---------- -->
+    <section class="account__auth" id="auth-panel" aria-labelledby="signin-title">
       <h2 class="section-title" id="signin-title">Sign in</h2>
-      <form class="form" data-signin novalidate>
+
+      <button class="btn btn--google" type="button" id="google">
+        <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.76h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+          <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.76c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z"/>
+          <path fill="#FBBC05" d="M5.84 14.11a6.6 6.6 0 0 1 0-4.22V7.05H2.18a11 11 0 0 0 0 9.9l3.66-2.84z"/>
+          <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1A11 11 0 0 0 2.18 7.05l3.66 2.84c.87-2.6 3.3-4.51 6.16-4.51z"/>
+        </svg>
+        Continue with Google
+      </button>
+
+      <div class="or"><span>or</span></div>
+
+      <div class="tabs" role="tablist">
+        <button role="tab" type="button" id="tab-link" aria-selected="true">Email me a link</button>
+        <button role="tab" type="button" id="tab-pw" aria-selected="false">Use a password</button>
+      </div>
+
+      <form class="form" id="link-form" novalidate>
         <label class="field">
           <span>Email</span>
           <input type="email" name="email" autocomplete="email" required placeholder="you@example.com">
+        </label>
+        <button class="btn btn--solid" type="submit">Send sign-in link</button>
+        <p class="bag-note">No password needed. We email you a link that signs you straight in.</p>
+      </form>
+
+      <form class="form" id="pw-form" novalidate hidden>
+        <label class="field">
+          <span>Email</span>
+          <input type="email" name="email" autocomplete="email" required>
         </label>
         <label class="field">
           <span>Password</span>
           <input type="password" name="password" autocomplete="current-password" required minlength="8">
         </label>
         <button class="btn btn--solid" type="submit">Sign in</button>
-        <p class="form__msg" role="status" aria-live="polite" data-signin-msg></p>
-        <p class="bag-note">Accounts are not connected in this demonstration storefront.</p>
+        <div style="display:flex;gap:14px;flex-wrap:wrap">
+          <button class="btn" type="button" id="create">Create an account</button>
+          <button class="btn" type="button" id="forgot">Forgot password</button>
+        </div>
       </form>
+
+      <p class="form__msg" role="status" aria-live="polite" id="msg"></p>
     </section>
 
+    <!-- ---------- signed in ---------- -->
+    <section id="me-panel" hidden>
+      <div class="account__auth" style="margin-bottom:28px">
+        <div class="signed">
+          <div>
+            <h2 class="section-title" style="margin:0">Your details</h2>
+            <p style="font-size:13px;color:#66625c;margin:8px 0 0" id="who"></p>
+          </div>
+          <button class="btn" type="button" id="signout">Sign out</button>
+        </div>
+
+        <form class="form" id="profile-form" style="margin-top:22px">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+            <label class="field"><span>Name</span><input type="text" name="full_name"></label>
+            <label class="field"><span>Phone</span><input type="text" name="phone" inputmode="tel"></label>
+          </div>
+          <label class="check" style="font-size:12px">
+            <input type="checkbox" name="marketing"> Email me about new pieces and looks
+          </label>
+          <button class="btn btn--solid" type="submit" style="align-self:flex-start">Save details</button>
+          <p class="form__msg" role="status" aria-live="polite" id="profile-msg"></p>
+        </form>
+      </div>
+
+      <h2 class="section-title">Your orders</h2>
+      <div id="orders">Loading…</div>
+
+      <p style="margin-top:28px" id="admin-link" hidden>
+        <a class="btn" href="admin/index.html">Open the admin panel</a>
+      </p>
+    </section>
+
+    <!-- ---------- reference ---------- -->
     <section class="account__info">
       <article id="sizing">
         <h2 class="section-title">Sizing guide</h2>
         <p>Pieces are cut relaxed through the body and shoulder. Take your usual size for the intended
-           fit, or size down for a closer line. Footwear runs true to European sizing.</p>
+           fit, or size down for a closer line.</p>
         <table class="table">
           <caption class="rw__sr">Ready-to-wear measurements in centimetres</caption>
           <thead><tr><th scope="col">Size</th><th scope="col">Chest</th><th scope="col">Length</th></tr></thead>
           <tbody>
+            <tr><td>XS</td><td>102</td><td>66</td></tr>
             <tr><td>S</td><td>108</td><td>68</td></tr>
             <tr><td>M</td><td>114</td><td>70</td></tr>
             <tr><td>L</td><td>120</td><td>72</td></tr>
@@ -57,43 +145,221 @@
         </table>
       </article>
 
-      <article id="shipping">
-        <h2 class="section-title">Shipping &amp; returns</h2>
-        <p>Complimentary shipping on orders over $200. Standard delivery arrives in three to five
-           working days. Returns are accepted within 30 days, unworn and with tags attached.</p>
-      </article>
+      <article id="shipping"><h2 class="section-title">Shipping &amp; returns</h2>
+        <p>Complimentary shipping on orders over ₹2,000. Standard delivery arrives in three to five
+           working days. Returns are accepted within 30 days, unworn and with tags attached.</p></article>
 
-      <article id="care">
-        <h2 class="section-title">Care</h2>
-        <p>Cold wash on a gentle cycle, dry flat away from direct heat, and iron on the reverse.
-           Knitwear is best stored folded rather than hung.</p>
-      </article>
+      <article id="care"><h2 class="section-title">Care</h2>
+        <p>Cold wash on a gentle cycle, dry flat away from direct heat, and iron on the reverse.</p></article>
 
-      <article id="materials">
-        <h2 class="section-title">Materials</h2>
-        <p>Jersey is a heavyweight combed cotton. Knitwear is a brushed-back loopback. Footwear uses
-           full-grain leather and nubuck on a bone rubber midsole.</p>
-      </article>
+      <article id="materials"><h2 class="section-title">Materials</h2>
+        <p>Jersey is a heavyweight combed cotton. Knitwear is a brushed-back loopback. Embroidery is
+           worked on our own machines before the panels are made up.</p></article>
 
-      <article id="story">
-        <h2 class="section-title">Our story</h2>
+      <article id="story"><h2 class="section-title">Our story</h2>
         <p>We make a small number of pieces each season and keep them in the line for as long as they
-           are worn. Every look on the runway is built from stock we actually hold.</p>
-      </article>
+           are worn.</p></article>
 
-      <article id="contact">
-        <h2 class="section-title">Contact</h2>
-        <p>Client care is available weekdays. Use the form above or write to the studio, and we will
-           come back to you within one working day.</p>
-      </article>
+      <article id="contact"><h2 class="section-title">Contact</h2>
+        <p id="contact-body">Client care is available weekdays. We reply within one working day.</p></article>
     </section>
   </div>
 </main>
 
 <script src="assets/data/site.js" defer></script>
-<script src="assets/data/catalog.js" defer></script>
 <script src="assets/js/chrome.js" defer></script>
-<script src="assets/js/bag.js" defer></script>
-<script src="assets/js/account.js" defer></script>
+
+<script type="module">
+import {
+  sb, currentProfile, signIn, signUp, signOut,
+  signInWithGoogle, signInWithEmailLink, sendPasswordReset, escapeHtml
+} from './assets/js/sb.js';
+import { money } from './assets/js/config.js';
+import { settings } from './assets/js/db.js';
+
+const $ = (id) => document.getElementById(id);
+const msg = $('msg');
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+function say(text, isError = true) {
+  msg.textContent = text;
+  msg.style.color = isError ? '#a12b20' : '#1f6f43';
+}
+
+/* ---------------- tabs ---------------- */
+$('tab-link').addEventListener('click', () => switchTab(true));
+$('tab-pw').addEventListener('click', () => switchTab(false));
+function switchTab(linkMode) {
+  $('tab-link').setAttribute('aria-selected', String(linkMode));
+  $('tab-pw').setAttribute('aria-selected', String(!linkMode));
+  $('link-form').hidden = !linkMode;
+  $('pw-form').hidden = linkMode;
+  say('');
+}
+
+/* ---------------- google ---------------- */
+$('google').addEventListener('click', async () => {
+  say('');
+  try {
+    await signInWithGoogle();
+  } catch (err) {
+    say(/provider is not enabled/i.test(err.message || '')
+      ? 'Google sign-in is not switched on yet.'
+      : (err.message || 'Could not start Google sign-in.'));
+  }
+});
+
+/* ---------------- magic link ---------------- */
+$('link-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = e.target.email.value.trim();
+  if (!EMAIL_RE.test(email)) { say('Enter a valid email address.'); return; }
+  const btn = e.target.querySelector('button[type=submit]');
+  btn.disabled = true; btn.textContent = 'Sending…';
+  try {
+    await signInWithEmailLink(email);
+    say(`Check ${email} — the link signs you in and expires in an hour.`, false);
+  } catch (err) {
+    say(/rate limit/i.test(err.message || '')
+      ? 'Too many emails have just gone out. Please wait a few minutes and try again.'
+      : (err.message || 'Could not send the link.'));
+  }
+  btn.disabled = false; btn.textContent = 'Send sign-in link';
+});
+
+/* ---------------- password ---------------- */
+$('pw-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = e.target.email.value.trim();
+  const password = e.target.password.value;
+  if (!EMAIL_RE.test(email)) { say('Enter a valid email address.'); return; }
+  if (password.length < 8) { say('Your password must be at least 8 characters.'); return; }
+  try {
+    await signIn(email, password);
+    await render();
+  } catch (err) {
+    say(/invalid login/i.test(err.message || '')
+      ? 'That email and password do not match.'
+      : (err.message || 'Could not sign in.'));
+  }
+});
+
+$('create').addEventListener('click', async () => {
+  const email = $('pw-form').email.value.trim();
+  const password = $('pw-form').password.value;
+  if (!EMAIL_RE.test(email)) { say('Enter a valid email address.'); return; }
+  if (password.length < 8) { say('Choose a password of at least 8 characters.'); return; }
+  try {
+    const { session } = await signUp(email, password);
+    if (session) await render();
+    else say(`Account created. Confirm it from the email we sent to ${email}.`, false);
+  } catch (err) { say(err.message || 'Could not create the account.'); }
+});
+
+$('forgot').addEventListener('click', async () => {
+  const email = $('pw-form').email.value.trim();
+  if (!EMAIL_RE.test(email)) { say('Enter your email first.'); return; }
+  try {
+    await sendPasswordReset(email);
+    say(`If an account exists for ${email}, a reset link is on its way.`, false);
+  } catch (err) { say(err.message || 'Could not send the reset link.'); }
+});
+
+/* ---------------- signed in ---------------- */
+$('signout').addEventListener('click', async () => {
+  await signOut();
+  location.reload();
+});
+
+$('profile-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const pm = $('profile-msg');
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) return;
+  try {
+    const { error } = await sb.from('profiles').update({
+      full_name: e.target.full_name.value.trim() || null,
+      phone: e.target.phone.value.trim() || null,
+      marketing_opt_in: e.target.marketing.checked
+    }).eq('id', user.id);
+    if (error) throw error;
+    pm.style.color = '#1f6f43';
+    pm.textContent = 'Saved.';
+  } catch (err) {
+    pm.style.color = '#a12b20';
+    pm.textContent = err.message || 'Could not save.';
+  }
+});
+
+async function render() {
+  let profile = null;
+  try { profile = await currentProfile(); } catch { profile = null; }
+
+  $('auth-panel').hidden = Boolean(profile);
+  $('me-panel').hidden = !profile;
+  if (!profile) return;
+
+  $('lede').textContent = 'Your orders, details and saved preferences.';
+  $('who').textContent = profile.email || '';
+  $('profile-form').full_name.value = profile.full_name || '';
+  $('profile-form').phone.value = profile.phone || '';
+  $('profile-form').marketing.checked = Boolean(profile.marketing_opt_in);
+
+  if (profile.role === 'admin' || profile.role === 'staff') $('admin-link').hidden = false;
+
+  /* Row level security limits this to the signed-in customer's own orders. */
+  const box = $('orders');
+  try {
+    const { data, error } = await sb
+      .from('orders')
+      .select('id, order_number, status, grand_total, created_at, order_items(id)')
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+
+    if (!data.length) {
+      box.innerHTML =
+        '<p class="bag-note">No orders yet. ' +
+        '<a href="shop.html" style="text-decoration:underline;text-underline-offset:3px">Browse the collection</a>.</p>';
+      return;
+    }
+
+    box.innerHTML = data.map((o) => {
+      const n = (o.order_items || []).length;
+      const cls = o.status === 'delivered' ? ' status--delivered'
+                : o.status === 'cancelled' ? ' status--cancelled' : '';
+      return `
+        <div class="order-row">
+          <div class="order-row__top">
+            <div>
+              <div class="order-row__no">${escapeHtml(o.order_number)}</div>
+              <div class="order-row__meta">
+                ${new Date(o.created_at).toLocaleDateString('en-IN',
+                  { day: '2-digit', month: 'short', year: 'numeric' })}
+                · ${n} item${n === 1 ? '' : 's'} · ${money.format(o.grand_total || 0)}
+              </div>
+            </div>
+            <span class="status${cls}">${escapeHtml(o.status)}</span>
+          </div>
+        </div>`;
+    }).join('');
+  } catch (err) {
+    box.innerHTML = `<p class="bag-note">Could not load your orders: ${escapeHtml(err.message)}</p>`;
+  }
+}
+
+/* Store contact details, once the admin has filled them in. */
+try {
+  const store = await settings.get('store');
+  if (store?.email || store?.phone) {
+    $('contact-body').textContent =
+      `Client care is available weekdays. ${[store.email, store.phone].filter(Boolean).join(' · ')}`;
+  }
+} catch { /* settings unreadable — keep the default copy */ }
+
+await render();
+sb.auth.onAuthStateChange(() => render());
+
+if (location.hash) document.querySelector(location.hash)?.scrollIntoView({ block: 'start' });
+</script>
 </body>
 </html>

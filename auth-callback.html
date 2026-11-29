@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Signing you in</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Jost:wght@300;400;500&display=swap">
+<link rel="stylesheet" href="assets/css/runway.css">
+<link rel="stylesheet" href="assets/css/site.css">
+<link rel="stylesheet" href="assets/css/pages.css">
+<style>
+  .cb { min-height: 70vh; display: grid; place-items: center; text-align: center; padding: 24px; }
+  .cb__mark { font-family: var(--font-heading--family); font-size: 22px; letter-spacing: .42em; text-transform: uppercase; }
+  .cb__msg { font-size: 13px; color: #66625c; margin-top: 18px; line-height: 1.6; max-width: 42ch; }
+  .cb__err { color: #a12b20; }
+  .cb__spin {
+    width: 26px; height: 26px; margin: 26px auto 0;
+    border: 1px solid #d8d6d3; border-top-color: #151413;
+    border-radius: 50%; animation: cbspin .8s linear infinite;
+  }
+  @keyframes cbspin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .cb__spin { animation: none; } }
+</style>
+</head>
+<body>
+
+<main class="cb">
+  <div>
+    <div class="cb__mark">SANJU</div>
+    <p class="cb__msg" id="msg">Completing your sign-in…</p>
+    <div class="cb__spin" id="spin"></div>
+    <p style="margin-top:22px"><a class="btn" id="back" href="account.html" hidden>Continue</a></p>
+  </div>
+</main>
+
+<!-- Runs before the module below. The Supabase client strips the hash as
+     soon as it is imported, so any OAuth error has to be captured first
+     or it is lost and every failure looks like an expired link. -->
+<script>
+  window.__authParams = {
+    hash: location.hash.replace(/^#/, ''),
+    query: location.search.replace(/^\?/, '')
+  };
+</script>
+
+<script type="module">
+import { sb, currentProfile } from './assets/js/sb.js';
+
+const msg = document.getElementById('msg');
+const spin = document.getElementById('spin');
+const back = document.getElementById('back');
+
+function fail(text, href = 'account.html', label = 'Try again') {
+  msg.textContent = text;
+  msg.classList.add('cb__err');
+  spin.hidden = true;
+  back.hidden = false;
+  back.href = href;
+  back.textContent = label;
+}
+
+/* Supabase may hand the error back in the hash or the query string.
+   Both were captured before the client could clear them. */
+const captured = window.__authParams || { hash: '', query: '' };
+const hash = new URLSearchParams(captured.hash);
+const query = new URLSearchParams(captured.query);
+const oauthError = hash.get('error_description') || query.get('error_description')
+                || hash.get('error') || query.get('error');
+
+if (oauthError) {
+  fail(decodeURIComponent(oauthError).replace(/\+/g, ' '));
+} else {
+  const next = query.get('next') || '';
+
+  /* detectSessionInUrl runs on import, but it is asynchronous — wait for
+     the session rather than assuming it has already landed. */
+  let session = null;
+  for (let i = 0; i < 25 && !session; i++) {
+    const { data } = await sb.auth.getSession();
+    session = data.session;
+    if (!session) await new Promise((r) => setTimeout(r, 200));
+  }
+
+  if (!session) {
+    fail('That sign-in link has expired or was already used. Please request a new one.');
+  } else {
+    try {
+      const profile = await currentProfile();
+      const isStaff = profile && (profile.role === 'admin' || profile.role === 'staff');
+
+      /* Clear the tokens out of the address bar before moving on. */
+      history.replaceState(null, '', location.pathname);
+
+      let target = next || (isStaff ? 'admin/index.html' : 'account.html');
+      if (next && next.startsWith('admin/') && !isStaff) target = 'account.html';
+
+      msg.textContent = 'Signed in. Taking you through…';
+      location.replace(target);
+    } catch (err) {
+      fail(err.message || 'Signed in, but your profile could not be loaded.');
+    }
+  }
+}
+</script>
+</body>
+</html>

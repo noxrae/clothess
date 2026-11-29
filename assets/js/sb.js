@@ -55,6 +55,65 @@ export async function signOut() {
 }
 
 /**
+ * Google OAuth. Supabase handles the exchange; the browser only ever
+ * sees the redirect. `next` is where to land once the session exists.
+ *
+ * A Google sign-in creates a profile with role 'customer' like any
+ * other signup — signing in with Google does NOT grant admin access.
+ * An admin must still be promoted in the database.
+ */
+export async function signInWithGoogle(next = '') {
+  const redirectTo = new URL('auth-callback.html', baseUrl()).href +
+    (next ? `?next=${encodeURIComponent(next)}` : '');
+
+  const { data, error } = await sb.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo,
+      queryParams: { access_type: 'offline', prompt: 'consent' }
+    }
+  });
+  if (error) throw error;
+  return data;
+}
+
+/** Passwordless email link — no password to forget or leak. */
+export async function signInWithEmailLink(email, next = '') {
+  const emailRedirectTo = new URL('auth-callback.html', baseUrl()).href +
+    (next ? `?next=${encodeURIComponent(next)}` : '');
+
+  const { error } = await sb.auth.signInWithOtp({
+    email,
+    options: { emailRedirectTo, shouldCreateUser: true }
+  });
+  if (error) throw error;
+}
+
+export async function sendPasswordReset(email) {
+  const redirectTo = new URL('reset-password.html', baseUrl()).href;
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo });
+  if (error) throw error;
+}
+
+export async function updatePassword(password) {
+  const { error } = await sb.auth.updateUser({ password });
+  if (error) throw error;
+}
+
+/**
+ * Site root, so redirects work from /admin/ as well as the storefront
+ * and from any host without rebuilding.
+ */
+function baseUrl() {
+  const path = location.pathname;
+  const root = path.includes('/admin/') ? path.slice(0, path.indexOf('/admin/') + 1)
+                                        : path.replace(/[^/]*$/, '');
+  return new URL(root, location.origin).href;
+}
+
+export { baseUrl };
+
+/**
  * Guard for admin pages. Redirects to the login page unless the signed-in
  * user has role admin or staff. The real enforcement is row level
  * security in Postgres — this only avoids showing a broken screen.
