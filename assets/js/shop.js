@@ -1,144 +1,136 @@
 /* ------------------------------------------------------------------
-   Shop listing — filter, sort, render.
-   Reads the same catalog the runway module uses.
+   Shop listing, backed by Supabase.
+   Category + search are server-side filters; in-stock and sort are
+   applied client-side on the fetched page.
 ------------------------------------------------------------------- */
-(function (w, d) {
-  'use strict';
+import { categories, products as productsDb } from './db.js';
+import { productCard, inStock, showState, showError } from './storefront.js';
 
-  function boot() {
-    var cat = w.RUNWAY_CATALOG;
-    if (!cat) return;
+const grid = document.querySelector('[data-grid]');
+const bar = document.querySelector('[data-filters]');
+const sortSel = document.querySelector('[data-sort]');
+const searchEl = document.querySelector('[data-search]');
+const stockEl = document.querySelector('[data-instock]');
+const countEl = document.querySelector('[data-count]');
+const stateEl = document.querySelector('[data-state]');
 
-    var grid = d.querySelector('[data-grid]');
-    var bar = d.querySelector('[data-filters]');
-    var sortSel = d.querySelector('[data-sort]');
-    var countEl = d.querySelector('[data-count]');
-    if (!grid) return;
+const params = new URLSearchParams(location.search);
+let cats = [];
+let activeSlug = params.get('category') || '';
+let search = params.get('q') || '';
+let sort = 'featured';
+let onlyStock = false;
+let rows = [];
+let ticket = 0;
 
-    var money = w.StylingBag ? w.StylingBag.money
-      : new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+if (searchEl) searchEl.value = search;
 
-    /* which look(s) each product appears in — drives the "worn in" line */
-    var wornIn = {};
-    cat.looks.forEach(function (lk) {
-      lk.products.forEach(function (pid) {
-        (wornIn[pid] = wornIn[pid] || []).push(lk.name);
-      });
-    });
+function syncUrl() {
+  const u = new URL(location.href);
+  activeSlug ? u.searchParams.set('category', activeSlug) : u.searchParams.delete('category');
+  search ? u.searchParams.set('q', search) : u.searchParams.delete('q');
+  history.replaceState(null, '', u);
+}
 
-    var categories = ['All'];
-    cat.items.forEach(function (it) {
-      if (categories.indexOf(it.category) === -1) categories.push(it.category);
-    });
-
-    var params = new URLSearchParams(location.search);
-    var active = params.get('category');
-    if (!active || categories.indexOf(active) === -1) active = 'All';
-    var sort = 'featured';
-
-    /* ---- filters ---- */
-    categories.forEach(function (c) {
-      var b = d.createElement('button');
-      b.type = 'button';
-      b.className = 'chip';
-      b.textContent = c;
-      b.setAttribute('aria-pressed', c === active ? 'true' : 'false');
-      b.addEventListener('click', function () {
-        active = c;
-        Array.prototype.forEach.call(bar.children, function (x) {
-          x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
-        });
-        var u = new URL(location.href);
-        if (c === 'All') u.searchParams.delete('category');
-        else u.searchParams.set('category', c);
-        history.replaceState(null, '', u);
-        render();
-      });
-      bar.appendChild(b);
-    });
-
-    if (sortSel) sortSel.addEventListener('change', function () {
-      sort = sortSel.value;
-      render();
-    });
-
-    /* ---- render ---- */
-    function render() {
-      var list = cat.items.filter(function (it) {
-        return active === 'All' || it.category === active;
-      });
-
-      if (sort === 'price-asc') list.sort(function (a, b) { return a.price - b.price; });
-      else if (sort === 'price-desc') list.sort(function (a, b) { return b.price - a.price; });
-      else if (sort === 'name') list.sort(function (a, b) { return a.name.localeCompare(b.name); });
-
-      grid.textContent = '';
-      list.forEach(function (it, i) {
-        grid.appendChild(card(it, i));
-      });
-
-      if (countEl) {
-        countEl.textContent = list.length + (list.length === 1 ? ' piece' : ' pieces');
-      }
-    }
-
-    function card(it, i) {
-      var li = d.createElement('li');
-      li.className = 'card';
-      li.style.setProperty('--i', String(i));
-
-      var a = d.createElement('a');
-      a.className = 'card__link';
-      a.href = it.url;
-
-      var media = d.createElement('span');
-      media.className = 'card__media';
-      var img = d.createElement('img');
-      img.src = it.image;
-      img.alt = it.name;
-      img.loading = i < 4 ? 'eager' : 'lazy';
-      img.decoding = 'async';
-      img.width = 400;
-      img.height = it.imageH;
-      media.appendChild(img);
-      a.appendChild(media);
-
-      var body = d.createElement('span');
-      body.className = 'card__body';
-
-      var type = d.createElement('span');
-      type.className = 'card__type';
-      type.textContent = it.category;
-      body.appendChild(type);
-
-      var name = d.createElement('span');
-      name.className = 'card__name';
-      name.textContent = it.name;
-      body.appendChild(name);
-
-      var price = d.createElement('span');
-      price.className = 'card__price';
-      price.textContent = money.format(it.price);
-      body.appendChild(price);
-
-      var looks = wornIn[it.id];
-      if (looks && looks.length) {
-        var worn = d.createElement('span');
-        worn.className = 'card__worn';
-        var unique = looks.filter(function (v, idx) { return looks.indexOf(v) === idx; });
-        worn.textContent = 'Worn in ' + unique.slice(0, 2).join(', ') +
-          (unique.length > 2 ? ' +' + (unique.length - 2) : '');
-        body.appendChild(worn);
-      }
-
-      a.appendChild(body);
-      li.appendChild(a);
-      return li;
-    }
-
-    render();
+function skeleton() {
+  grid.innerHTML = '';
+  stateEl.innerHTML = '';
+  for (let i = 0; i < 8; i++) {
+    const li = document.createElement('li');
+    li.className = 'card card--skeleton';
+    li.innerHTML = '<span class="card__media"></span><span class="card__body"><span class="sk sk--s"></span><span class="sk"></span></span>';
+    grid.appendChild(li);
   }
+  grid.setAttribute('aria-busy', 'true');
+  countEl.textContent = 'Loading…';
+}
 
-  if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', boot);
-  else boot();
-})(window, document);
+function renderChips() {
+  bar.innerHTML = '';
+  const items = [{ slug: '', name: 'All' }, ...cats];
+  items.forEach((c) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip';
+    b.textContent = c.name;
+    b.setAttribute('aria-pressed', c.slug === activeSlug ? 'true' : 'false');
+    b.addEventListener('click', () => { activeSlug = c.slug; renderChips(); syncUrl(); load(); });
+    bar.appendChild(b);
+  });
+}
+
+function clearFilters() {
+  activeSlug = ''; search = ''; onlyStock = false;
+  if (searchEl) searchEl.value = '';
+  if (stockEl) stockEl.checked = false;
+  renderChips(); syncUrl(); load();
+}
+
+function render() {
+  grid.removeAttribute('aria-busy');
+  let list = rows.filter((p) => !onlyStock || inStock(p));
+  const price = (p) => Number(p.base_price) || 0;
+  if (sort === 'price-asc') list.sort((a, b) => price(a) - price(b));
+  else if (sort === 'price-desc') list.sort((a, b) => price(b) - price(a));
+  else if (sort === 'name') list.sort((a, b) => a.title.localeCompare(b.title));
+
+  grid.innerHTML = '';
+  stateEl.innerHTML = '';
+
+  if (!list.length) {
+    countEl.textContent = '';
+    const filtered = activeSlug || search || onlyStock;
+    showState(stateEl, filtered
+      ? { title: 'No pieces match', text: 'Try a different category or clear your filters.',
+          action: { label: 'Clear filters', onClick: clearFilters } }
+      : { title: 'The collection is being prepared',
+          text: 'New pieces will appear here very soon.',
+          action: { label: 'Back to home', href: 'index.html' } });
+    return;
+  }
+  list.forEach((p, i) => grid.appendChild(productCard(p, i)));
+  countEl.textContent = list.length + (list.length === 1 ? ' piece' : ' pieces');
+}
+
+async function load() {
+  const mine = ++ticket;
+  skeleton();
+  try {
+    const cat = cats.find((c) => c.slug === activeSlug);
+    const data = await productsDb.list({
+      status: 'active',
+      categoryId: cat ? cat.id : undefined,
+      search: search || undefined
+    });
+    if (mine !== ticket) return;
+    rows = data;
+    render();
+  } catch (err) {
+    if (mine !== ticket) return;
+    console.warn('Shop load failed:', err);
+    grid.innerHTML = '';
+    grid.removeAttribute('aria-busy');
+    countEl.textContent = '';
+    showError(stateEl, load);
+  }
+}
+
+sortSel.addEventListener('change', () => { sort = sortSel.value; render(); });
+stockEl.addEventListener('change', () => { onlyStock = stockEl.checked; render(); });
+let timer = 0;
+searchEl.addEventListener('input', () => {
+  clearTimeout(timer);
+  timer = setTimeout(() => { search = searchEl.value.trim(); syncUrl(); load(); }, 280);
+});
+
+(async function init() {
+  renderChips();
+  try {
+    cats = await categories.list();
+    if (activeSlug && !cats.some((c) => c.slug === activeSlug)) activeSlug = '';
+  } catch (err) {
+    console.warn('Categories failed:', err);
+  }
+  renderChips();
+  load();
+})();

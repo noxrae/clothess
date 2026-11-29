@@ -5,8 +5,11 @@
 (function (w, d) {
   'use strict';
 
-  var FREE_SHIPPING_OVER = 200;
-  var SHIPPING = 12;
+  /* Defaults mirror the `shipping` row seeded in db/002. The storefront
+     publishes the live values on window once settings have loaded, so the
+     cart agrees with what checkout will actually charge. */
+  var FREE_SHIPPING_OVER = 2000;
+  var SHIPPING = 99;
 
   function boot() {
     var bag = w.StylingBag;
@@ -132,7 +135,10 @@
         list.appendChild(row);
       });
 
-      var shipping = subtotal >= FREE_SHIPPING_OVER ? 0 : SHIPPING;
+      var cfg = w.SANJU_SHIPPING || {};
+      var freeAbove = Number(cfg.free_above) >= 0 ? Number(cfg.free_above) : FREE_SHIPPING_OVER;
+      var flatRate = Number(cfg.flat_rate) >= 0 ? Number(cfg.flat_rate) : SHIPPING;
+      var shipping = subtotal >= freeAbove ? 0 : flatRate;
       d.querySelector('[data-cart-subtotal]').textContent = money.format(subtotal);
       d.querySelector('[data-cart-shipping]').textContent =
         shipping === 0 ? 'Complimentary' : money.format(shipping);
@@ -152,6 +158,10 @@
     if (exportBtn) exportBtn.addEventListener('click', function () { bag.exportBag(); });
 
     bag.watch(render);
+
+    /* Let the settings module re-price once the live shipping rule loads. */
+    w.SanjuCart = { render: render };
+
     render();
   }
 

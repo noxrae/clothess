@@ -6,7 +6,6 @@
 <meta name="theme-color" content="#ffffff">
 <title>Wear the Season</title>
 <meta name="description" content="Six looks, styled head to toe. Explore the runway, isolate a look, and tap a pin to see the piece.">
-<link rel="preload" as="image" href="https://reel-ref-try-the-look.vercel.app/assets/model-1-640.webp" fetchpriority="high">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500;6..96,600&family=Jost:wght@300;400;500;600&display=swap">
@@ -17,6 +16,12 @@
 <body>
 
 <main>
+  <section class="home-empty" data-home-empty hidden>
+    <p class="page-kicker">Collection</p>
+    <h1 class="page-title" data-empty-title></h1>
+    <p class="page-sub" data-empty-text></p>
+    <a class="btn btn--solid" href="shop.html">Browse the shop</a>
+  </section>
   <runway-section
     id="runway"
     class="rw rw--add-icon rw--popup rw--list has-dividers has-border"
@@ -77,9 +82,9 @@
 </main>
 
 <script src="assets/data/site.js" defer></script>
-<script src="assets/data/catalog.js" defer></script>
 <script src="assets/js/chrome.js" defer></script>
+<script type="module" src="assets/js/catalog-cache.js"></script>
 <script src="assets/js/bag.js" defer></script>
-<script src="assets/js/runway.js" defer></script>
+<script type="module" src="assets/js/runway-data.js"></script>
 </body>
 </html>

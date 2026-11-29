@@ -30,9 +30,11 @@
         title: 'Shop',
         links: [
           { label: 'All pieces', href: 'shop.html' },
-          { label: 'Knitwear', href: 'shop.html?category=Knitwear' },
-          { label: 'Footwear', href: 'shop.html?category=Footwear' },
-          { label: 'Jersey', href: 'shop.html?category=Jersey' }
+          { label: 'Sweatshirts', href: 'shop.html?category=sweatshirt' },
+          { label: 'Hoodies', href: 'shop.html?category=hoodie' },
+          { label: 'Jackets', href: 'shop.html?category=embroidery-jacket' },
+          { label: 'Jeans', href: 'shop.html?category=embroidery-jeans' },
+          { label: 'Accessories', href: 'shop.html?category=accessories' }
         ]
       },
       {

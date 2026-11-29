@@ -19,31 +19,42 @@
   <header class="page-head">
     <p class="page-kicker">The collection</p>
     <h1 class="page-title">Every piece</h1>
-    <p class="page-sub">Knitwear, jersey and footwear, cut for an easy fit and made to be worn together.</p>
+    <p class="page-sub">Every piece in the collection, cut for an easy fit and made to be worn together.</p>
   </header>
 
   <div class="shop">
     <div class="shop__bar">
       <div class="shop__filters" role="group" aria-label="Filter by category" data-filters></div>
-      <label class="shop__sort">
-        <span class="rw__sr">Sort products</span>
-        <select data-sort>
-          <option value="featured">Featured</option>
-          <option value="price-asc">Price, low to high</option>
-          <option value="price-desc">Price, high to low</option>
-          <option value="name">Name, A–Z</option>
-        </select>
-      </label>
+      <div class="shop__tools">
+        <label class="shop__search">
+          <span class="rw__sr">Search products</span>
+          <input type="search" placeholder="Search" data-search autocomplete="off">
+        </label>
+        <label class="shop__stock">
+          <input type="checkbox" data-instock>
+          <span>In stock only</span>
+        </label>
+        <label class="shop__sort">
+          <span class="rw__sr">Sort products</span>
+          <select data-sort>
+            <option value="featured">Featured</option>
+            <option value="price-asc">Price, low to high</option>
+            <option value="price-desc">Price, high to low</option>
+            <option value="name">Name, A–Z</option>
+          </select>
+        </label>
+      </div>
     </div>
     <p class="shop__count" data-count aria-live="polite"></p>
     <ul class="grid" data-grid role="list"></ul>
+    <div data-state></div>
   </div>
 </main>
 
 <script src="assets/data/site.js" defer></script>
-<script src="assets/data/catalog.js" defer></script>
 <script src="assets/js/chrome.js" defer></script>
+<script type="module" src="assets/js/catalog-cache.js"></script>
 <script src="assets/js/bag.js" defer></script>
-<script src="assets/js/shop.js" defer></script>
+<script type="module" src="assets/js/shop.js"></script>
 </body>
 </html>

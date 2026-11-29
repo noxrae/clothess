@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orders — SANJU admin</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Jost:wght@300;400;500&display=swap">
+<link rel="stylesheet" href="assets/admin.css">
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <div>
+      <h1>Orders</h1>
+      <p>Every order placed in the shop, newest first.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="align-items:end">
+      <div class="field" style="margin:0"><label for="f-status">Order status</label>
+        <select id="f-status"><option value="">All</option>
+          <option>pending</option><option>confirmed</option><option>packed</option>
+          <option>shipped</option><option>delivered</option><option>cancelled</option><option>returned</option>
+        </select></div>
+      <div class="field" style="margin:0"><label for="f-pay">Payment</label>
+        <select id="f-pay"><option value="">All</option>
+          <option>pending</option><option>paid</option><option>failed</option>
+          <option>refunded</option><option>partially_refunded</option>
+        </select></div>
+      <div class="field" style="margin:0"><label for="f-search">Search</label>
+        <input type="text" id="f-search" placeholder="Order number or email"></div>
+    </div>
+  </div>
+
+  <div class="table-wrap"><div id="list" class="loading">Loading…</div></div>
+</main>
+
+<script type="module">
+import { mountShell, reportError, money, el, fmtDate, debounce } from './assets/shell.js';
+import { orders } from '../assets/js/db.js';
+
+const profile = await mountShell();
+if (profile) {
+  const listEl = document.getElementById('list');
+  const fStatus = document.getElementById('f-status');
+  const fPay = document.getElementById('f-pay');
+  const fSearch = document.getElementById('f-search');
+
+  const statusPill = (s) => {
+    const cls = { delivered: 'pill--active', confirmed: 'pill--active', cancelled: 'pill--archived',
+      returned: 'pill--archived', pending: 'pill--draft' }[s] || '';
+    return el('span', { class: `pill ${cls}` }, String(s).replace('_', ' '));
+  };
+  const payPill = (s) => {
+    const cls = { paid: 'pill--active', failed: 'pill--archived', pending: 'pill--draft',
+      refunded: 'pill--low', partially_refunded: 'pill--low' }[s] || '';
+    return el('span', { class: `pill ${cls}` }, String(s).replace('_', ' '));
+  };
+
+  let seq = 0;
+  async function load() {
+    const mine = ++seq;
+    listEl.className = 'loading';
+    listEl.textContent = 'Loading…';
+    try {
+      const search = fSearch.value.trim().replace(/[,()%]/g, '');
+      let rows = await orders.list({ status: fStatus.value || undefined, search: search || undefined, limit: 200 });
+      if (mine !== seq) return;
+      if (fPay.value) rows = rows.filter((o) => o.payment_status === fPay.value);
+      render(rows, !!(fStatus.value || fPay.value || search));
+    } catch (err) {
+      reportError(err);
+      listEl.textContent = 'Could not load orders.';
+    }
+  }
+
+  function render(rows, filtered) {
+    if (!rows.length) {
+      listEl.className = 'empty';
+      listEl.replaceChildren(
+        el('h3', {}, filtered ? 'No orders match these filters' : 'No orders yet'),
+        el('p', {}, filtered
+          ? 'Try clearing the filters or searching for something else.'
+          : 'No orders have been placed yet. They will appear here as soon as a customer checks out.'));
+      return;
+    }
+    const trs = rows.map((o) => {
+      const items = (o.order_items || []).reduce((s, i) => s + (i.quantity || 0), 0);
+      const tr = el('tr', { style: 'cursor:pointer' },
+        el('td', {}, el('a', { href: `order-detail.html?id=${encodeURIComponent(o.id)}`, style: 'font-weight:500;text-decoration:underline;text-underline-offset:3px' }, o.order_number)),
+        el('td', {}, fmtDate(o.placed_at || o.created_at)),
+        el('td', {}, o.email),
+        el('td', { class: 'num' }, String(items)),
+        el('td', { class: 'num' }, money(o.grand_total)),
+        el('td', {}, statusPill(o.status)),
+        el('td', {}, payPill(o.payment_status)));
+      tr.addEventListener('click', (e) => {
+        if (e.target.closest('a')) return;
+        location.href = `order-detail.html?id=${encodeURIComponent(o.id)}`;
+      });
+      return tr;
+    });
+    listEl.className = '';
+    listEl.replaceChildren(el('div', { style: 'overflow-x:auto' }, el('table', {},
+      el('thead', {}, el('tr', {},
+        el('th', {}, 'Order'), el('th', {}, 'Date'), el('th', {}, 'Customer'),
+        el('th', { class: 'num' }, 'Items'), el('th', { class: 'num' }, 'Total'),
+        el('th', {}, 'Status'), el('th', {}, 'Payment'))),
+      el('tbody', {}, trs))));
+  }
+
+  fStatus.addEventListener('change', load);
+  fPay.addEventListener('change', load);
+  fSearch.addEventListener('input', debounce(load, 350));
+  load();
+}
+</script>
+</body>
+</html>

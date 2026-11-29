@@ -40,9 +40,22 @@
 </main>
 
 <script src="assets/data/site.js" defer></script>
-<script src="assets/data/catalog.js" defer></script>
 <script src="assets/js/chrome.js" defer></script>
+<script type="module" src="assets/js/catalog-cache.js"></script>
 <script src="assets/js/bag.js" defer></script>
 <script src="assets/js/cart.js" defer></script>
+
+<!-- Shipping is configured in the admin. Publish the live values so the
+     cart quotes what checkout will actually charge, then re-price. -->
+<script type="module">
+import { settings } from './assets/js/db.js';
+try {
+  const cfg = await settings.get('shipping');
+  if (cfg) {
+    window.SANJU_SHIPPING = cfg;
+    window.SanjuCart?.render();
+  }
+} catch { /* unreadable settings — the INR defaults in cart.js stand */ }
+</script>
 </body>
 </html>

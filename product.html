@@ -19,50 +19,28 @@
   <nav class="crumbs" aria-label="Breadcrumb">
     <a href="shop.html">Shop</a>
     <span aria-hidden="true">/</span>
-    <span data-crumb></span>
+    <span data-crumb>&nbsp;</span>
   </nav>
 
-  <div class="pdp" data-pdp hidden>
-    <div class="pdp__media">
-      <img data-pdp-image alt="" width="400" height="500">
-    </div>
-
+  <div class="pdp pdp--loading" data-pdp aria-busy="true">
+    <div class="pdp__media"><div class="sk sk--fill"></div></div>
     <div class="pdp__info">
-      <p class="pdp__type" data-pdp-type></p>
-      <h1 class="pdp__name" data-pdp-name></h1>
-      <p class="pdp__price" data-pdp-price></p>
-      <p class="pdp__blurb" data-pdp-blurb></p>
-
-      <fieldset class="pdp__opt">
-        <legend data-pdp-optname>Size</legend>
-        <div class="pdp__sizes" data-pdp-sizes></div>
-      </fieldset>
-
-      <button class="pdp__add" type="button" data-pdp-add>Add to bag</button>
-      <p class="pdp__msg" role="status" aria-live="polite" data-pdp-msg></p>
-
-      <dl class="pdp__meta">
-        <dt>Fit</dt><dd>Relaxed through the body. Take your usual size.</dd>
-        <dt>Care</dt><dd>Cold wash, dry flat, warm iron on the reverse.</dd>
-        <dt>Shipping</dt><dd>Complimentary over $200. Returns within 30 days.</dd>
-      </dl>
+      <span class="sk sk--s"></span><span class="sk sk--l"></span><span class="sk"></span>
     </div>
   </div>
 
-  <p class="pdp__missing" data-pdp-missing hidden>
-    That piece could not be found. <a href="shop.html">Back to the shop</a>.
-  </p>
+  <div data-pdp-missing hidden></div>
 
   <section class="pdp__also" data-also hidden>
-    <h2 class="section-title">Styled with</h2>
+    <h2 class="section-title">Complete the look</h2>
     <ul class="grid grid--4" data-also-grid role="list"></ul>
   </section>
 </main>
 
 <script src="assets/data/site.js" defer></script>
-<script src="assets/data/catalog.js" defer></script>
 <script src="assets/js/chrome.js" defer></script>
+<script type="module" src="assets/js/catalog-cache.js"></script>
 <script src="assets/js/bag.js" defer></script>
-<script src="assets/js/product.js" defer></script>
+<script type="module" src="assets/js/product.js"></script>
 </body>
 </html>

@@ -288,14 +288,24 @@ export const homeSections = {
    ORDERS
    ================================================================== */
 export const orders = {
-  async list({ status, search, limit = 50, offset = 0 } = {}) {
+  async list({ status, paymentStatus, search, limit = 50, offset = 0 } = {}) {
     let q = sb.from('orders')
-      .select('*, order_items(id, product_title, quantity)')
+      .select('*, order_items(id, product_title, quantity)',
+              { count: 'exact' })
       .order('created_at', { ascending: false })
       .range(offset, offset + limit - 1);
     if (status) q = q.eq('status', status);
-    if (search) q = q.or(`order_number.ilike.%${search}%,email.ilike.%${search}%`);
-    return unwrap(await q);
+    if (paymentStatus) q = q.eq('payment_status', paymentStatus);
+    if (search) {
+      /* Strip the characters PostgREST treats as syntax in an .or() filter,
+         so a search box cannot alter the query it is embedded in. */
+      const safe = String(search).replace(/[,()%*\\]/g, '').trim();
+      if (safe) q = q.or(`order_number.ilike.%${safe}%,email.ilike.%${safe}%`);
+    }
+    const { data, error, count } = await q;
+    if (error) throw error;
+    data.totalCount = count ?? data.length;
+    return data;
   },
 
   async get(id) {
@@ -311,11 +321,13 @@ export const orders = {
       .eq('order_number', orderNumber).maybeSingle());
   },
 
+  /* One transaction in Postgres: the order row and its timeline entry
+     move together, so an order can never change status without a record
+     of who changed it and why. */
   async setStatus(id, status, note = null) {
-    const row = unwrap(await sb.from('orders')
-      .update({ status }).eq('id', id).select().single());
-    await sb.from('order_events').insert({ order_id: id, status, note });
-    return row;
+    return unwrap(await sb.rpc('set_order_status', {
+      p_order_id: id, p_status: status, p_note: note
+    }));
   },
 
   async addShipment(orderId, { carrier, trackingNumber, trackingUrl }) {
@@ -355,6 +367,17 @@ export const inventory = {
       p_variant_id: variantId, p_delta: delta,
       p_reason: reason, p_reference_id: referenceId, p_note: note
     }));
+  },
+
+  /* Every variant with its SKU, size, stock and product, in one query.
+     The inventory screen previously made one call per product. */
+  async listVariants({ search, lowOnly = false } = {}) {
+    let q = sb.from('variant_rows').select('*').order('product_title');
+    if (search) q = q.ilike('product_title', `%${search}%`);
+    const rows = unwrap(await q);
+    return lowOnly
+      ? rows.filter((v) => v.stock_quantity <= v.low_stock_threshold)
+      : rows;
   },
 
   async lowStock() {

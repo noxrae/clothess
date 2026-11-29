@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Home page — SANJU admin</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Jost:wght@300;400;500&display=swap">
+<link rel="stylesheet" href="assets/admin.css">
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <div>
+      <h1>Home page</h1>
+      <p>The sections shown on the storefront home page, top to bottom.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="card__title">Add a section</h2>
+    <form id="add-form" style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
+      <div class="field" style="margin:0;min-width:220px"><label for="new-type">Section type</label>
+        <select id="new-type"></select></div>
+      <button class="btn btn--solid" type="submit">Add section</button>
+    </form>
+  </div>
+
+  <div id="list" class="loading">Loading…</div>
+</main>
+
+<script type="module">
+import { mountShell, toast, reportError, el, confirmAction } from './assets/shell.js';
+import { homeSections } from '../assets/js/db.js';
+
+const TYPES = ['runway', 'hero', 'featured_products', 'category_grid', 'banner', 'editorial', 'newsletter'];
+const label = (t) => t.replace(/_/g, ' ');
+
+const profile = await mountShell();
+if (profile) {
+  const listEl = document.getElementById('list');
+  const typeSel = document.getElementById('new-type');
+  typeSel.replaceChildren(...TYPES.map((t) => el('option', { value: t }, label(t))));
+  let rows = [];
+
+  async function load() {
+    try {
+      rows = await homeSections.list();
+      render();
+    } catch (err) {
+      reportError(err);
+      listEl.className = 'loading';
+      listEl.textContent = 'Could not load home sections.';
+    }
+  }
+
+  function render() {
+    if (!rows.length) {
+      listEl.className = 'card empty';
+      listEl.replaceChildren(el('h3', {}, 'No sections yet'), el('p', {}, 'Add a section above to build the home page.'));
+      return;
+    }
+    listEl.className = '';
+    listEl.replaceChildren(...rows.map((r, i) => sectionCard(r, i)));
+  }
+
+  function sectionCard(r, i) {
+    const title = el('input', { type: 'text', value: r.title || '' });
+    const subtitle = el('input', { type: 'text', value: r.subtitle || '' });
+    const cta = el('input', { type: 'text', value: r.cta_label || '', placeholder: 'Shop now' });
+    const link = el('input', { type: 'text', value: r.link_url || '', placeholder: 'shop.html' });
+    const active = el('input', { type: 'checkbox', ...(r.is_active ? { checked: true } : {}) });
+
+    active.addEventListener('change', async () => {
+      try {
+        await homeSections.update(r.id, { is_active: active.checked });
+        r.is_active = active.checked;
+        toast(active.checked ? 'Section is live.' : 'Section hidden.');
+      } catch (e) { reportError(e); active.checked = r.is_active; }
+    });
+
+    const save = el('button', { class: 'btn btn--sm btn--solid', type: 'button' }, 'Save');
+    save.addEventListener('click', async () => {
+      save.disabled = true;
+      try {
+        const patch = {
+          title: title.value.trim() || null, subtitle: subtitle.value.trim() || null,
+          cta_label: cta.value.trim() || null, link_url: link.value.trim() || null
+        };
+        await homeSections.update(r.id, patch);
+        Object.assign(r, patch);
+        toast('Section saved.');
+      } catch (e) { reportError(e); }
+      save.disabled = false;
+    });
+
+    const up = el('button', { class: 'btn btn--sm', type: 'button', title: 'Move up', ...(i === 0 ? { disabled: true } : {}) }, '↑');
+    const down = el('button', { class: 'btn btn--sm', type: 'button', title: 'Move down', ...(i === rows.length - 1 ? { disabled: true } : {}) }, '↓');
+    up.addEventListener('click', () => move(i, -1));
+    down.addEventListener('click', () => move(i, 1));
+
+    const del = el('button', { class: 'btn btn--sm btn--danger', type: 'button' }, 'Delete');
+    del.addEventListener('click', async () => {
+      if (!confirmAction(`Delete this ${label(r.type)} section?`)) return;
+      try { await homeSections.remove(r.id); toast('Section deleted.'); load(); } catch (e) { reportError(e); }
+    });
+
+    return el('div', { class: 'card' },
+      el('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px' },
+        el('div', { style: 'display:flex;align-items:center;gap:10px' },
+          el('span', { style: 'color:var(--muted);font-size:12px' }, `#${i + 1}`),
+          el('span', { class: 'pill' }, label(r.type))),
+        el('div', { style: 'display:flex;align-items:center;gap:8px' },
+          el('label', { class: 'check', style: 'margin:0 8px 0 0' }, active, 'Active'), up, down, del)),
+      el('div', { class: 'row' },
+        el('div', { class: 'field' }, el('label', {}, 'Title'), title),
+        el('div', { class: 'field' }, el('label', {}, 'Subtitle'), subtitle)),
+      el('div', { class: 'row' },
+        el('div', { class: 'field' }, el('label', {}, 'Button label'), cta),
+        el('div', { class: 'field' }, el('label', {}, 'Link'), link)),
+      save);
+  }
+
+  async function move(index, dir) {
+    const t = index + dir;
+    if (t < 0 || t >= rows.length) return;
+    [rows[index], rows[t]] = [rows[t], rows[index]];
+    render();
+    try {
+      await homeSections.reorder(rows.map((r) => r.id));
+      toast('Order saved.');
+    } catch (e) { reportError(e); load(); }
+  }
+
+  document.getElementById('add-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      await homeSections.create({ type: typeSel.value, title: null, position: rows.length + 1, is_active: false });
+      toast(`${label(typeSel.value)} section added (hidden until you switch it on).`);
+      load();
+    } catch (err) { reportError(err); }
+  });
+
+  load();
+}
+</script>
+</body>
+</html>

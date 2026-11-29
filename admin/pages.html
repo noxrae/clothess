@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Content pages — SANJU admin</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Jost:wght@300;400;500&display=swap">
+<link rel="stylesheet" href="assets/admin.css">
+<style>
+.pg { display:grid; grid-template-columns:260px minmax(0,1fr); gap:22px; align-items:start; }
+@media (max-width:900px){ .pg{ grid-template-columns:1fr; } }
+.pg-list { background:var(--panel); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+.pg-list button { display:flex; justify-content:space-between; align-items:center; gap:8px; width:100%; text-align:left;
+  padding:13px 16px; border:0; border-bottom:1px solid var(--line); background:none; font-size:13px; }
+.pg-list button:last-child { border-bottom:0; }
+.pg-list button:hover { background:#f7f6f4; }
+.pg-list button[aria-current="true"] { background:var(--ink); color:#fff; }
+.pg-list small { font-size:10px; letter-spacing:.1em; text-transform:uppercase; opacity:.7; }
+textarea.html { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12px; min-height:340px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <div>
+      <h1>Content pages</h1>
+      <p>Terms, privacy, refund and shipping policies. Razorpay checks these pages exist and are published before issuing live keys.</p>
+    </div>
+  </div>
+  <div class="pg">
+    <div class="pg-list" id="list"><div class="loading">Loading…</div></div>
+    <div id="editor" class="card"><p class="card__sub" style="margin:0">Select a page to edit.</p></div>
+  </div>
+</main>
+
+<script type="module">
+import { mountShell, toast, reportError, el } from './assets/shell.js';
+import { pages } from '../assets/js/db.js';
+
+const profile = await mountShell();
+if (profile) {
+  const listEl = document.getElementById('list');
+  const editorEl = document.getElementById('editor');
+  let rows = [];
+  let currentId = null;
+
+  async function load(keepId) {
+    try {
+      rows = await pages.list();
+      renderList();
+      const target = rows.find((r) => r.id === (keepId || currentId));
+      if (target) open(target);
+    } catch (err) {
+      reportError(err);
+      listEl.textContent = 'Could not load pages.';
+    }
+  }
+
+  function renderList() {
+    if (!rows.length) {
+      listEl.replaceChildren(el('div', { class: 'empty' },
+        el('h3', {}, 'No pages found'),
+        el('p', {}, 'The policy pages are seeded by db/002_admin_policies.sql. Run that migration first.')));
+      return;
+    }
+    listEl.replaceChildren(...rows.map((r) => {
+      const b = el('button', { type: 'button', ...(r.id === currentId ? { 'aria-current': 'true' } : {}) },
+        el('span', {}, r.title),
+        el('small', {}, r.is_published ? (r.body_html ? 'live' : 'empty') : 'hidden'));
+      b.addEventListener('click', () => open(r));
+      return b;
+    }));
+  }
+
+  function field(label, input, hint) {
+    return el('div', { class: 'field' }, el('label', {}, label), input, hint ? el('span', { class: 'hint' }, hint) : null);
+  }
+
+  function open(p) {
+    currentId = p.id;
+    renderList();
+    const title = el('input', { type: 'text', value: p.title || '' });
+    const body = el('textarea', { class: 'html', spellcheck: 'false' });
+    body.value = p.body_html || '';
+    const pub = el('input', { type: 'checkbox', ...(p.is_published ? { checked: true } : {}) });
+    const seoT = el('input', { type: 'text', value: p.seo_title || '', placeholder: p.title || '' });
+    const seoD = el('textarea', { rows: 2, style: 'min-height:64px' });
+    seoD.value = p.seo_description || '';
+    const save = el('button', { class: 'btn btn--solid', type: 'button' }, 'Save page');
+
+    save.addEventListener('click', async () => {
+      if (!title.value.trim()) { toast('A page needs a title.', true); return; }
+      if (pub.checked && !body.value.trim()) {
+        toast('This page is published but has no content. Add text or untick Published.', true);
+        return;
+      }
+      save.disabled = true;
+      try {
+        await pages.update(p.id, {
+          title: title.value.trim(),
+          body_html: body.value,
+          is_published: pub.checked,
+          seo_title: seoT.value.trim() || null,
+          seo_description: seoD.value.trim() || null,
+          updated_at: new Date().toISOString()
+        });
+        toast('Page saved.');
+        await load(p.id);
+      } catch (e) { reportError(e); save.disabled = false; }
+    });
+
+    editorEl.replaceChildren(
+      el('h2', { class: 'card__title' }, p.title),
+      el('p', { class: 'card__sub' }, `Slug: ${p.slug} · Last updated ${p.updated_at ? new Date(p.updated_at).toLocaleString('en-IN') : 'never'}`),
+      field('Title', title),
+      field('Body (HTML)', body, 'Plain HTML: <h2>, <p>, <ul>. Keep the text clear and complete; payment providers read it.'),
+      el('label', { class: 'check' }, pub, 'Published'),
+      field('SEO title', seoT),
+      field('SEO description', seoD, 'Around 150 characters, shown in search results.'),
+      save);
+  }
+
+  load();
+}
+</script>
+</body>
+</html>

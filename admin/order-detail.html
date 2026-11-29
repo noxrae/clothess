@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Order — SANJU admin</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Jost:wght@300;400;500&display=swap">
+<link rel="stylesheet" href="assets/admin.css">
+<style>
+.od { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:22px; align-items:start; }
+@media (max-width:1100px){ .od{ grid-template-columns:1fr; } }
+.kv { display:grid; grid-template-columns:110px 1fr; gap:6px 12px; font-size:13px; margin:0; }
+.kv dt { color:var(--muted); } .kv dd { margin:0; }
+.addr { font-size:13px; line-height:1.6; white-space:pre-line; }
+.totals { margin-left:auto; max-width:300px; font-size:13px; padding-top:14px; }
+.totals div { display:flex; justify-content:space-between; padding:4px 0; }
+.totals .grand { border-top:1px solid var(--line); margin-top:6px; padding-top:10px; font-weight:500; font-size:15px; }
+.timeline { list-style:none; margin:0; padding:0 0 0 4px; }
+.timeline li { padding:0 0 16px 18px; border-left:1px solid var(--line-strong); position:relative; font-size:13px; }
+.timeline li::before { content:''; position:absolute; left:-4px; top:5px; width:7px; height:7px; border-radius:50%; background:var(--ink); }
+.timeline small { display:block; color:var(--muted); font-size:11px; margin-top:2px; }
+.addr-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:20px; }
+#invoice { display:none; }
+@media print {
+  body > .layout { display:none !important; }
+  .toast { display:none !important; }
+  #invoice { display:block !important; padding:24px; font-family:Georgia,serif; color:#000; background:#fff; }
+  #invoice table { font-size:12px; } #invoice th, #invoice td { border-bottom:1px solid #999; padding:6px 8px; }
+  #invoice h1 { font-size:24px; margin:0 0 4px; }
+  html, body { background:#fff !important; }
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <div>
+      <h1 id="title">Order</h1>
+      <p id="sub"><a href="orders.html" style="text-decoration:underline">← All orders</a></p>
+    </div>
+    <div class="topbar__actions"><button class="btn" id="print-btn" type="button" hidden>Print invoice</button></div>
+  </div>
+  <div id="root" class="loading">Loading…</div>
+</main>
+<div id="invoice"></div>
+
+<script type="module">
+import { mountShell, toast, reportError, money, el, qs, fmtDate, escapeHtml } from './assets/shell.js';
+import { orders, settings } from '../assets/js/db.js';
+
+const STATUSES = ['pending','confirmed','packed','shipped','delivered','cancelled','returned'];
+const profile = await mountShell();
+if (profile) {
+  const root = document.getElementById('root');
+  const id = qs('id');
+  let order = null;
+  let store = null;
+
+  const fmtDT = (v) => v ? new Date(v).toLocaleString('en-IN', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' }) : '—';
+  const addrText = (a) => {
+    if (!a) return '—';
+    return [a.full_name || a.name, a.line1, a.line2, a.landmark,
+      [a.city, a.state, a.pincode].filter(Boolean).join(', '), a.country, a.phone]
+      .filter(Boolean).join('\n');
+  };
+
+  async function load() {
+    if (!id) {
+      root.className = 'empty';
+      root.replaceChildren(el('h3', {}, 'No order selected'), el('p', {}, 'Open an order from the orders list.'));
+      return;
+    }
+    try {
+      order = await orders.get(id);
+      try { store = await settings.get('store'); } catch { store = null; }
+      render();
+    } catch (err) {
+      reportError(err);
+      root.className = 'empty';
+      root.replaceChildren(el('h3', {}, 'Could not load this order'), el('p', {}, 'It may not exist, or you may lack permission.'));
+    }
+  }
+
+  function card(title, ...kids) {
+    return el('div', { class: 'card' }, el('h2', { class: 'card__title', style: 'margin-bottom:14px' }, title), ...kids);
+  }
+
+  function render() {
+    const o = order;
+    document.getElementById('title').textContent = o.order_number;
+    document.getElementById('sub').replaceChildren(
+      el('a', { href: 'orders.html', style: 'text-decoration:underline' }, '← All orders'),
+      ` · Placed ${fmtDT(o.placed_at || o.created_at)}`);
+    document.getElementById('print-btn').hidden = false;
+
+    const items = o.order_items || [];
+    const itemsTable = el('div', { style: 'overflow-x:auto' }, el('table', {},
+      el('thead', {}, el('tr', {}, el('th', {}, ''), el('th', {}, 'Item'), el('th', {}, 'SKU'),
+        el('th', { class: 'num' }, 'Qty'), el('th', { class: 'num' }, 'Unit'), el('th', { class: 'num' }, 'Total'))),
+      el('tbody', {}, items.map((i) => el('tr', {},
+        el('td', {}, i.image_url ? el('img', { class: 'thumb', src: i.image_url, alt: '' }) : el('div', { class: 'thumb' })),
+        el('td', {}, el('div', { style: 'font-weight:500' }, i.product_title), el('div', { style: 'font-size:12px;color:var(--muted)' }, i.variant_title || '')),
+        el('td', {}, i.sku || '—'),
+        el('td', { class: 'num' }, String(i.quantity)),
+        el('td', { class: 'num' }, money(i.unit_price)),
+        el('td', { class: 'num' }, money(i.line_total)))))));
+
+    const totals = el('div', { class: 'totals' },
+      el('div', {}, el('span', {}, 'Subtotal'), el('span', {}, money(o.subtotal))),
+      el('div', {}, el('span', {}, o.coupon_code ? `Discount (${o.coupon_code})` : 'Discount'), el('span', {}, '− ' + money(o.discount_total))),
+      el('div', {}, el('span', {}, 'Shipping'), el('span', {}, money(o.shipping_total))),
+      el('div', {}, el('span', {}, 'Tax'), el('span', {}, money(o.tax_total))),
+      el('div', { class: 'grand' }, el('span', {}, 'Grand total'), el('span', {}, money(o.grand_total))));
+
+    const left = el('div', {},
+      card('Items', itemsTable, totals),
+      card('Customer & addresses',
+        el('dl', { class: 'kv', style: 'margin-bottom:18px' },
+          el('dt', {}, 'Email'), el('dd', {}, o.email),
+          el('dt', {}, 'Phone'), el('dd', {}, o.phone || '—'),
+          o.customer_note ? el('dt', {}, 'Customer note') : null,
+          o.customer_note ? el('dd', {}, o.customer_note) : null),
+        el('div', { class: 'addr-grid' },
+          el('div', {}, el('div', { class: 'card__sub', style: 'margin-bottom:6px' }, 'Shipping address'), el('div', { class: 'addr' }, addrText(o.shipping_address))),
+          el('div', {}, el('div', { class: 'card__sub', style: 'margin-bottom:6px' }, 'Billing address'), el('div', { class: 'addr' }, o.billing_address ? addrText(o.billing_address) : 'Same as shipping')))),
+      timelineCard());
+
+    root.className = '';
+    root.replaceChildren(el('div', { class: 'od' }, left, el('div', {}, statusCard(), shipmentCard(), paymentCard())));
+    buildInvoice();
+  }
+
+  function timelineCard() {
+    const ev = [...(order.order_events || [])].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    if (!ev.length) return card('Status timeline', el('p', { class: 'card__sub', style: 'margin:0' }, 'No status changes recorded yet.'));
+    return card('Status timeline', el('ul', { class: 'timeline' }, ev.map((e) =>
+      el('li', {}, el('strong', { style: 'text-transform:capitalize;font-weight:500' }, e.status),
+        e.note ? el('div', {}, e.note) : null, el('small', {}, fmtDT(e.created_at))))));
+  }
+
+  function statusCard() {
+    const sel = el('select', { id: 'st' }, STATUSES.map((s) => el('option', { value: s, ...(s === order.status ? { selected: true } : {}) }, s)));
+    const note = el('input', { type: 'text', placeholder: 'Optional note (shown in timeline)' });
+    const btn = el('button', { class: 'btn btn--solid', type: 'button' }, 'Update status');
+    btn.addEventListener('click', async () => {
+      if (sel.value === order.status && !note.value.trim()) { toast('Status is unchanged.'); return; }
+      btn.disabled = true;
+      try {
+        await orders.setStatus(order.id, sel.value, note.value.trim() || null);
+        toast('Status updated.');
+        await load();
+      } catch (e) { reportError(e); btn.disabled = false; }
+    });
+    return card('Status',
+      el('div', { style: 'margin-bottom:14px' }, el('span', { class: 'pill' }, order.status)),
+      el('div', { class: 'field' }, el('label', { for: 'st' }, 'Change to'), sel),
+      el('div', { class: 'field' }, el('label', {}, 'Note'), note), btn);
+  }
+
+  function shipmentCard() {
+    const ships = order.shipments || [];
+    const carrier = el('input', { type: 'text', placeholder: 'Delhivery, Blue Dart…' });
+    const num = el('input', { type: 'text' });
+    const url = el('input', { type: 'url', placeholder: 'https://…' });
+    const btn = el('button', { class: 'btn', type: 'button' }, 'Add shipment');
+    btn.addEventListener('click', async () => {
+      if (!carrier.value.trim() && !num.value.trim()) { toast('Enter a carrier or tracking number.', true); return; }
+      btn.disabled = true;
+      try {
+        await orders.addShipment(order.id, { carrier: carrier.value.trim() || null, trackingNumber: num.value.trim() || null, trackingUrl: url.value.trim() || null });
+        toast('Shipment added.');
+        await load();
+      } catch (e) { reportError(e); btn.disabled = false; }
+    });
+    return card('Shipments',
+      ships.length ? el('div', { style: 'margin-bottom:16px;font-size:13px' }, ships.map((s) =>
+        el('div', { style: 'padding:8px 0;border-bottom:1px solid var(--line)' },
+          el('strong', { style: 'font-weight:500' }, s.carrier || 'Carrier n/a'), ' · ',
+          s.tracking_url ? el('a', { href: s.tracking_url, target: '_blank', rel: 'noopener', style: 'text-decoration:underline' }, s.tracking_number || 'track') : (s.tracking_number || 'no tracking number'),
+          el('div', { style: 'font-size:11px;color:var(--muted)' }, 'Shipped ' + fmtDT(s.shipped_at))))) : el('p', { class: 'card__sub' }, 'Nothing shipped yet.'),
+      el('div', { class: 'field' }, el('label', {}, 'Carrier'), carrier),
+      el('div', { class: 'field' }, el('label', {}, 'Tracking number'), num),
+      el('div', { class: 'field' }, el('label', {}, 'Tracking URL'), url), btn);
+  }
+
+  function paymentCard() {
+    const pays = order.payments || [];
+    const refunds = order.refunds || [];
+    return card('Payment',
+      el('div', { style: 'margin-bottom:12px' }, el('span', { class: 'pill' }, String(order.payment_status).replace('_', ' '))),
+      pays.length ? pays.map((p) => el('dl', { class: 'kv', style: 'padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--line)' },
+        el('dt', {}, 'Provider'), el('dd', {}, p.provider),
+        el('dt', {}, 'Amount'), el('dd', {}, money(p.amount)),
+        el('dt', {}, 'Method'), el('dd', {}, p.method || '—'),
+        el('dt', {}, 'Status'), el('dd', {}, p.status),
+        el('dt', {}, 'Order id'), el('dd', { style: 'word-break:break-all' }, p.provider_order_id || '—'),
+        el('dt', {}, 'Payment id'), el('dd', { style: 'word-break:break-all' }, p.provider_payment_id || '—')))
+        : el('p', { class: 'card__sub', style: 'margin:0' }, 'No payment attempts recorded.'),
+      refunds.length ? el('div', { style: 'font-size:12px' }, el('strong', {}, 'Refunds'), refunds.map((r) =>
+        el('div', {}, `${money(r.amount)} · ${r.status}${r.reason ? ' · ' + r.reason : ''}`))) : null);
+  }
+
+  function buildInvoice() {
+    const o = order;
+    const s = store || {};
+    const a = (x) => escapeHtml(addrText(x)).replace(/\n/g, '<br>');
+    document.getElementById('invoice').innerHTML = `
+      <h1>${escapeHtml(s.name || 'SANJU')}</h1>
+      <div style="font-size:12px;margin-bottom:18px">
+        ${s.address ? escapeHtml(s.address) + '<br>' : ''}
+        ${s.email ? escapeHtml(s.email) + ' ' : ''}${s.phone ? escapeHtml(s.phone) : ''}
+        ${s.gstin ? '<br>GSTIN: ' + escapeHtml(s.gstin) : ''}
+      </div>
+      <h2 style="font-size:16px;margin:0 0 4px">Tax invoice ${escapeHtml(o.order_number)}</h2>
+      <div style="font-size:12px;margin-bottom:16px">Date: ${escapeHtml(fmtDate(o.placed_at || o.created_at))}</div>
+      <div style="display:flex;gap:40px;font-size:12px;margin-bottom:18px">
+        <div><strong>Bill to</strong><br>${a(o.billing_address || o.shipping_address)}<br>${escapeHtml(o.email)}</div>
+        <div><strong>Ship to</strong><br>${a(o.shipping_address)}</div>
+      </div>
+      <table><thead><tr><th>Item</th><th>SKU</th><th class="num">Qty</th><th class="num">Unit</th><th class="num">Total</th></tr></thead>
+      <tbody>${(o.order_items || []).map((i) => `<tr><td>${escapeHtml(i.product_title)}${i.variant_title ? ' — ' + escapeHtml(i.variant_title) : ''}</td><td>${escapeHtml(i.sku || '')}</td><td class="num">${i.quantity}</td><td class="num">${escapeHtml(money(i.unit_price))}</td><td class="num">${escapeHtml(money(i.line_total))}</td></tr>`).join('')}</tbody></table>
+      <div class="totals" style="margin-top:14px">
+        <div><span>Subtotal</span><span>${escapeHtml(money(o.subtotal))}</span></div>
+        <div><span>Discount</span><span>− ${escapeHtml(money(o.discount_total))}</span></div>
+        <div><span>Shipping</span><span>${escapeHtml(money(o.shipping_total))}</span></div>
+        <div><span>Tax (incl.)</span><span>${escapeHtml(money(o.tax_total))}</span></div>
+        <div class="grand"><span>Total</span><span>${escapeHtml(money(o.grand_total))}</span></div>
+      </div>`;
+  }
+
+  document.getElementById('print-btn').addEventListener('click', () => window.print());
+  load();
+}
+</script>
+</body>
+</html>

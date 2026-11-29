@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reviews — SANJU admin</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Jost:wght@300;400;500&display=swap">
+<link rel="stylesheet" href="assets/admin.css">
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <div>
+      <h1>Reviews</h1>
+      <p>Customer reviews wait here until you approve them. Only approved reviews appear in the shop.</p>
+    </div>
+    <div class="field" style="margin:0;min-width:180px"><label for="f-status">Show</label>
+      <select id="f-status">
+        <option value="pending" selected>Pending</option><option value="approved">Approved</option>
+        <option value="rejected">Rejected</option><option value="">All</option>
+      </select></div>
+  </div>
+  <div id="list" class="loading">Loading…</div>
+</main>
+
+<script type="module">
+import { mountShell, toast, reportError, el, fmtDate } from './assets/shell.js';
+import { reviews } from '../assets/js/db.js';
+
+const profile = await mountShell();
+if (profile) {
+  const listEl = document.getElementById('list');
+  const filter = document.getElementById('f-status');
+
+  const stars = (n) => '★'.repeat(n) + '☆'.repeat(Math.max(0, 5 - n));
+
+  let seq = 0;
+  async function load() {
+    const mine = ++seq;
+    try {
+      const rows = await reviews.list({ status: filter.value || undefined });
+      if (mine !== seq) return;
+      render(rows);
+    } catch (err) {
+      reportError(err);
+      listEl.className = 'loading';
+      listEl.textContent = 'Could not load reviews.';
+    }
+  }
+
+  function render(rows) {
+    if (!rows.length) {
+      listEl.className = 'card empty';
+      listEl.replaceChildren(
+        el('h3', {}, filter.value === 'pending' ? 'Nothing to moderate' : 'No reviews here'),
+        el('p', {}, filter.value === 'pending'
+          ? 'There are no reviews waiting for approval. New ones will queue up here.'
+          : 'No reviews match this filter yet.'));
+      return;
+    }
+    listEl.className = '';
+    listEl.replaceChildren(...rows.map((r) => {
+      const act = async (status) => {
+        try {
+          await reviews.setStatus(r.id, status);
+          toast(status === 'approved' ? 'Review approved.' : 'Review rejected.');
+          load();
+        } catch (e) { reportError(e); }
+      };
+      const approve = el('button', { class: 'btn btn--sm btn--solid', type: 'button', ...(r.status === 'approved' ? { disabled: true } : {}) }, 'Approve');
+      const reject = el('button', { class: 'btn btn--sm btn--danger', type: 'button', ...(r.status === 'rejected' ? { disabled: true } : {}) }, 'Reject');
+      approve.addEventListener('click', () => act('approved'));
+      reject.addEventListener('click', () => act('rejected'));
+      return el('div', { class: 'card' },
+        el('div', { style: 'display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:8px' },
+          el('div', {},
+            el('div', { style: 'font-weight:500' }, r.product?.title || 'Deleted product'),
+            el('div', { style: 'color:#b8860b;letter-spacing:.1em;font-size:15px', 'aria-label': `${r.rating} out of 5` }, stars(r.rating))),
+          el('div', { style: 'text-align:right;font-size:12px;color:var(--muted)' },
+            el('span', { class: 'pill' + (r.status === 'approved' ? ' pill--active' : r.status === 'rejected' ? ' pill--archived' : ' pill--draft') }, r.status),
+            el('div', { style: 'margin-top:6px' }, fmtDate(r.created_at)))),
+        r.title ? el('div', { style: 'font-weight:500;margin-bottom:4px' }, r.title) : null,
+        el('p', { style: 'margin:0 0 14px;font-size:13px;line-height:1.6;white-space:pre-wrap' }, r.body || 'No written review.'),
+        el('div', { style: 'display:flex;gap:8px' }, approve, reject));
+    }));
+  }
+
+  filter.addEventListener('change', load);
+  load();
+}
+</script>
+</body>
+</html>

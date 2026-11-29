@@ -1,0 +1,217 @@
+/* ------------------------------------------------------------------
+   Shared storefront helpers: Supabase product -> bag-compatible item,
+   cards, and the size picker + add-to-bag widget used by the product
+   page and the look page.
+------------------------------------------------------------------- */
+import { products } from './db.js';
+import { money } from './config.js';
+import { escapeHtml as esc } from './sb.js';
+import { registerItems, remember } from './catalog-cache.js';
+
+export { money, esc, products };
+
+export const PLACEHOLDER = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500"><rect width="400" height="500" fill="#efeeec"/>' +
+  '<path d="M150 190h100l30 40-30 14v120H150V244l-30-14z" fill="none" stroke="#c8c8c8" stroke-width="2"/></svg>');
+
+export function safeSrc(u) {
+  if (!u) return PLACEHOLDER;
+  try {
+    const x = new URL(u, location.href);
+    return x.protocol === 'http:' || x.protocol === 'https:' ? x.href : PLACEHOLDER;
+  } catch (e) { return PLACEHOLDER; }
+}
+
+export const sortedImages = (p) => [...(p.images || [])].sort(
+  (a, b) => (Number(b.is_primary) - Number(a.is_primary)) || (a.position - b.position));
+
+export const imageOf = (p) => safeSrc(sortedImages(p)[0]?.url);
+
+/* ---- integer variant ids -------------------------------------------
+   bag.js only accepts safe integers. A uuid string is hashed to two
+   FNV-1a words packed into 53 bits; the uuid is kept on the variant. */
+function fnv(str, seed) {
+  let h = seed >>> 0;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return h;
+}
+export function numericId(uuid) {
+  return (fnv(uuid, 2166136261) >>> 11) * 4294967296 + fnv(uuid, 0x9747b28c);
+}
+
+export const isSellable = (v) => v.is_active !== false && v.stock_quantity > 0;
+
+/** Normalises the first option into [{value, variantId, available, stock}]. */
+export function sizeModel(p) {
+  const opts = [...(p.options || [])].sort((a, b) => a.position - b.position);
+  const variants = [...(p.variants || [])].sort((a, b) => a.position - b.position);
+  const opt = opts[0];
+  if (!opt) {
+    return {
+      optionName: 'Size',
+      sizes: variants.slice(0, 1).map((v) => ({
+        value: 'One size', variantId: v.id, available: isSellable(v), stock: v.stock_quantity
+      }))
+    };
+  }
+  const values = [...(opt.values || [])].sort((a, b) => a.position - b.position);
+  const sizes = [];
+  values.forEach((val) => {
+    const v = variants.find((x) => (x.option_values || []).some((o) => o.option_value_id === val.id));
+    if (v) sizes.push({ value: val.value, variantId: v.id, available: isSellable(v), stock: v.stock_quantity });
+  });
+  return { optionName: opt.name || 'Size', sizes };
+}
+
+/** Shape bag.js and runway.js expect. */
+export function productToItem(p) {
+  const sm = sizeModel(p);
+  const catName = p.category?.name || '';
+  return {
+    id: p.id,
+    name: p.title,
+    type: '',
+    vendor: catName,
+    category: catName,
+    blurb: p.short_description || '',
+    price: Number(p.base_price) || 0,
+    image: imageOf(p),
+    imageH: 500,
+    sheetH: 200,
+    optionName: sm.optionName,
+    sizes: sm.sizes.map((s) => s.value),
+    variants: sm.sizes.map((s) => ({
+      id: s.variantId, a: s.available, o: [s.value], uuid: s.variantId
+    })),
+    url: 'product.html?slug=' + encodeURIComponent(p.slug)
+  };
+}
+
+export const inStock = (p) => (p.variants || []).some((v) => v.stock_quantity > 0);
+
+export function priceHTML(price, compare) {
+  const base = `<span class="price__now">${esc(money.format(Number(price) || 0))}</span>`;
+  return compare && Number(compare) > Number(price)
+    ? `${base} <s class="price__was">${esc(money.format(Number(compare)))}</s>` : base;
+}
+
+export function productCard(p, i = 0) {
+  const li = document.createElement('li');
+  li.className = 'card';
+  li.style.setProperty('--i', String(i));
+  const sold = (p.variants || []).length > 0 && !inStock(p);
+  li.innerHTML =
+    `<a class="card__link" href="product.html?slug=${encodeURIComponent(p.slug)}">` +
+      `<span class="card__media"><img src="${esc(imageOf(p))}" alt="${esc(p.title)}" ` +
+        `loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async" width="400" height="500">` +
+        (sold ? '<span class="card__flag">Sold out</span>' : '') + '</span>' +
+      '<span class="card__body">' +
+        `<span class="card__type">${esc(p.category?.name || '')}</span>` +
+        `<span class="card__name">${esc(p.title)}</span>` +
+        `<span class="card__price">${priceHTML(p.base_price, p.compare_at_price)}</span>` +
+      '</span></a>';
+  return li;
+}
+
+/* ---- size picker + add to bag ---------------------------------------
+   `product` must be a full product (products.get / bySlug). */
+let uid = 0;
+export function buildPurchase(product) {
+  const item = productToItem(product);
+  registerItems([item]);
+  const sm = sizeModel(product);
+  const host = document.createElement('div');
+  host.className = 'buy';
+  const gid = 'buy' + (++uid);
+
+  if (!sm.sizes.length) {
+    host.innerHTML = '<p class="buy__none">Currently unavailable.</p>';
+    return host;
+  }
+
+  const anyAvail = sm.sizes.some((s) => s.available);
+  const single = sm.sizes.length === 1 && sm.sizes[0].value === 'One size';
+  let selected = null;
+
+  host.innerHTML =
+    (single ? '' :
+      `<fieldset class="pdp__opt"><legend id="${gid}">${esc(sm.optionName)}</legend>` +
+      `<div class="pdp__sizes" role="group" aria-labelledby="${gid}"></div></fieldset>`) +
+    '<p class="buy__stock" aria-live="polite"></p>' +
+    `<button class="pdp__add" type="button">${anyAvail ? 'Add to bag' : 'Sold out'}</button>` +
+    '<p class="pdp__msg" role="status" aria-live="polite"></p>';
+
+  const wrap = host.querySelector('.pdp__sizes');
+  const stockEl = host.querySelector('.buy__stock');
+  const addBtn = host.querySelector('.pdp__add');
+  const msg = host.querySelector('.pdp__msg');
+  addBtn.disabled = !anyAvail;
+
+  function select(s, btn) {
+    selected = s;
+    if (wrap) Array.from(wrap.children).forEach((x) => x.setAttribute('aria-pressed', x === btn ? 'true' : 'false'));
+    stockEl.textContent = s.available && s.stock > 0 && s.stock <= 3 ? `Only ${s.stock} left` : '';
+    msg.textContent = '';
+  }
+
+  sm.sizes.forEach((s) => {
+    if (!wrap) return;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'size';
+    b.textContent = s.value;
+    b.disabled = !s.available;
+    b.setAttribute('aria-pressed', 'false');
+    if (!s.available) b.title = 'Sold out';
+    b.addEventListener('click', () => select(s, b));
+    wrap.appendChild(b);
+  });
+  if (single && sm.sizes[0].available) select(sm.sizes[0], null);
+
+  addBtn.addEventListener('click', () => {
+    if (!selected) { msg.textContent = `Please choose a ${sm.optionName.toLowerCase()}.`; return; }
+    const bag = window.StylingBag;
+    if (!bag) { msg.textContent = 'The bag is unavailable right now.'; return; }
+    try {
+      bag.add([{ id: selected.variantId, quantity: 1 }]);
+      remember(item);
+      addBtn.textContent = 'Added to bag';
+      addBtn.classList.add('is-added');
+      setTimeout(() => { addBtn.textContent = 'Add to bag'; addBtn.classList.remove('is-added'); }, 2000);
+    } catch (e) { msg.textContent = e.message; }
+  });
+  return host;
+}
+
+export function showState(host, { title, text, action }) {
+  host.innerHTML = '';
+  const box = document.createElement('div');
+  box.className = 'state';
+  const h = document.createElement('p');
+  h.className = 'state__title';
+  h.textContent = title;
+  box.appendChild(h);
+  if (text) {
+    const t = document.createElement('p');
+    t.className = 'state__text';
+    t.textContent = text;
+    box.appendChild(t);
+  }
+  if (action) {
+    const a = document.createElement(action.href ? 'a' : 'button');
+    a.className = 'btn';
+    a.textContent = action.label;
+    if (action.href) a.href = action.href;
+    else { a.type = 'button'; a.addEventListener('click', action.onClick); }
+    box.appendChild(a);
+  }
+  host.appendChild(box);
+}
+
+export function showError(host, retry) {
+  showState(host, {
+    title: 'We could not load this right now',
+    text: 'Please check your connection and try again.',
+    action: { label: 'Try again', onClick: retry }
+  });
+}

@@ -17,7 +17,7 @@
     return u;
   }
 
-  var money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+  var money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 });
 
   /* ---------- catalog ---------- */
   var catalog = null;
@@ -32,7 +32,7 @@
       if (!isFinite(it.price) || it.price < 0) throw new Error('The product list is unavailable.');
       if (!Array.isArray(it.variants)) throw new Error('The product list is unavailable.');
       it.variants.forEach(function (v) {
-        if (!Number.isSafeInteger(v.id) || typeof v.a !== 'boolean' || !Array.isArray(v.o)) {
+        if (!isValidId(v.id) || typeof v.a !== 'boolean' || !Array.isArray(v.o)) {
           throw new Error('The product list is unavailable.');
         }
         v.o.forEach(function (o) {
@@ -65,7 +65,7 @@
       if (!Array.isArray(parsed)) return [];
       return parsed
         .filter(function (e) {
-          return e && Number.isSafeInteger(e.id) &&
+          return e && isValidId(e.id) &&
             Number.isSafeInteger(e.quantity) && e.quantity >= 1 && e.quantity <= MAX_QTY;
         })
         .slice(0, MAX_ENTRIES);
@@ -224,7 +224,7 @@
       host.appendChild(row);
     });
 
-    if (total) total.textContent = 'Reference subtotal ' + money.format(sum);
+    if (total) total.textContent = 'Subtotal ' + money.format(sum);
     if (exportBtn) exportBtn.disabled = false;
   }
 
@@ -234,7 +234,7 @@
 
     var parts = [
       ((w.SITE && w.SITE.brand.name) || 'ATELIER') + ' — STYLING SHORTLIST',
-      'Reference prices; no order or payment has been placed.',
+      'Prices as shown at the time of saving. No order has been placed.',
       ''
     ];
     entries.forEach(function (entry) {

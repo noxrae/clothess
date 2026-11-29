@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inventory — SANJU admin</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Jost:wght@300;400;500&display=swap">
+<link rel="stylesheet" href="assets/admin.css">
+<style>
+.inv { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:22px; align-items:start; }
+@media (max-width:1100px){ .inv{ grid-template-columns:1fr; } }
+tr.is-low td { background:#fdf8ec; }
+tr.is-sel td { background:#f2f0ee; }
+.adj { display:flex; gap:6px; align-items:center; }
+.adj input[type=number] { width:76px; min-height:32px; padding:4px 8px; }
+.adj input[type=text] { min-width:110px; min-height:32px; padding:4px 8px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <div>
+      <h1>Inventory</h1>
+      <p>Stock for every variant. Adjustments go through the audit log, so every change is explainable.</p>
+    </div>
+    <label class="check" style="margin:0"><input type="checkbox" id="low-only"> Low stock only</label>
+  </div>
+  <div class="inv">
+    <div class="table-wrap"><div id="list" class="loading">Loading…</div></div>
+    <div class="card" id="moves"><h2 class="card__title">Recent movements</h2>
+      <p class="card__sub" id="moves-body">Select a variant to see its stock history.</p></div>
+  </div>
+</main>
+
+<script type="module">
+import { mountShell, toast, reportError, el, fmtDate } from './assets/shell.js';
+import { products, inventory } from '../assets/js/db.js';
+
+const profile = await mountShell();
+if (profile) {
+  const listEl = document.getElementById('list');
+  const movesBody = document.getElementById('moves-body');
+  const lowOnly = document.getElementById('low-only');
+  let rows = [];
+  let selected = null;
+
+  async function load() {
+    try {
+      // products.list embeds only a thin variants slice, so fetch full rows per product.
+      const list = await products.list({ limit: 500 });
+      const full = await Promise.all(list.map((p) => products.get(p.id)));
+      rows = [];
+      for (const p of full) {
+        const valueName = {};
+        (p.options || []).forEach((o) => (o.values || []).forEach((v) => { valueName[v.id] = v.value; }));
+        for (const v of (p.variants || [])) {
+          const label = (v.option_values || []).map((x) => valueName[x.option_value_id]).filter(Boolean).join(' / ');
+          rows.push({ ...v, title: p.title, label: label || 'Default' });
+        }
+      }
+      rows.sort((a, b) => a.title.localeCompare(b.title) || a.label.localeCompare(b.label));
+      render();
+    } catch (err) {
+      reportError(err);
+      listEl.className = 'loading';
+      listEl.textContent = 'Could not load inventory.';
+    }
+  }
+
+  function render() {
+    const shown = rows.filter((v) => !lowOnly.checked || v.stock_quantity <= v.low_stock_threshold);
+    if (!shown.length) {
+      listEl.className = 'empty';
+      listEl.replaceChildren(
+        el('h3', {}, rows.length ? 'Nothing is low on stock' : 'No variants yet'),
+        el('p', {}, rows.length ? 'Untick “Low stock only” to see everything.'
+          : 'Add products with sizes in the Products section and their stock will show up here.'));
+      return;
+    }
+    const trs = shown.map((v) => {
+      const low = v.stock_quantity <= v.low_stock_threshold;
+      const delta = el('input', { type: 'number', step: '1', placeholder: '±', 'aria-label': 'Stock change' });
+      const note = el('input', { type: 'text', placeholder: 'Note (optional)', 'aria-label': 'Note' });
+      const btn = el('button', { class: 'btn btn--sm', type: 'button' }, 'Apply');
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const d = parseInt(delta.value, 10);
+        if (!Number.isInteger(d) || d === 0) { toast('Enter a non-zero whole number, e.g. 10 or -2.', true); return; }
+        if (v.stock_quantity + d < 0) { toast('That would take stock below zero.', true); return; }
+        btn.disabled = true;
+        try {
+          await inventory.move(v.id, d, 'adjustment', { note: note.value.trim() || null });
+          v.stock_quantity += d;
+          toast('Stock adjusted.');
+          render();
+          if (selected?.id === v.id) showMoves(v);
+        } catch (err) { reportError(err); btn.disabled = false; }
+      });
+      [delta, note].forEach((i) => i.addEventListener('click', (e) => e.stopPropagation()));
+      const tr = el('tr', { class: (low ? 'is-low ' : '') + (selected?.id === v.id ? 'is-sel' : ''), style: 'cursor:pointer' },
+        el('td', {}, v.title),
+        el('td', {}, v.label),
+        el('td', {}, v.sku || '—'),
+        el('td', { class: 'num' }, String(v.stock_quantity), low ? ' ' : '', low ? el('span', { class: 'pill pill--low' }, 'low') : null),
+        el('td', { class: 'num' }, String(v.low_stock_threshold)),
+        el('td', {}, el('div', { class: 'adj' }, delta, note, btn)));
+      tr.addEventListener('click', () => showMoves(v));
+      return tr;
+    });
+    listEl.className = '';
+    listEl.replaceChildren(el('div', { style: 'overflow-x:auto' }, el('table', {},
+      el('thead', {}, el('tr', {}, el('th', {}, 'Product'), el('th', {}, 'Size'), el('th', {}, 'SKU'),
+        el('th', { class: 'num' }, 'Stock'), el('th', { class: 'num' }, 'Threshold'), el('th', {}, 'Adjust'))),
+      el('tbody', {}, trs))));
+  }
+
+  async function showMoves(v) {
+    selected = v;
+    render();
+    movesBody.className = 'card__sub';
+    movesBody.textContent = 'Loading…';
+    try {
+      const ms = await inventory.movements(v.id, 30);
+      if (selected?.id !== v.id) return;
+      if (!ms.length) { movesBody.textContent = `${v.title} (${v.label}) has no recorded movements yet.`; return; }
+      movesBody.replaceChildren(
+        el('div', { style: 'color:var(--ink);margin-bottom:10px;font-weight:500' }, `${v.title} — ${v.label}`),
+        ...ms.map((m) => el('div', { style: 'padding:7px 0;border-top:1px solid var(--line);color:var(--ink)' },
+          el('strong', { style: 'font-weight:500' }, (m.delta > 0 ? '+' : '') + m.delta), ` · ${m.reason}`,
+          m.note ? el('div', { style: 'color:var(--muted)' }, m.note) : null,
+          el('div', { style: 'font-size:11px;color:var(--muted)' }, fmtDate(m.created_at)))));
+    } catch (err) { reportError(err); movesBody.textContent = 'Could not load movements.'; }
+  }
+
+  lowOnly.addEventListener('change', render);
+  load();
+}
+</script>
+</body>
+</html>

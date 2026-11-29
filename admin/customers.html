@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Customers — SANJU admin</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Jost:wght@300;400;500&display=swap">
+<link rel="stylesheet" href="assets/admin.css">
+<style>
+.cust { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:22px; align-items:start; }
+@media (max-width:1100px){ .cust{ grid-template-columns:1fr; } }
+.addr-item { padding:12px 0; border-top:1px solid var(--line); font-size:13px; line-height:1.6; }
+</style>
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <div>
+      <h1>Customers</h1>
+      <p>Everyone with an account. Select a row to see their saved addresses.</p>
+    </div>
+  </div>
+  <div class="cust">
+    <div class="table-wrap"><div id="list" class="loading">Loading…</div></div>
+    <div class="card"><h2 class="card__title">Details</h2><div id="detail" class="card__sub">Select a customer.</div></div>
+  </div>
+</main>
+
+<script type="module">
+import { mountShell, reportError, el, fmtDate } from './assets/shell.js';
+import { customers, orders } from '../assets/js/db.js';
+
+const profile = await mountShell();
+if (profile) {
+  const listEl = document.getElementById('list');
+  const detailEl = document.getElementById('detail');
+  let rows = [];
+  let orderCounts = {};
+  let emails = {}; // profiles has no email column; learn it from the customer's orders
+  let selectedId = null;
+
+  async function load() {
+    try {
+      rows = await customers.list({ limit: 500 });
+      try {
+        const os = await orders.list({ limit: 500 });
+        orderCounts = {};
+        os.forEach((o) => { if (!o.user_id) return; orderCounts[o.user_id] = (orderCounts[o.user_id] || 0) + 1; if (!emails[o.user_id]) emails[o.user_id] = o.email; });
+      } catch (e) { console.warn('order counts unavailable', e); orderCounts = {}; }
+      render();
+    } catch (err) {
+      reportError(err);
+      listEl.className = 'loading';
+      listEl.textContent = 'Could not load customers.';
+    }
+  }
+
+  function render() {
+    if (!rows.length) {
+      listEl.className = 'empty';
+      listEl.replaceChildren(el('h3', {}, 'No customers yet'), el('p', {}, 'Accounts appear here once people sign up.'));
+      return;
+    }
+    const trs = rows.map((c) => {
+      const tr = el('tr', { style: 'cursor:pointer', ...(selectedId === c.id ? { 'aria-selected': 'true' } : {}) },
+        el('td', {}, c.full_name || '—'),
+        el('td', {}, emails[c.id] || '—'),
+        el('td', {}, c.phone || '—'),
+        el('td', {}, el('span', { class: 'pill' + (c.role !== 'customer' ? ' pill--active' : '') }, c.role)),
+        el('td', { class: 'num' }, String(orderCounts[c.id] || 0)),
+        el('td', {}, fmtDate(c.created_at)));
+      tr.addEventListener('click', () => show(c));
+      return tr;
+    });
+    listEl.className = '';
+    listEl.replaceChildren(el('div', { style: 'overflow-x:auto' }, el('table', {},
+      el('thead', {}, el('tr', {}, el('th', {}, 'Name'), el('th', {}, 'Email'), el('th', {}, 'Phone'),
+        el('th', {}, 'Role'), el('th', { class: 'num' }, 'Orders'), el('th', {}, 'Joined'))),
+      el('tbody', {}, trs))));
+  }
+
+  async function show(c) {
+    selectedId = c.id;
+    detailEl.textContent = 'Loading…';
+    try {
+      const full = await customers.get(c.id);
+      if (selectedId !== c.id) return;
+      const addrs = full.addresses || [];
+      detailEl.replaceChildren(
+        el('div', { style: 'color:var(--ink);font-weight:500;font-size:15px' }, full.full_name || emails[c.id] || 'Customer'),
+        el('div', {}, [emails[c.id], full.phone].filter(Boolean).join(' · ') || 'No contact details'),
+        el('div', { style: 'margin:6px 0 14px' }, `${orderCounts[c.id] || 0} order(s) · joined ${fmtDate(full.created_at)}`),
+        addrs.length
+          ? addrs.map((a) => el('div', { class: 'addr-item', style: 'color:var(--ink)' },
+            el('span', { class: 'pill', style: 'margin-bottom:4px' }, a.type + (a.is_default ? ' · default' : '')),
+            el('div', {}, a.full_name),
+            el('div', {}, [a.line1, a.line2, a.landmark].filter(Boolean).join(', ')),
+            el('div', {}, `${a.city}, ${a.state} ${a.pincode}`),
+            el('div', {}, a.phone)))
+          : el('div', { class: 'addr-item' }, 'No saved addresses.'));
+    } catch (err) { reportError(err); detailEl.textContent = 'Could not load this customer.'; }
+  }
+
+  load();
+}
+</script>
+</body>
+</html>
