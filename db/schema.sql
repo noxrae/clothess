@@ -547,3 +547,80 @@ create policy "write own review" on reviews
 
 -- Note: orders are INSERTed by the Edge Function using the service role,
 -- never by the browser, so stock and totals cannot be tampered with.
+
+-- ===================================================================
+-- TRIGGERS
+-- ===================================================================
+
+-- Every auth.users signup gets a matching profiles row, so RLS policies
+-- that join on profiles always find one. Without this, a new customer
+-- can authenticate but has no role and no profile.
+create or replace function handle_new_user()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.profiles (id, full_name, phone)
+  values (
+    new.id,
+    coalesce(new.raw_user_meta_data->>'full_name', ''),
+    coalesce(new.phone, new.raw_user_meta_data->>'phone')
+  )
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function handle_new_user();
+
+-- Keep updated_at honest everywhere it exists.
+create or replace function touch_updated_at()
+returns trigger language plpgsql as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+do $$
+declare t text;
+begin
+  foreach t in array array[
+    'profiles','categories','products','looks','carts','orders','pages','settings'
+  ] loop
+    execute format(
+      'drop trigger if exists touch_%1$s on %1$I;
+       create trigger touch_%1$s before update on %1$I
+       for each row execute function touch_updated_at();', t);
+  end loop;
+end $$;
+
+-- Sequential, human-readable order numbers: SNJ-2026-00001
+create sequence if not exists order_number_seq start 1;
+
+create or replace function next_order_number()
+returns text language sql as $$
+  select 'SNJ-' || to_char(now(), 'YYYY') || '-' ||
+         lpad(nextval('order_number_seq')::text, 5, '0');
+$$;
+
+-- ===================================================================
+-- STORAGE BUCKETS
+-- Public read (images are shown to shoppers), admin-only write.
+-- ===================================================================
+insert into storage.buckets (id, name, public)
+values ('products','products',true), ('looks','looks',true), ('content','content',true)
+on conflict (id) do nothing;
+
+create policy "public reads product images" on storage.objects
+  for select using (bucket_id in ('products','looks','content'));
+
+create policy "admins write images" on storage.objects
+  for insert with check (bucket_id in ('products','looks','content') and is_admin());
+
+create policy "admins update images" on storage.objects
+  for update using (bucket_id in ('products','looks','content') and is_admin());
+
+create policy "admins delete images" on storage.objects
+  for delete using (bucket_id in ('products','looks','content') and is_admin());
