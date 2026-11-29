@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lookbook — SANJU admin</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Jost:wght@300;400;500&display=swap">
+<link rel="stylesheet" href="assets/admin.css">
+<style>
+  .looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 18px; }
+  .look {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 10px; overflow: hidden; display: flex; flex-direction: column;
+  }
+  .look__fig {
+    aspect-ratio: 9/16; background:
+      linear-gradient(45deg, #efeeec 25%, transparent 25%) -8px 0/16px 16px,
+      linear-gradient(-45deg, #efeeec 25%, transparent 25%) -8px 0/16px 16px,
+      linear-gradient(45deg, transparent 75%, #efeeec 75%) -8px 0/16px 16px,
+      linear-gradient(-45deg, transparent 75%, #efeeec 75%) -8px 0/16px 16px, #fff;
+    display: grid; place-items: center; position: relative;
+  }
+  .look__fig img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .look__body { padding: 14px; display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; }
+  .look__name { font-size: 13px; font-weight: 500; }
+  .look__meta { font-size: 11px; color: var(--muted); }
+  .look__acts { display: flex; gap: 6px; padding: 0 14px 14px; flex-wrap: wrap; }
+  .look__order { position: absolute; top: 8px; left: 8px; display: flex; gap: 4px; }
+  .look__badge {
+    position: absolute; top: 8px; right: 8px;
+    font-size: 9px; letter-spacing: .1em; text-transform: uppercase;
+    padding: 3px 7px; border-radius: 3px; background: var(--ink); color: #fff;
+  }
+  .look__badge--draft { background: #f4f3f1; color: var(--muted); border: 1px solid var(--line-strong); }
+</style>
+</head>
+<body>
+
+<main>
+  <div class="topbar">
+    <div>
+      <h1>Lookbook</h1>
+      <p>The sliding models on your home page. Shoppers drag through these, and tapping one opens the look.</p>
+    </div>
+    <div class="topbar__actions">
+      <button class="btn btn--solid" type="button" id="new-look">New look</button>
+    </div>
+  </div>
+
+  <div class="card" id="intro" hidden>
+    <h2 class="card__title">How this works</h2>
+    <p class="card__sub" style="margin:0">
+      A look is one model photographed head to toe, with numbered pins over the garments.
+      Upload a <strong>cut-out with a transparent background</strong> so the figure stands on the
+      white stage, attach the products in the outfit, then drag each pin onto the garment it marks.
+      Only published looks appear on the home page.
+    </p>
+  </div>
+
+  <div id="list" class="loading">Loading…</div>
+</main>
+
+<script type="module">
+import { mountShell, toast, reportError, el, confirmAction } from './assets/shell.js';
+import { looks } from '../assets/js/db.js';
+
+const profile = await mountShell();
+if (profile) {
+  const listEl = document.getElementById('list');
+  let rows = [];
+
+  async function load() {
+    try {
+      rows = await looks.list();
+      render();
+    } catch (err) {
+      reportError(err);
+      listEl.className = '';
+      listEl.textContent = 'Could not load looks.';
+    }
+  }
+
+  function render() {
+    document.getElementById('intro').hidden = rows.length > 0;
+
+    if (!rows.length) {
+      listEl.className = 'empty';
+      listEl.replaceChildren(
+        el('h3', {}, 'No looks yet'),
+        el('p', {}, 'Your home page carousel is empty until you add one.'),
+        el('button', { class: 'btn btn--solid', onclick: createLook }, 'Create the first look'));
+      return;
+    }
+
+    const grid = el('div', { class: 'looks' }, rows.map((l, i) => card(l, i)));
+    listEl.className = '';
+    listEl.replaceChildren(grid);
+  }
+
+  function card(l, i) {
+    const pieces = (l.look_products || []).length;
+
+    const up = el('button', { class: 'btn btn--sm', title: 'Move earlier', disabled: i === 0 }, '←');
+    const down = el('button', {
+      class: 'btn btn--sm', title: 'Move later', disabled: i === rows.length - 1
+    }, '→');
+    up.addEventListener('click', () => move(i, -1));
+    down.addEventListener('click', () => move(i, 1));
+
+    const pub = el('button', { class: 'btn btn--sm' }, l.is_published ? 'Unpublish' : 'Publish');
+    pub.addEventListener('click', async () => {
+      if (!l.is_published && pieces === 0) {
+        toast('Add at least one product before publishing this look.', true);
+        return;
+      }
+      if (!l.is_published && !l.model_image_640) {
+        toast('Upload the model image before publishing.', true);
+        return;
+      }
+      try {
+        await looks.update(l.id, { is_published: !l.is_published });
+        l.is_published = !l.is_published;
+        render();
+        toast(l.is_published ? 'Live on the home page.' : 'Removed from the home page.');
+      } catch (e) { reportError(e); }
+    });
+
+    const del = el('button', { class: 'btn btn--sm btn--danger' }, 'Delete');
+    del.addEventListener('click', async () => {
+      if (!confirmAction(`Delete the look "${l.name}"? The products themselves are not affected.`)) return;
+      try {
+        await looks.remove(l.id);
+        toast('Look deleted.');
+        load();
+      } catch (e) { reportError(e); }
+    });
+
+    return el('div', { class: 'look' },
+      el('div', { class: 'look__fig' },
+        l.model_image_640
+          ? el('img', { src: l.model_image_640, alt: l.name, loading: 'lazy' })
+          : el('div', { style: 'font-size:11px;color:var(--muted);text-align:center;padding:16px' },
+              'No model image'),
+        el('div', { class: 'look__order' }, up, down),
+        el('span', {
+          class: `look__badge${l.is_published ? '' : ' look__badge--draft'}`
+        }, l.is_published ? 'Live' : 'Draft')),
+      el('div', { class: 'look__body' },
+        el('div', { class: 'look__name' }, l.name),
+        el('div', { class: 'look__meta' },
+          `${pieces} piece${pieces === 1 ? '' : 's'} · position ${l.position}`)),
+      el('div', { class: 'look__acts' },
+        el('a', { class: 'btn btn--sm', href: `look-edit.html?id=${l.id}` }, 'Edit'),
+        pub, del));
+  }
+
+  async function move(index, dir) {
+    const target = index + dir;
+    if (target < 0 || target >= rows.length) return;
+    [rows[index], rows[target]] = [rows[target], rows[index]];
+    render();
+    try {
+      await looks.reorder(rows.map((r) => r.id));
+      toast('Carousel order saved.');
+    } catch (e) { reportError(e); load(); }
+  }
+
+  async function createLook() {
+    const name = prompt('Name this look (shoppers see it on the carousel):', 'New look');
+    if (name === null) return;
+    const clean = name.trim();
+    if (!clean) { toast('A look needs a name.', true); return; }
+    try {
+      const row = await looks.create({
+        name: clean,
+        slug: `${clean.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'look'}-${Date.now().toString(36)}`,
+        model_image_640: '',
+        model_image_1080: '',
+        position: rows.length + 1,
+        is_published: false
+      });
+      location.href = `look-edit.html?id=${row.id}`;
+    } catch (e) { reportError(e); }
+  }
+
+  document.getElementById('new-look').addEventListener('click', createLook);
+  load();
+}
+</script>
+</body>
+</html>

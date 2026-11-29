@@ -166,7 +166,9 @@ import { products, categories } from '../assets/js/db.js';
 import { slugify, uploadImage, imageSize } from '../assets/js/sb.js';
 
 const profile = await mountShell();
-if (!profile) throw new Error('not admin');
+/* requireAdmin() has already redirected; stop here without
+   logging an error the operator would mistake for a fault. */
+if (!profile) await new Promise(() => {});
 
 let productId = qs('id');
 let product = null;

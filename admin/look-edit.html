@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Edit look — SANJU admin</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Jost:wght@300;400;500&display=swap">
+<link rel="stylesheet" href="assets/admin.css">
+<style>
+  .look-editor { display: grid; grid-template-columns: minmax(300px, 420px) minmax(0, 1fr); gap: 24px; align-items: start; }
+  @media (max-width: 980px) { .look-editor { grid-template-columns: 1fr; } }
+
+  /* Chequerboard shows whether the cut-out really is transparent. */
+  .stage {
+    position: relative; aspect-ratio: 9/16; border-radius: 10px; overflow: hidden;
+    border: 1px solid var(--line); user-select: none; touch-action: none;
+    background:
+      linear-gradient(45deg, #eeecea 25%, transparent 25%) -10px 0/20px 20px,
+      linear-gradient(-45deg, #eeecea 25%, transparent 25%) -10px 0/20px 20px,
+      linear-gradient(45deg, transparent 75%, #eeecea 75%) -10px 0/20px 20px,
+      linear-gradient(-45deg, transparent 75%, #eeecea 75%) -10px 0/20px 20px, #fff;
+  }
+  .stage img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
+  .stage__empty { position: absolute; inset: 0; display: grid; place-content: center; gap: 8px; text-align: center; color: var(--muted); font-size: 12px; padding: 24px; }
+
+  .pin {
+    position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px;
+    border-radius: 50%; border: 2px solid #fff;
+    background: var(--ink); color: #fff;
+    font-size: 12px; font-weight: 500; display: grid; place-items: center;
+    cursor: grab; box-shadow: 0 3px 12px rgb(0 0 0 / .35); touch-action: none;
+  }
+  .pin:active, .pin.is-drag { cursor: grabbing; transform: scale(1.18); }
+  .pin.is-sel { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 5px rgb(14 14 14 / .35); }
+
+  .piece { display: grid; grid-template-columns: 30px 52px minmax(0,1fr) auto; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .piece__n { width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; font-size: 12px; }
+  .piece__img { width: 52px; height: 65px; object-fit: cover; border-radius: 4px; background: #f0eeec; }
+  .piece__t { font-size: 13px; font-weight: 500; }
+  .piece__s { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .piece.is-sel { background: #f6f5f3; }
+
+  .search-results { border: 1px solid var(--line); border-radius: 8px; margin-top: 8px; max-height: 260px; overflow-y: auto; }
+  .sr { display: grid; grid-template-columns: 44px minmax(0,1fr) auto; gap: 12px; align-items: center; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+  .sr:last-child { border-bottom: 0; }
+  .sr img { width: 44px; height: 55px; object-fit: cover; border-radius: 4px; background: #f0eeec; }
+  .warn { background: #fdf3e0; border: 1px solid #ecd9b0; color: #6b4c05; padding: 11px 14px; border-radius: 7px; font-size: 12px; line-height: 1.55; margin-top: 12px; }
+</style>
+</head>
+<body>
+
+<main>
+  <div class="topbar">
+    <div>
+      <h1 id="h">Edit look</h1>
+      <p id="sub">Upload the model, attach the pieces, then drag each pin onto the garment.</p>
+    </div>
+    <div class="topbar__actions">
+      <a class="btn" href="lookbook.html">Back</a>
+      <button class="btn" type="button" id="publish">Publish</button>
+      <button class="btn btn--solid" type="button" id="save">Save</button>
+    </div>
+  </div>
+
+  <div class="look-editor">
+    <!-- ---------------- model + pins ---------------- -->
+    <div>
+      <div class="card">
+        <h2 class="card__title">Model &amp; pins</h2>
+        <p class="card__sub">Drag a pin onto the garment it marks. Positions save as you drop.</p>
+
+        <div class="stage" id="stage">
+          <div class="stage__empty" id="stage-empty">
+            <div>No model image yet</div>
+            <div style="font-size:11px">Transparent cut-out, full body, about 9:16</div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+          <button class="btn" type="button" id="upload-btn">Upload model</button>
+          <button class="btn" type="button" id="replace-btn" hidden>Replace</button>
+        </div>
+        <input type="file" id="file" accept="image/png,image/webp,image/avif" hidden>
+        <div id="img-warn"></div>
+      </div>
+    </div>
+
+    <!-- ---------------- details + pieces ---------------- -->
+    <div>
+      <div class="card">
+        <h2 class="card__title">Details</h2>
+        <div class="field">
+          <label for="l-name">Name</label>
+          <input type="text" id="l-name" placeholder="Midnight Commute">
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="l-slug">Slug</label>
+            <input type="text" id="l-slug">
+            <div class="hint">Opens at /look.html?slug=…</div>
+          </div>
+          <div class="field">
+            <label for="l-pos">Carousel position</label>
+            <input type="number" id="l-pos" min="1" step="1">
+          </div>
+        </div>
+        <div class="field">
+          <label for="l-desc">Description</label>
+          <textarea id="l-desc" rows="2" placeholder="A charcoal knit and easy denim."></textarea>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card__title">Pieces in this look</h2>
+        <p class="card__sub">Each piece gets a numbered pin. Shoppers tap a pin to jump to that product.</p>
+
+        <div class="field">
+          <label for="search">Add a product</label>
+          <input type="text" id="search" placeholder="Search your products…" autocomplete="off">
+          <div class="search-results" id="results" hidden></div>
+        </div>
+
+        <div id="pieces"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script type="module">
+import { mountShell, toast, reportError, money, el, qs, confirmAction, debounce, primaryImage } from './assets/shell.js';
+import { looks, products } from '../assets/js/db.js';
+import { slugify, uploadImage } from '../assets/js/sb.js';
+
+const profile = await mountShell();
+/* requireAdmin() has already redirected; stop here without
+   logging an error the operator would mistake for a fault. */
+if (!profile) await new Promise(() => {});
+
+const lookId = qs('id');
+if (!lookId) { location.href = 'lookbook.html'; }
+
+const $ = (id) => document.getElementById(id);
+let look = null;
+let pieces = [];
+let selected = null;
+
+/* ================= load ================= */
+async function load() {
+  try {
+    look = await looks.get(lookId);
+  } catch (err) { reportError(err); return; }
+
+  $('h').textContent = look.name;
+  $('l-name').value = look.name || '';
+  $('l-slug').value = look.slug || '';
+  $('l-pos').value = look.position || 1;
+  $('l-desc').value = look.description || '';
+  pieces = look.look_products || [];
+
+  renderModel();
+  renderPieces();
+  renderPins();
+  updatePublishBtn();
+}
+
+function updatePublishBtn() {
+  $('publish').textContent = look.is_published ? 'Unpublish' : 'Publish';
+  $('sub').textContent = look.is_published
+    ? 'Live on the home page carousel.'
+    : 'Draft — not yet on the home page.';
+}
+
+/* ================= model image ================= */
+function renderModel() {
+  const stage = $('stage');
+  stage.querySelector('img')?.remove();
+  const has = Boolean(look.model_image_640);
+  $('stage-empty').hidden = has;
+  $('replace-btn').hidden = !has;
+  $('upload-btn').hidden = has;
+  if (has) {
+    stage.insertBefore(
+      el('img', { src: look.model_image_640, alt: look.name }), stage.firstChild);
+  }
+}
+
+$('upload-btn').addEventListener('click', () => $('file').click());
+$('replace-btn').addEventListener('click', () => $('file').click());
+$('file').addEventListener('change', (e) => {
+  const f = e.target.files?.[0];
+  if (f) handleModel(f);
+  e.target.value = '';
+});
+
+/**
+ * Takes one high-resolution cut-out and produces both widths the
+ * carousel needs, so there is nothing to prepare by hand.
+ * WebP is used because it keeps the alpha channel.
+ */
+function resize(img, width) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = Math.round(img.naturalHeight * (width / img.naturalWidth));
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return new Promise((res) => canvas.toBlob(res, 'image/webp', 0.92));
+}
+
+/** Samples the border for opaque pixels — a JPEG screenshot has none transparent. */
+function looksTransparent(img) {
+  const c = document.createElement('canvas');
+  const w = c.width = 60;
+  const h = c.height = Math.max(1, Math.round(img.naturalHeight * (60 / img.naturalWidth)));
+  const ctx = c.getContext('2d');
+  ctx.drawImage(img, 0, 0, w, h);
+  try {
+    const d = ctx.getImageData(0, 0, w, h).data;
+    let clear = 0, checked = 0;
+    for (let x = 0; x < w; x++) {
+      for (const y of [0, h - 1]) {
+        checked++;
+        if (d[(y * w + x) * 4 + 3] < 20) clear++;
+      }
+    }
+    return clear / Math.max(1, checked) > 0.5;
+  } catch { return true; }
+}
+
+async function handleModel(file) {
+  $('img-warn').replaceChildren();
+
+  const img = new Image();
+  const url = URL.createObjectURL(file);
+  const loaded = await new Promise((res) => {
+    img.onload = () => res(true);
+    img.onerror = () => res(false);
+    img.src = url;
+  });
+  if (!loaded) { toast('That file could not be read as an image.', true); return; }
+
+  const ratio = img.naturalWidth / img.naturalHeight;
+  const notes = [];
+  if (!looksTransparent(img)) {
+    notes.push('This image does not look like a transparent cut-out. On the carousel the figure ' +
+               'stands on a plain white stage, so a photo with its own background will show as a rectangle.');
+  }
+  if (Math.abs(ratio - 0.5625) > 0.12) {
+    notes.push(`Its shape is ${ratio.toFixed(2)}:1 rather than about 0.56:1 (9:16). ` +
+               'It will still work, but the figure may sit small or get cropped.');
+  }
+  if (img.naturalWidth < 1080) {
+    notes.push(`It is ${img.naturalWidth}px wide. Below 1080px it will look soft on large screens.`);
+  }
+  if (notes.length) {
+    $('img-warn').replaceChildren(el('div', { class: 'warn' },
+      el('strong', {}, 'Worth checking'),
+      ...notes.map((n) => el('div', { style: 'margin-top:6px' }, n))));
+  }
+
+  try {
+    toast('Preparing both sizes…');
+    const [b640, b1080] = await Promise.all([resize(img, 640), resize(img, 1080)]);
+
+    const f640 = new File([b640], 'model-640.webp', { type: 'image/webp' });
+    const f1080 = new File([b1080], 'model-1080.webp', { type: 'image/webp' });
+
+    const [u640, u1080] = await Promise.all([
+      uploadImage('looks', f640, lookId),
+      uploadImage('looks', f1080, lookId)
+    ]);
+
+    look = await looks.update(lookId, {
+      model_image_640: u640.url,
+      model_image_1080: u1080.url
+    });
+    renderModel();
+    renderPins();
+    toast('Model image saved.');
+  } catch (err) {
+    reportError(err);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+/* ================= pins ================= */
+function renderPins() {
+  const stage = $('stage');
+  stage.querySelectorAll('.pin').forEach((p) => p.remove());
+  if (!look.model_image_640) return;
+
+  pieces.forEach((lp, i) => {
+    const pin = el('button', {
+      class: 'pin', type: 'button',
+      title: `${lp.product?.title || 'Piece'} — drag onto the garment`,
+      style: `left:${lp.pin_left}%; top:${lp.pin_top}%`
+    }, String(i + 1));
+
+    if (selected === lp.id) pin.classList.add('is-sel');
+    pin.addEventListener('click', () => select(lp.id));
+    makeDraggable(pin, lp);
+    stage.appendChild(pin);
+  });
+}
+
+function makeDraggable(pin, lp) {
+  let dragging = false;
+
+  pin.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    dragging = true;
+    pin.setPointerCapture(e.pointerId);
+    pin.classList.add('is-drag');
+    select(lp.id, false);
+  });
+
+  pin.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const r = $('stage').getBoundingClientRect();
+    const left = Math.min(100, Math.max(0, ((e.clientX - r.left) / r.width) * 100));
+    const top = Math.min(100, Math.max(0, ((e.clientY - r.top) / r.height) * 100));
+    lp.pin_left = Number(left.toFixed(2));
+    lp.pin_top = Number(top.toFixed(2));
+    pin.style.left = `${lp.pin_left}%`;
+    pin.style.top = `${lp.pin_top}%`;
+  });
+
+  const end = async (e) => {
+    if (!dragging) return;
+    dragging = false;
+    pin.classList.remove('is-drag');
+    try { pin.releasePointerCapture(e.pointerId); } catch { /* already released */ }
+    try {
+      await looks.movePin(lp.id, lp.pin_left, lp.pin_top);
+      toast(`Pin ${pieces.indexOf(lp) + 1} placed.`);
+    } catch (err) { reportError(err); }
+  };
+  pin.addEventListener('pointerup', end);
+  pin.addEventListener('pointercancel', end);
+}
+
+function select(id, scroll = true) {
+  selected = id;
+  renderPins();
+  renderPieces();
+  if (scroll) {
+    document.querySelector('.piece.is-sel')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+}
+
+/* ================= pieces ================= */
+function renderPieces() {
+  const wrap = $('pieces');
+  if (!pieces.length) {
+    wrap.replaceChildren(el('p', { style: 'font-size:12px;color:var(--muted);margin:14px 0 0' },
+      'No pieces yet. Search above to add the garments in this outfit.'));
+    return;
+  }
+
+  wrap.replaceChildren(...pieces.map((lp, i) => {
+    const img = primaryImage(lp.product);
+
+    const up = el('button', { class: 'btn btn--sm', disabled: i === 0, title: 'Move up' }, '↑');
+    const down = el('button', {
+      class: 'btn btn--sm', disabled: i === pieces.length - 1, title: 'Move down'
+    }, '↓');
+    up.addEventListener('click', (e) => { e.stopPropagation(); movePiece(i, -1); });
+    down.addEventListener('click', (e) => { e.stopPropagation(); movePiece(i, 1); });
+
+    const tag = el('input', {
+      type: 'text', value: lp.tag_label || '', placeholder: 'Tag',
+      style: 'width:74px;min-height:30px;font-size:12px'
+    });
+    tag.addEventListener('click', (e) => e.stopPropagation());
+    tag.addEventListener('change', async () => {
+      try {
+        await looks.updateProduct(lp.id, { tag_label: tag.value.trim() || null });
+        lp.tag_label = tag.value.trim() || null;
+        toast('Tag saved.');
+      } catch (e) { reportError(e); }
+    });
+
+    const rm = el('button', { class: 'btn btn--sm btn--danger', title: 'Remove' }, '×');
+    rm.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      if (!confirmAction(`Remove "${lp.product?.title}" from this look?`)) return;
+      try {
+        await looks.removeProduct(lp.id);
+        pieces = pieces.filter((x) => x.id !== lp.id);
+        await looks.reorderProducts(pieces.map((x) => x.id));
+        renderPieces(); renderPins();
+        toast('Removed.');
+      } catch (err) { reportError(err); }
+    });
+
+    const row = el('div', { class: `piece${selected === lp.id ? ' is-sel' : ''}` },
+      el('div', { class: 'piece__n' }, String(i + 1)),
+      img ? el('img', { class: 'piece__img', src: img, alt: '', loading: 'lazy' })
+          : el('div', { class: 'piece__img' }),
+      el('div', {},
+        el('div', { class: 'piece__t' }, lp.product?.title || 'Missing product'),
+        el('div', { class: 'piece__s' },
+          `${money.format(lp.product?.base_price || 0)} · pin at ${Math.round(lp.pin_left)}%, ${Math.round(lp.pin_top)}%`)),
+      el('div', { style: 'display:flex;gap:5px;align-items:center' }, tag, up, down, rm));
+
+    row.addEventListener('click', () => select(lp.id, false));
+    return row;
+  }));
+}
+
+async function movePiece(i, dir) {
+  const t = i + dir;
+  if (t < 0 || t >= pieces.length) return;
+  [pieces[i], pieces[t]] = [pieces[t], pieces[i]];
+  renderPieces(); renderPins();
+  try {
+    await looks.reorderProducts(pieces.map((p) => p.id));
+    toast('Order saved.');
+  } catch (e) { reportError(e); load(); }
+}
+
+/* ================= product search ================= */
+const doSearch = debounce(async () => {
+  const q = $('search').value.trim();
+  const box = $('results');
+  if (q.length < 2) { box.hidden = true; return; }
+
+  try {
+    const rows = await products.list({ search: q, limit: 12 });
+    const already = new Set(pieces.map((p) => p.product_id || p.product?.id));
+    const available = rows.filter((r) => !already.has(r.id));
+
+    if (!available.length) {
+      box.hidden = false;
+      box.replaceChildren(el('div', { class: 'sr' },
+        el('div', {}), el('div', { style: 'font-size:12px;color:var(--muted)' },
+          rows.length ? 'Those are already in this look.' : 'No product matches.'), el('div', {})));
+      return;
+    }
+
+    box.hidden = false;
+    box.replaceChildren(...available.map((p) => {
+      const img = primaryImage(p);
+      const add = el('button', { class: 'btn btn--sm' }, 'Add');
+      add.addEventListener('click', () => addPiece(p));
+      return el('div', { class: 'sr' },
+        img ? el('img', { src: img, alt: '', loading: 'lazy' }) : el('div', {}),
+        el('div', {},
+          el('div', { style: 'font-size:13px' }, p.title),
+          el('div', { style: 'font-size:11px;color:var(--muted)' },
+            `${p.category?.name || 'Uncategorised'} · ${money.format(p.base_price || 0)}`)),
+        add);
+    }));
+  } catch (err) { reportError(err); }
+}, 300);
+
+$('search').addEventListener('input', doSearch);
+
+async function addPiece(p) {
+  /* Stagger defaults down the figure so new pins never land on top of each other. */
+  const defaults = [{ l: 50, t: 28 }, { l: 48, t: 58 }, { l: 45, t: 88 }];
+  const d = defaults[pieces.length] || { l: 50, t: 20 + (pieces.length * 9) % 70 };
+
+  try {
+    await looks.addProduct(lookId, p.id, {
+      position: pieces.length + 1, pinLeft: d.l, pinTop: d.t
+    });
+    await load();
+    $('search').value = '';
+    $('results').hidden = true;
+    toast(`"${p.title}" added — now drag its pin into place.`);
+  } catch (err) { reportError(err); }
+}
+
+/* ================= save / publish ================= */
+$('save').addEventListener('click', async () => {
+  const name = $('l-name').value.trim();
+  if (!name) { toast('The look needs a name.', true); return; }
+  const slug = $('l-slug').value.trim() || slugify(name);
+  if (!slug) { toast('That name produces an empty slug — set one manually.', true); return; }
+
+  $('save').disabled = true;
+  try {
+    look = await looks.update(lookId, {
+      name,
+      slug,
+      description: $('l-desc').value.trim() || null,
+      position: Number($('l-pos').value) || 1
+    });
+    $('h').textContent = look.name;
+    toast('Saved.');
+  } catch (err) { reportError(err); }
+  $('save').disabled = false;
+});
+
+$('publish').addEventListener('click', async () => {
+  if (!look.is_published) {
+    if (!look.model_image_640) { toast('Upload the model image first.', true); return; }
+    if (!pieces.length) { toast('Add at least one piece first.', true); return; }
+  }
+  try {
+    look = await looks.update(lookId, { is_published: !look.is_published });
+    updatePublishBtn();
+    toast(look.is_published ? 'Live on the home page.' : 'Removed from the home page.');
+  } catch (e) { reportError(e); }
+});
+
+load();
+</script>
+</body>
+</html>
