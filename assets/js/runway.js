@@ -360,7 +360,7 @@
       var mt = el('span', 'rw__mhead-title');
       mt.textContent = lk.name;
       var mc = el('span', 'rw__label');
-      mc.textContent = lk.products.length + ' pieces';
+      mc.textContent = lk.products.length + (lk.products.length === 1 ? ' piece' : ' pieces');
       mhead.appendChild(mt); mhead.appendChild(mc);
       wrap.appendChild(mhead);
 
@@ -392,11 +392,13 @@
       copy.appendChild(bt);
       if (pct) {
         var bn = el('span', 'rw__bundle-note');
-        bn.textContent = 'Bundle all ' + lk.products.length + ' and save ' + pct + '%';
+        bn.textContent = lk.products.length === 1
+          ? 'Save ' + pct + '% on this piece'
+          : 'Bundle all ' + lk.products.length + ' and save ' + pct + '%';
         copy.appendChild(bn);
       } else {
         var bc = el('span', 'rw__bundle-note');
-        bc.textContent = lk.products.length + ' pieces';
+        bc.textContent = lk.products.length + (lk.products.length === 1 ? ' piece' : ' pieces');
         copy.appendChild(bc);
       }
       row.appendChild(copy);
@@ -427,7 +429,7 @@
 
       var tpl = d.createElement('template');
       tpl.setAttribute('data-rw-pieces-text', '');
-      tpl.innerHTML = lk.products.length + ' pieces';
+      tpl.textContent = lk.products.length + (lk.products.length === 1 ? ' piece' : ' pieces');
       wrap.appendChild(tpl);
 
       return wrap;
@@ -1098,7 +1100,7 @@
 
       if (this.piecesLabel) {
         var tpl = active.querySelector('[data-rw-pieces-text]');
-        this.piecesLabel.textContent = tpl ? tpl.innerHTML : '';
+        this.piecesLabel.textContent = tpl ? tpl.textContent : '';
         if (real) {
           this.piecesLabel.classList.remove('is-swap');
           void this.piecesLabel.offsetWidth;

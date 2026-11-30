@@ -69,7 +69,7 @@
     /* The runway home-page module copy. */
     runway: {
       title: 'Wear the Season.',
-      sub: 'Six looks, styled head to toe. Tap a pin to see the piece.',
+      sub: 'Styled head to toe. Tap a pin to see the piece.',
       panelTitle: 'In this look',
       bundleTitle: 'Complete the look',
       ctaAdd: 'Add full look to bag',
