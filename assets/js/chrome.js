@@ -88,7 +88,7 @@
     var base = el('div', 'site-footer__base');
     var small = d.createElement('p');
     small.textContent = '© ' + new Date().getFullYear() + ' ' + S.brand.name +
-      '. A demonstration storefront — no payment is collected.';
+      '. All rights reserved.';
     base.appendChild(small);
     f.appendChild(base);
 

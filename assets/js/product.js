@@ -2,6 +2,7 @@
    Product detail, backed by Supabase (products.bySlug).
 ------------------------------------------------------------------- */
 import { looks } from './db.js';
+import { mountReviews, stars } from './reviews.js';
 import {
   products, esc, sortedImages, safeSrc, priceHTML, buildPurchase,
   productCard, showState, showError
@@ -55,6 +56,7 @@ function render(p) {
     '<div class="pdp__info">' +
       `<p class="pdp__type">${esc(p.category?.name || '')}</p>` +
       `<h1 class="pdp__name">${esc(p.title)}</h1>` +
+      '<a class="pdp__rating" href="#reviews" data-rating hidden></a>' +
       `<p class="pdp__price">${priceHTML(p.base_price, p.compare_at_price)}</p>` +
       (p.short_description ? `<p class="pdp__blurb">${esc(p.short_description)}</p>` : '') +
       '<div data-buy></div>' +
@@ -117,6 +119,17 @@ async function completeTheLook(p) {
   }
 }
 
+async function showReviews(p) {
+  const section = document.querySelector('[data-reviews]');
+  const res = await mountReviews(section, p.id);
+  const link = pdp.querySelector('[data-rating]');
+  if (!res || !res.count || !link) return;
+  link.append(stars(res.avg), Object.assign(document.createElement('span'), {
+    textContent: `${res.avg.toFixed(1)} (${res.count})`
+  }));
+  link.hidden = false;
+}
+
 async function main() {
   if (!slug) { notFound(); return; }
   try {
@@ -124,6 +137,7 @@ async function main() {
     if (!p || p.status !== 'active') { notFound(); return; }
     render(p);
     completeTheLook(p);
+    showReviews(p);
   } catch (err) {
     console.warn('Product load failed:', err);
     pdp.hidden = true;

@@ -47,6 +47,15 @@
         ]
       },
       {
+        title: 'Policies',
+        links: [
+          { label: 'Terms & conditions', href: 'page.html?slug=terms' },
+          { label: 'Privacy policy', href: 'page.html?slug=privacy' },
+          { label: 'Refund policy', href: 'page.html?slug=refund' },
+          { label: 'Shipping policy', href: 'page.html?slug=shipping' }
+        ]
+      },
+      {
         title: 'Maison',
         links: [
           { label: 'Our story', href: 'account.html#story' },

@@ -99,7 +99,7 @@ through the Edge Function instead, using the **API** key.
      ```
    - **Authorised redirect URI** — exactly this, from your Supabase project:
      ```
-     https://quionvfwljyfevmxhubn.supabase.co/auth/v1/callback
+     https://muubkbvefrcyromiyrud.supabase.co/auth/v1/callback
      ```
 4. Copy the **Client ID** and **Client secret**.
 
@@ -150,7 +150,7 @@ Function rather than by Supabase Auth.
 ```bash
 npm install -g supabase
 supabase login
-supabase link --project-ref quionvfwljyfevmxhubn
+supabase link --project-ref muubkbvefrcyromiyrud
 
 supabase secrets set BREVO_API_KEY=xkeysib-...your-api-key
 supabase secrets set MAIL_FROM=orders@yourdomain.com

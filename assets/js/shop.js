@@ -14,6 +14,13 @@ const stockEl = document.querySelector('[data-instock]');
 const countEl = document.querySelector('[data-count]');
 const stateEl = document.querySelector('[data-state]');
 
+/* Local on purpose: the admin has its own helper, and the storefront must not
+   import admin code. */
+function debounce(fn, ms) {
+  let t = 0;
+  return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
+}
+
 const params = new URLSearchParams(location.search);
 let cats = [];
 let activeSlug = params.get('category') || '';
@@ -81,7 +88,10 @@ function render() {
     countEl.textContent = '';
     const filtered = activeSlug || search || onlyStock;
     showState(stateEl, filtered
-      ? { title: 'No pieces match', text: 'Try a different category or clear your filters.',
+      ? { title: search ? 'Nothing found for that' : 'No pieces match',
+          text: search
+            ? 'We could not find a piece to match your search. Try a simpler word, or clear your filters and browse the whole collection.'
+            : 'Try a different category or clear your filters.',
           action: { label: 'Clear filters', onClick: clearFilters } }
       : { title: 'The collection is being prepared',
           text: 'New pieces will appear here very soon.',
@@ -117,11 +127,14 @@ async function load() {
 
 sortSel.addEventListener('change', () => { sort = sortSel.value; render(); });
 stockEl.addEventListener('change', () => { onlyStock = stockEl.checked; render(); });
-let timer = 0;
-searchEl.addEventListener('input', () => {
-  clearTimeout(timer);
-  timer = setTimeout(() => { search = searchEl.value.trim(); syncUrl(); load(); }, 280);
-});
+/* Skip the reload when the trimmed text is unchanged (e.g. trailing space). */
+searchEl.addEventListener('input', debounce(() => {
+  const next = searchEl.value.trim();
+  if (next === search) return;
+  search = next; syncUrl(); load();
+}, 300));
+/* Enter should not submit/reload anything; the live search already ran. */
+searchEl.closest('form')?.addEventListener('submit', (e) => e.preventDefault());
 
 (async function init() {
   renderChips();

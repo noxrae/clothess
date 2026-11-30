@@ -147,11 +147,7 @@
 
     var checkout = d.querySelector('[data-checkout]');
     if (checkout) checkout.addEventListener('click', function () {
-      if (note) {
-        note.textContent =
-          'Checkout is not connected in this demonstration storefront. ' +
-          'Download the shortlist to keep your selection.';
-      }
+      w.location.href = 'checkout.html';
     });
 
     var exportBtn = d.querySelector('[data-export]');

@@ -74,7 +74,12 @@ export const products = {
 
     if (status) q = q.eq('status', status);
     if (categoryId) q = q.eq('category_id', categoryId);
-    if (search) q = q.ilike('title', `%${search}%`);
+    if (search) {
+      /* Same precedent as orders.list: strip PostgREST filter syntax so the
+         search box cannot alter the .or() expression it is embedded in. */
+      const safe = String(search).replace(/[,()%*\\]/g, '').trim();
+      if (safe) q = q.or(`title.ilike.%${safe}%,description.ilike.%${safe}%`);
+    }
 
     return unwrap(await q);
   },
@@ -469,5 +474,24 @@ export const reviews = {
     return unwrap(await sb.from('reviews')
       .select('*').eq('product_id', productId).eq('status', 'approved')
       .order('created_at', { ascending: false }));
+  },
+
+  /* Storefront read. The author embed is best-effort: profiles are RLS-private,
+     so for other people's reviews it comes back null and the UI falls back to
+     a generic name rather than leaking anything. */
+  async approvedForProduct(productId) {
+    return unwrap(await sb.from('reviews')
+      .select('id, rating, title, body, created_at, author:profiles(full_name)')
+      .eq('product_id', productId).eq('status', 'approved')
+      .order('created_at', { ascending: false }));
+  },
+
+  /* status is sent explicitly because the RLS policy requires 'pending'
+     (and a trigger forces it); never ask for anything else. */
+  async submit({ productId, userId, rating, title, body }) {
+    return unwrap(await sb.from('reviews').insert({
+      product_id: productId, user_id: userId, rating,
+      title: title || null, body: body || null, status: 'pending'
+    }));
   }
 };

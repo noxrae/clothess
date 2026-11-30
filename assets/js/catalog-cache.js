@@ -39,7 +39,7 @@ export function registerItems(items) {
 function valid(it) {
   return it && typeof it.id === 'string' && typeof it.name === 'string' &&
     Number.isFinite(it.price) && it.price >= 0 && Array.isArray(it.variants) &&
-    it.variants.every((v) => Number.isSafeInteger(v.id) && typeof v.a === 'boolean' &&
+    it.variants.every((v) => typeof v.id === 'string' && typeof v.a === 'boolean' &&
       Array.isArray(v.o) && v.o.every((o) => typeof o === 'string'));
 }
 

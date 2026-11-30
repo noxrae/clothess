@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>Checkout</title>
+<meta name="description" content="Complete your order.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500;6..96,600&family=Jost:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="assets/css/runway.css">
+<link rel="stylesheet" href="assets/css/site.css">
+<link rel="stylesheet" href="assets/css/pages.css">
+</head>
+<body>
+
+<main class="page page--checkout">
+  <header class="page-head">
+    <p class="page-kicker">Secure checkout</p>
+    <h1 class="page-title">Checkout</h1>
+    <p class="page-sub">Guest checkout is welcome. You will confirm payment in a secure window.</p>
+  </header>
+
+  <div data-co-empty hidden class="cart__empty">
+    <p>Your bag is empty.</p>
+    <p class="bag-note">Choose a size on any piece before checking out.</p>
+    <a class="btn" href="shop.html">Browse the collection</a>
+  </div>
+
+  <div class="co" data-co hidden>
+    <form class="form co__form" id="co-form" data-co-form novalidate autocomplete="on">
+      <fieldset class="co__group" data-co-fields>
+        <legend class="co__sr">Delivery and contact details</legend>
+        <h2 class="section-title">Contact</h2>
+        <div class="co__grid">
+          <label class="field co__wide"><span>Full name</span>
+            <input name="full_name" autocomplete="name" required></label>
+          <label class="field"><span>Email</span>
+            <input name="email" type="email" autocomplete="email" inputmode="email" required></label>
+          <label class="field"><span>Mobile number</span>
+            <input name="phone" type="tel" autocomplete="tel-national" inputmode="numeric" placeholder="10-digit number" required></label>
+        </div>
+
+        <h2 class="section-title co__legend2">Shipping address</h2>
+        <div class="co__grid" data-addr="ship"></div>
+
+        <label class="co__check">
+          <input type="checkbox" data-same checked>
+          <span>Billing address is the same as shipping</span>
+        </label>
+        <div data-bill hidden>
+          <h2 class="section-title">Billing address</h2>
+          <div class="co__grid" data-addr="bill"></div>
+        </div>
+
+        <label class="field co__wide co__note"><span>Order note (optional)</span>
+          <textarea name="customer_note" rows="3" maxlength="500"></textarea></label>
+      </fieldset>
+    </form>
+
+    <aside class="cart__summary co__summary" aria-labelledby="co-sum">
+      <h2 class="section-title" id="co-sum">Order summary</h2>
+      <div class="co__items" data-co-items></div>
+
+      <div class="co__coupon">
+        <label class="field"><span>Coupon code</span>
+          <span class="co__couponrow">
+            <input name="coupon" data-coupon autocomplete="off" autocapitalize="characters" aria-describedby="co-coupon-msg">
+            <button class="btn" type="button" data-coupon-apply>Apply</button>
+          </span>
+        </label>
+        <p class="form__msg" id="co-coupon-msg" role="status" aria-live="polite" data-coupon-msg></p>
+      </div>
+
+      <dl class="cart__totals">
+        <dt>Subtotal</dt><dd data-co-subtotal></dd>
+        <dt data-co-discount-label hidden>Discount</dt><dd data-co-discount hidden></dd>
+        <dt>Shipping (estimate)</dt><dd data-co-shipping></dd>
+      </dl>
+      <p class="cart__total"><span>Estimated total</span><strong data-co-total></strong></p>
+      <p class="cart__note">Shown as an estimate. The final amount is confirmed securely before you pay.</p>
+
+      <button class="cart__checkout" type="submit" form="co-form" data-pay>Pay securely</button>
+      <p class="form__msg co__msg" role="status" aria-live="polite" data-co-msg></p>
+      <p class="cart__note"><a href="cart.html">Edit your bag</a></p>
+    </aside>
+  </div>
+
+  <!-- Shown when the money has left the customer but we could not confirm it. -->
+  <section class="co__after" data-co-after hidden role="status" aria-live="polite" tabindex="-1"></section>
+</main>
+
+<script src="assets/data/site.js" defer></script>
+<script src="assets/js/chrome.js" defer></script>
+<script type="module" src="assets/js/catalog-cache.js"></script>
+<script src="assets/js/bag.js" defer></script>
+<script type="module" src="assets/js/checkout.js"></script>
+</body>
+</html>

@@ -17,6 +17,12 @@
     return u;
   }
 
+  /* Variant ids are Postgres UUIDs. This was referenced but never defined, so
+     read() threw, was swallowed, and the bag always loaded empty. */
+  function isValidId(id) {
+    return typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+  }
+
   var money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 });
 
   /* ---------- catalog ---------- */
