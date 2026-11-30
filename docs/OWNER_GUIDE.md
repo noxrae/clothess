@@ -1,0 +1,125 @@
+# SANJU Owner Guide
+
+This guide is for running the shop day to day. You do not need to know any code.
+
+## 1. Signing in
+
+- Open the admin address your developer gave you. It ends in `/admin/login.html`.
+- Sign in with your admin email and password.
+- If it says you are not allowed in, your account has not been made an admin. Ask your developer.
+- The customer-facing shop is the main address of the site (the home page, `index.html`). Open it in another tab to see what customers see.
+
+Never share your admin password.
+
+## 2. Adding a product
+
+Go to **Products**, then click **New product**.
+
+| Field | What to do |
+|---|---|
+| Name | The name customers see. |
+| Category | Choose one (Hoodies, Denim Jackets, and so on). |
+| Price | In rupees, including GST. |
+| Images | Add clear photos. The first is the main one. |
+| Description | Fabric, fit, care. |
+| Status | **Draft** or **Active** (see below). |
+| Sizes and stock | See below. |
+
+**Draft and live.**
+
+| Status | What it means |
+|---|---|
+| Draft | Only you can see it. Customers cannot. |
+| Active (live) | Customers can see and buy it. |
+| Archived | Hidden, but kept in your records. |
+
+Keep a product in Draft until its photos, price and sizes are right. Then make it Active.
+
+**Sizes and stock are set per size.** Click **XS–XL** to add all five sizes at once, or **One size** for accessories. Then type the number in stock for each size. A size with 0 stock cannot be bought.
+
+Click **Save** when done. Check the product on the shop.
+
+## 3. Adding a look
+
+A look is a model photo on the home page. Customers slide through the looks and tap a pin to jump to a product.
+
+**Before you start:** every product in the look must already exist and be Active. You cannot pin something that is not there.
+
+Go to **Lookbook**, then click **New look**.
+
+**The model image**
+
+| Need | Detail |
+|---|---|
+| Format | PNG with a transparent background (a cut-out) |
+| Pose | Full body, head to feet |
+| Shape | Tall, about 9:16 |
+| Size | At least 1080 pixels wide |
+| Feet | Must not be cropped |
+
+**Check the background is really gone.** Some tools show a grey and white chessboard inside the picture, but that is part of the image, not transparency. To test it, open the PNG in your browser on a dark page, or put it on a coloured background in any editor. If you see a white or chessboard box around the model, the cut-out is not clean. Fix it and upload again.
+
+**Steps**
+
+1. Click **Upload model** and choose the PNG. Use **Replace** to swap it later.
+2. Attach the products shown in the look.
+3. Each product gets a numbered pin. Drag each pin onto the garment it marks. Positions save when you drop.
+4. Click **Save**.
+5. Click **Publish**. A look that is not published does not show on the shop.
+
+## 4. Orders
+
+Go to **Orders**. Click an order to open it. You can change its status and print the invoice.
+
+Statuses, in the order they normally happen:
+
+| Status | Meaning | What you do |
+|---|---|---|
+| pending | The customer started the order but has not paid yet. | Nothing. Do not pack it. |
+| confirmed | Payment received. | Get it ready. |
+| packed | Packed and ready for the courier. | Hand to the courier. |
+| shipped | With the courier. | Add tracking if you have it. |
+| delivered | Reached the customer. | Nothing. |
+| cancelled | Stopped, or payment failed. | Refund if it was paid. |
+| returned | Customer sent it back. | Refund once checked. |
+
+Payment is shown separately: **pending**, **paid** or **failed**. Only pack an order that shows **paid**.
+
+Refunds are made from your Razorpay dashboard. Changing the status here does not send money back.
+
+## 5. Stock
+
+- Go to **Inventory** to see the stock of every size. Tick **Low stock only** to see what is running out.
+- Change the number there when you get new stock. Every change is logged.
+- **Stock drops by itself when an order is paid.** You do not need to subtract it.
+- If an order is cancelled or returned, check the number is right.
+
+## 6. Coupons, look bundle discount and shipping
+
+| What | Where | Does it change what the customer pays? |
+|---|---|---|
+| Coupons | **Coupons** | Yes, when a customer enters the code at checkout. |
+| Shipping: free above, flat rate | **Settings → Shipping** | **Yes. This is the one that is charged.** |
+| Look bundle discount % | **Settings → Look bundle offer** | Sets one number that does two jobs: it is advertised on the look, and checkout subtracts the same percentage. The price shown is the price charged. Set it to 0 and no offer is advertised at all. A look only counts when every piece in it is in the basket. |
+| Shipping zones and rates | **Shipping** | No, not at the moment. Checkout uses the two numbers in Settings. |
+
+Today's shipping settings should be: free above ₹2,000, flat ₹99 below that. If you change them, also change the Shipping policy page.
+
+To make a coupon, go to **Coupons** and click **Create coupon**. Set the code, the type and the value.
+
+## 7. Policy pages
+
+Go to **Content pages**. The policy pages (terms, privacy, refund, shipping, contact, about, size guide) are written in `docs/policies/`. Read `docs/policies/README.md` first. Fill in every `[[FILL: ...]]` before you publish.
+
+## 8. Something looks wrong
+
+| Problem | What to check |
+|---|---|
+| The sliding models on the home page are blank | You need at least one **published** look that has at least one **Active** product. Check Lookbook: is it published? Is each product Active? |
+| A product is not on the shop | It is probably still **Draft**. Open it and set it to Active. Also check it has a category and at least one size with stock. |
+| Prices or shipping look wrong | Check **Settings** (Shipping and Look bundle offer). Check the product price. Check any coupon the customer used. |
+| A size shows as sold out | Stock for that size is 0. Check **Inventory**. |
+| An order is stuck on pending | The customer has not completed payment. Check Razorpay. |
+| A policy page is empty | Content pages: the body has not been pasted in yet. |
+
+If it is still wrong, write down what you did and what you saw, and send it, with a screenshot, to your developer.
