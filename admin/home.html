@@ -15,16 +15,23 @@
   <div class="topbar">
     <div>
       <h1>Home page</h1>
-      <p>The sections shown on the storefront home page, top to bottom.</p>
+      <p class="purpose">The blocks that make up your website home page, from top to bottom. Add a block, fill it in, switch it on, and drag it into order with the arrows.</p>
     </div>
   </div>
 
+  <div class="note note--warn" role="note">
+    <strong>Heads up:</strong> at the moment your home page shows the <a href="lookbook.html" style="text-decoration:underline">Lookbook</a> slider
+    and does not yet read the blocks saved here. You can set them up now, but they will not appear on your website until the home page is connected to them.
+    To change what shoppers see on the home page today, use the Lookbook.
+  </div>
+
   <div class="card">
-    <h2 class="card__title">Add a section</h2>
+    <h2 class="card__title">Add a block</h2>
+    <p class="card__sub">Choose the kind of block. New blocks start switched off so nothing half-finished goes live.</p>
     <form id="add-form" style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
-      <div class="field" style="margin:0;min-width:220px"><label for="new-type">Section type</label>
+      <div class="field" style="margin:0;min-width:220px"><label for="new-type">Kind of block</label>
         <select id="new-type"></select></div>
-      <button class="btn btn--solid" type="submit">Add section</button>
+      <button class="btn btn--solid" type="submit">Add block</button>
     </form>
   </div>
 
@@ -32,11 +39,20 @@
 </main>
 
 <script type="module">
-import { mountShell, toast, reportError, el, confirmAction } from './assets/shell.js';
+import { mountShell, toast, reportError, el, confirmAction, emptyState } from './assets/shell.js';
 import { homeSections } from '../assets/js/db.js';
 
 const TYPES = ['runway', 'hero', 'featured_products', 'category_grid', 'banner', 'editorial', 'newsletter'];
-const label = (t) => t.replace(/_/g, ' ');
+const LABELS = {
+  runway: 'Model slider (Lookbook)',
+  hero: 'Large banner at the top',
+  featured_products: 'Featured products',
+  category_grid: 'Category tiles',
+  banner: 'Promotional banner',
+  editorial: 'Story or editorial block',
+  newsletter: 'Email sign-up'
+};
+const label = (t) => LABELS[t] || t.replace(/_/g, ' ');
 
 const profile = await mountShell();
 if (profile) {
@@ -52,14 +68,15 @@ if (profile) {
     } catch (err) {
       reportError(err);
       listEl.className = 'loading';
-      listEl.textContent = 'Could not load home sections.';
+      listEl.textContent = 'Could not load your home page blocks. Reload the page to try again.';
     }
   }
 
   function render() {
     if (!rows.length) {
       listEl.className = 'card empty';
-      listEl.replaceChildren(el('h3', {}, 'No sections yet'), el('p', {}, 'Add a section above to build the home page.'));
+      listEl.replaceChildren(...emptyState('No blocks yet', 'Blocks are the building pieces of your home page, such as a banner or a row of featured products. Add one using the form above.',
+        el('button', { class: 'btn btn--solid', type: 'button', onclick: () => document.getElementById('new-type').focus() }, 'Add your first block')));
       return;
     }
     listEl.className = '';
@@ -77,7 +94,7 @@ if (profile) {
       try {
         await homeSections.update(r.id, { is_active: active.checked });
         r.is_active = active.checked;
-        toast(active.checked ? 'Section is live.' : 'Section hidden.');
+        toast(active.checked ? 'Block switched on.' : 'Block switched off.');
       } catch (e) { reportError(e); active.checked = r.is_active; }
     });
 
@@ -91,35 +108,35 @@ if (profile) {
         };
         await homeSections.update(r.id, patch);
         Object.assign(r, patch);
-        toast('Section saved.');
+        toast('Saved.');
       } catch (e) { reportError(e); }
       save.disabled = false;
     });
 
-    const up = el('button', { class: 'btn btn--sm', type: 'button', title: 'Move up', ...(i === 0 ? { disabled: true } : {}) }, '↑');
-    const down = el('button', { class: 'btn btn--sm', type: 'button', title: 'Move down', ...(i === rows.length - 1 ? { disabled: true } : {}) }, '↓');
+    const up = el('button', { class: 'btn btn--sm', type: 'button', title: 'Move up', 'aria-label': 'Move up', ...(i === 0 ? { disabled: true } : {}) }, '↑');
+    const down = el('button', { class: 'btn btn--sm', type: 'button', title: 'Move down', 'aria-label': 'Move down', ...(i === rows.length - 1 ? { disabled: true } : {}) }, '↓');
     up.addEventListener('click', () => move(i, -1));
     down.addEventListener('click', () => move(i, 1));
 
     const del = el('button', { class: 'btn btn--sm btn--danger', type: 'button' }, 'Delete');
     del.addEventListener('click', async () => {
-      if (!confirmAction(`Delete this ${label(r.type)} section?`)) return;
-      try { await homeSections.remove(r.id); toast('Section deleted.'); load(); } catch (e) { reportError(e); }
+      if (!confirmAction(`Delete this block (${label(r.type)}${r.title ? ': ' + r.title : ''})?\n\nIts title, button and link are permanently removed. This cannot be undone.\n\nTo only hide it, press Cancel and switch it off.`)) return;
+      try { await homeSections.remove(r.id); toast('Block deleted.'); load(); } catch (e) { reportError(e); }
     });
 
     return el('div', { class: 'card' },
       el('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px' },
         el('div', { style: 'display:flex;align-items:center;gap:10px' },
-          el('span', { style: 'color:var(--muted);font-size:12px' }, `#${i + 1}`),
+          el('span', { style: 'color:var(--muted);font-size:12px' }, `Block ${i + 1}`),
           el('span', { class: 'pill' }, label(r.type))),
         el('div', { style: 'display:flex;align-items:center;gap:8px' },
-          el('label', { class: 'check', style: 'margin:0 8px 0 0' }, active, 'Active'), up, down, del)),
+          el('label', { class: 'check', style: 'margin:0 8px 0 0' }, active, 'Switched on'), up, down, del)),
       el('div', { class: 'row' },
         el('div', { class: 'field' }, el('label', {}, 'Title'), title),
         el('div', { class: 'field' }, el('label', {}, 'Subtitle'), subtitle)),
       el('div', { class: 'row' },
-        el('div', { class: 'field' }, el('label', {}, 'Button label'), cta),
-        el('div', { class: 'field' }, el('label', {}, 'Link'), link)),
+        el('div', { class: 'field' }, el('label', {}, 'Button text'), cta),
+        el('div', { class: 'field' }, el('label', {}, 'Button goes to'), link, el('span', { class: 'hint' }, 'A page on your site, for example shop.html'))),
       save);
   }
 
@@ -138,7 +155,7 @@ if (profile) {
     e.preventDefault();
     try {
       await homeSections.create({ type: typeSel.value, title: null, position: rows.length + 1, is_active: false });
-      toast(`${label(typeSel.value)} section added (hidden until you switch it on).`);
+      toast(`${label(typeSel.value)} block added. It is switched off until you turn it on.`);
       load();
     } catch (err) { reportError(err); }
   });

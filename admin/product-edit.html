@@ -16,10 +16,11 @@
   <div class="topbar">
     <div>
       <h1 id="title">New product</h1>
-      <p id="sub">Fill in the details, then add sizes to create variants.</p>
+      <p class="purpose">Everything about one product: its details, photos, sizes with stock, price, and whether shoppers can see it.</p>
+      <p id="sub">New product. Photos and sizes save as soon as you add them; the other details save when you press Save.</p>
     </div>
     <div class="topbar__actions">
-      <a class="btn" href="products.html">Back</a>
+      <a class="btn" href="products.html">Back to Products</a>
       <button class="btn btn--solid" type="button" id="save">Save</button>
     </div>
   </div>
@@ -29,27 +30,30 @@
     <div>
       <div class="card">
         <h2 class="card__title">Details</h2>
+        <p class="req-note"><b>*</b> required</p>
         <div class="field">
-          <label for="p-title">Title</label>
+          <label for="p-title" class="req">Product name</label>
           <input type="text" id="p-title" placeholder="Embroidered Bomber Jacket">
         </div>
         <div class="row">
           <div class="field">
-            <label for="p-slug">Slug</label>
-            <input type="text" id="p-slug" placeholder="auto from title">
+            <label for="p-slug">Web address</label>
+            <input type="text" id="p-slug" placeholder="filled in from the name">
+            <div class="hint">The last part of this product's page link, for example <code>indigo-overshirt</code>. Lowercase letters, numbers and hyphens. It is made from the name for you; change it only if you want to. Changing it later breaks old links to this product.</div>
           </div>
           <div class="field">
             <label for="p-category">Category</label>
-            <select id="p-category"><option value="">Uncategorised</option></select>
+            <select id="p-category"><option value="">No category</option></select>
+            <div class="hint">Shoppers browse by category. Add or edit categories on the Categories page.</div>
           </div>
         </div>
         <div class="field">
           <label for="p-short">Short description</label>
-          <input type="text" id="p-short" placeholder="One line, shown under the title.">
+          <input type="text" id="p-short" placeholder="One line shown under the product name.">
         </div>
         <div class="field">
-          <label for="p-desc">Description</label>
-          <textarea id="p-desc" rows="5"></textarea>
+          <label for="p-desc">Full description</label>
+          <textarea id="p-desc" rows="5" placeholder="The story, the cut, what makes it special."></textarea>
         </div>
         <div class="row">
           <div class="field">
@@ -69,7 +73,7 @@
 
       <div class="card">
         <h2 class="card__title">Images</h2>
-        <p class="card__sub">First image is the one shoppers see in the grid. Drag to reorder.</p>
+        <p class="card__sub">The first image (marked Main) is what shoppers see in the shop. Drag images to change the order. Photos upload as soon as you add them; you do not need to press Save.</p>
         <div class="media-grid" id="media"></div>
         <input type="file" id="file" accept="image/*" multiple hidden>
       </div>
@@ -77,19 +81,19 @@
       <div class="card">
         <h2 class="card__title">Sizes &amp; stock</h2>
         <p class="card__sub" id="variant-help">
-          Add the sizes this piece comes in. Each becomes a variant with its own stock and SKU.
+          Add each size this product comes in. Every size has its own stock count, price and stock code. Changes in the table below save automatically when you click out of a box; you do not need to press Save.
         </p>
 
         <div class="field">
-          <label for="opt-name">Option name</label>
+          <label for="opt-name">What are customers choosing?</label>
           <div style="display:flex;gap:10px;flex-wrap:wrap">
             <input type="text" id="opt-name" value="Size" style="max-width:160px">
-            <input type="text" id="opt-value" placeholder="Add a value, e.g. M" style="max-width:200px">
-            <button class="btn" type="button" id="opt-add">Add</button>
-            <button class="btn" type="button" id="opt-preset-wear">XS–XL</button>
-            <button class="btn" type="button" id="opt-preset-one">One size</button>
+            <input type="text" id="opt-value" placeholder="Add a size, e.g. M" aria-label="New size" style="max-width:200px">
+            <button class="btn" type="button" id="opt-add">Add size</button>
+            <button class="btn" type="button" id="opt-preset-wear">Add XS, S, M, L, XL</button>
+            <button class="btn" type="button" id="opt-preset-one">Add One size</button>
           </div>
-          <div class="hint">Accessories often need only “One size”. Jeans might use waist numbers.</div>
+          <div class="hint">Leave the box above as “Size” for most clothing. Accessories often need only “One size”. Jeans might use waist numbers such as 28, 30, 32. Each size you add gets a row below where you set its stock.</div>
           <div class="tagline" id="opt-values"></div>
         </div>
 
@@ -102,58 +106,66 @@
       <div class="card">
         <h2 class="card__title">Visibility</h2>
         <div class="field">
-          <label for="p-status">Status</label>
+          <label for="p-status">Who can see this product?</label>
           <select id="p-status">
-            <option value="draft">Draft — hidden from the shop</option>
-            <option value="active">Active — visible to shoppers</option>
-            <option value="archived">Archived</option>
+            <option value="draft">Draft: only you can see it</option>
+            <option value="active">Live on the website: shoppers can see and buy it</option>
+            <option value="archived">Archived: hidden, kept for your records</option>
           </select>
+          <div class="hint">New products start as Draft. Switch to Live once the photos, price and sizes are ready. A look on the home page only shows products that are Live. Press Save to apply.</div>
         </div>
-        <label class="check"><input type="checkbox" id="p-featured"> Feature on the home page</label>
+        <label class="check"><input type="checkbox" id="p-featured"> Mark as a favourite</label>
+        <div class="hint" style="margin:-8px 0 0;font-size:11px;color:var(--muted)">Saved with the product, but your website does not use this yet.</div>
       </div>
 
       <div class="card">
         <h2 class="card__title">Pricing</h2>
         <div class="field">
-          <label for="p-price">Price (₹)</label>
+          <label for="p-price" class="req">Price (₹)</label>
           <input type="number" id="p-price" min="0" step="0.01" value="0">
-          <div class="hint">Used for variants unless you override a row.</div>
+          <div class="hint">What shoppers pay. Sizes you add after this start at this price; you can give any size a different price in the Sizes &amp; stock table.</div>
         </div>
         <div class="field">
-          <label for="p-compare">Compare at (₹)</label>
-          <input type="number" id="p-compare" min="0" step="0.01" placeholder="Shown struck through">
+          <label for="p-compare">Original price (₹), optional</label>
+          <input type="number" id="p-compare" min="0" step="0.01" placeholder="e.g. 4999">
+          <div class="hint">To advertise a discount, enter the higher old price here. It shows crossed out next to the real price. Leave blank for no discount.</div>
         </div>
         <div class="field">
-          <label for="p-cost">Cost per item (₹)</label>
+          <label for="p-cost">What it costs you (₹), optional</label>
           <input type="number" id="p-cost" min="0" step="0.01" placeholder="Never shown to shoppers">
+          <div class="hint">Your cost to make or buy one. Only you see this.</div>
         </div>
         <div class="row">
           <div class="field">
-            <label for="p-tax">GST %</label>
+            <label for="p-tax">GST rate (%)</label>
             <input type="number" id="p-tax" min="0" step="0.01" value="5">
+            <div class="hint">The GST percentage for this product, used on invoices. Ask your accountant if unsure.</div>
           </div>
           <div class="field">
             <label for="p-hsn">HSN code</label>
             <input type="text" id="p-hsn" placeholder="6110">
+            <div class="hint">A number that classifies this kind of garment on GST invoices. Your accountant can tell you the right one.</div>
           </div>
         </div>
       </div>
 
       <div class="card">
-        <h2 class="card__title">Search listing</h2>
+        <h2 class="card__title">Google listing (optional)</h2>
+        <p class="card__sub">How this product appears in Google search results. Leaving both blank is fine; the product name and description are used.</p>
         <div class="field">
-          <label for="p-seo-title">SEO title</label>
-          <input type="text" id="p-seo-title" placeholder="Defaults to the product title">
+          <label for="p-seo-title">Title in Google</label>
+          <input type="text" id="p-seo-title" placeholder="Defaults to the product name">
         </div>
         <div class="field">
-          <label for="p-seo-desc">SEO description</label>
+          <label for="p-seo-desc">Description in Google</label>
           <textarea id="p-seo-desc" rows="3"></textarea>
+          <div class="hint">One or two sentences, about 150 characters.</div>
         </div>
       </div>
 
       <div class="card" id="danger" hidden>
         <h2 class="card__title">Delete</h2>
-        <p class="card__sub">Removes the product, its images, options and variants.</p>
+        <p class="card__sub">Permanently removes this product with its photos, sizes and stock counts, and takes it out of any look. This cannot be undone. To only hide it from the website, set Visibility to Draft instead.</p>
         <button class="btn btn--danger" type="button" id="delete">Delete product</button>
       </div>
     </div>
@@ -161,7 +173,7 @@
 </main>
 
 <script type="module">
-import { mountShell, toast, reportError, money, el, qs, confirmAction } from './assets/shell.js';
+import { mountShell, toast, reportError, money, el, qs, confirmAction, emptyState } from './assets/shell.js';
 import { products, categories } from '../assets/js/db.js';
 import { slugify, uploadImage, imageSize } from '../assets/js/sb.js';
 
@@ -194,6 +206,8 @@ $('p-slug').addEventListener('input', (e) => {
 });
 
 /* ---------------- load existing ---------------- */
+const subText = () => `Web address: ${product.slug}. Photos and sizes save as soon as you add them; the other details save when you press Save.`;
+
 async function load() {
   if (!productId) { renderMedia(); renderOptionValues(); renderVariants(); return; }
 
@@ -202,7 +216,7 @@ async function load() {
   } catch (err) { reportError(err); return; }
 
   $('title').textContent = product.title;
-  $('sub').textContent = `Slug: ${product.slug}`;
+  $('sub').textContent = subText();
   $('danger').hidden = false;
 
   $('p-title').value = product.title || '';
@@ -257,15 +271,15 @@ function collect() {
     hsn_code: $('p-hsn').value.trim() || null,
     seo_title: $('p-seo-title').value.trim() || null,
     seo_description: $('p-seo-desc').value.trim() || null,
-    published_at: $('p-status').value === 'active' ? new Date().toISOString() : null
+    published_at: $('p-status').value === 'active' ? (product?.published_at || new Date().toISOString()) : null
   };
 }
 
 async function save({ silent = false } = {}) {
   const row = collect();
-  if (!row.title) { toast('Give the product a title.', true); return null; }
-  if (!row.slug) { toast('That title produces an empty slug — set one manually.', true); return null; }
-  if (!(row.base_price >= 0)) { toast('Price must be zero or more.', true); return null; }
+  if (!row.title) { toast('Give the product a name before saving.', true); return null; }
+  if (!row.slug) { toast('Could not make a web address from that name. Type one in the Web address box, using letters, numbers and hyphens.', true); return null; }
+  if (!(row.base_price >= 0)) { toast('Price cannot be less than 0.', true); return null; }
 
   $('save').disabled = true;
   try {
@@ -278,8 +292,8 @@ async function save({ silent = false } = {}) {
       $('danger').hidden = false;
     }
     $('title').textContent = product.title;
-    $('sub').textContent = `Slug: ${product.slug}`;
-    if (!silent) toast('Saved.');
+    $('sub').textContent = subText();
+    if (!silent) toast(row.status === 'active' ? 'Saved. This product is live on the website.' : 'Saved.');
     return product;
   } catch (err) {
     reportError(err);
@@ -293,7 +307,7 @@ $('save').addEventListener('click', () => save());
 
 $('delete').addEventListener('click', async () => {
   if (!productId) return;
-  if (!confirmAction(`Delete "${product?.title || 'this product'}"? This cannot be undone.`)) return;
+  if (!confirmAction(`Delete "${product?.title || 'this product'}"?\n\nThis permanently removes the product, its photos, its sizes and stock counts, and takes it out of any look that uses it. This cannot be undone.\n\nTo only hide it from the website, press Cancel and set Visibility to Draft instead.`)) return;
   try {
     await products.remove(productId);
     toast('Deleted.');
@@ -305,8 +319,9 @@ $('delete').addEventListener('click', async () => {
 function renderMedia() {
   const grid = $('media');
   const tiles = images.map((img, i) => {
-    const x = el('button', { class: 'media__x', type: 'button', title: 'Remove' }, '×');
+    const x = el('button', { class: 'media__x', type: 'button', title: 'Remove this image', 'aria-label': 'Remove this image' }, '×');
     x.addEventListener('click', async () => {
+      if (!confirmAction('Remove this image from the product?\n\nThis cannot be undone. You can upload it again later.')) return;
       try {
         await products.removeImage(img.id);
         images = images.filter((m) => m.id !== img.id);
@@ -342,8 +357,8 @@ function renderMedia() {
   });
 
   const drop = el('div', { class: 'dropzone' },
-    el('div', {}, '+ Add images'),
-    el('div', { style: 'font-size:11px' }, 'or drop files'));
+    el('div', {}, '+ Add photos'),
+    el('div', { style: 'font-size:11px' }, 'click here or drop files'));
   drop.addEventListener('click', () => $('file').click());
   drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('is-over'); });
   drop.addEventListener('dragleave', () => drop.classList.remove('is-over'));
@@ -365,16 +380,16 @@ async function handleFiles(fileList) {
   /* The product row must exist before images can reference it. */
   if (!productId) {
     const saved = await save({ silent: true });
-    if (!saved) { toast('Add a title first, then the images can attach.', true); return; }
+    if (!saved) { toast('Give the product a name first, then add photos.', true); return; }
   }
 
   for (const file of files) {
     if (file.size > 50 * 1024 * 1024) {
-      toast(`${file.name} is over the 50 MB limit.`, true);
+      toast(`${file.name} is over the 50 MB limit. Use a smaller image.`, true);
       continue;
     }
     try {
-      toast(`Uploading ${file.name}…`);
+      toast(`Uploading ${file.name}. Please wait…`);
       const { width, height } = await imageSize(file);
       const { url } = await uploadImage('products', file, productId);
       const rec = await products.addImage(productId, {
@@ -385,7 +400,7 @@ async function handleFiles(fileList) {
       renderMedia();
     } catch (err) { reportError(err); }
   }
-  toast('Images uploaded.');
+  toast('Photos uploaded.');
   $('file').value = '';
 }
 
@@ -394,11 +409,11 @@ function renderOptionValues() {
   const wrap = $('opt-values');
   if (!optionValues.length) {
     wrap.replaceChildren(el('span', { style: 'font-size:12px;color:var(--muted)' },
-      'No sizes yet — nothing can be bought until there is at least one.'));
+      'No sizes yet. Customers cannot buy this product until you add at least one size. Type one above, or use the XS to XL button.'));
     return;
   }
   wrap.replaceChildren(...optionValues.map((v) => {
-    const x = el('button', { type: 'button', title: `Remove ${v.value}` }, '×');
+    const x = el('button', { type: 'button', title: `Remove size ${v.value}`, 'aria-label': `Remove size ${v.value}` }, '×');
     x.addEventListener('click', () => removeValue(v));
     return el('span', { class: 'chip' }, v.value, x);
   }));
@@ -408,7 +423,7 @@ async function ensureOption() {
   if (option) return option;
   if (!productId) {
     const saved = await save({ silent: true });
-    if (!saved) throw new Error('Add a title first.');
+    if (!saved) throw new Error('Give the product a name first, then add sizes.');
   }
   option = await products.addOption(productId, $('opt-name').value.trim() || 'Size', 0);
   return option;
@@ -418,7 +433,7 @@ async function addValue(value) {
   const v = String(value).trim();
   if (!v) return;
   if (optionValues.some((o) => o.value.toLowerCase() === v.toLowerCase())) {
-    toast(`"${v}" is already there.`, true);
+    toast(`This product already has the size "${v}".`, true);
     return;
   }
   try {
@@ -442,7 +457,7 @@ async function addValue(value) {
 }
 
 async function removeValue(v) {
-  if (!confirmAction(`Remove "${v.value}"? Its stock and SKU go with it.`)) return;
+  if (!confirmAction(`Remove the size "${v.value}"?\n\nIts stock count, price and stock code are deleted with it. This cannot be undone.`)) return;
   try {
     const linked = variants.filter((va) =>
       (va.option_values || []).some((ov) => ov.option_value_id === v.id));
@@ -453,7 +468,7 @@ async function removeValue(v) {
     variants = variants.filter((va) => !linked.includes(va));
     renderOptionValues();
     renderVariants();
-    toast('Removed.');
+    toast('Size removed.');
   } catch (err) { reportError(err); }
 }
 
@@ -476,7 +491,7 @@ $('opt-name').addEventListener('change', async () => {
   try {
     await products.updateOption(option.id, { name });
     option.name = name;
-    toast(`Option renamed to "${name}".`);
+    toast(`Renamed to "${name}".`);
   } catch (e) { reportError(e); $('opt-name').value = option.name; }
 });
 
@@ -490,13 +505,13 @@ function renderVariants() {
   if (!variants.length) { wrap.replaceChildren(); return; }
 
   const head = el('div', { class: 'variant-head' },
-    el('div', {}, 'Size'), el('div', {}, 'SKU'),
-    el('div', {}, 'Price ₹'), el('div', {}, 'Stock'), el('div', {}, ''));
+    el('div', {}, 'Size'), el('div', {}, 'SKU (stock code)'),
+    el('div', {}, 'Price ₹'), el('div', {}, 'In stock'), el('div', {}, ''));
 
   const rows = variants.map((v) => {
-    const sku = el('input', { type: 'text', value: v.sku || '' });
-    const price = el('input', { type: 'number', min: '0', step: '0.01', value: v.price ?? 0 });
-    const stock = el('input', { type: 'number', min: '0', step: '1', value: v.stock_quantity ?? 0 });
+    const sku = el('input', { type: 'text', value: v.sku || '', 'aria-label': 'SKU (stock code)', title: 'Your own stock code. Pre-filled for you; change it to match your own codes.' });
+    const price = el('input', { type: 'number', min: '0', step: '0.01', value: v.price ?? 0, 'aria-label': 'Price in rupees' });
+    const stock = el('input', { type: 'number', min: '0', step: '1', value: v.stock_quantity ?? 0, 'aria-label': 'Number in stock' });
 
     const patch = async (field, raw, revert) => {
       try {
@@ -509,21 +524,21 @@ function renderVariants() {
     sku.addEventListener('change', () => patch('sku', sku.value.trim() || null, () => { sku.value = v.sku || ''; }));
     price.addEventListener('change', () => {
       const n = Number(price.value);
-      if (!(n >= 0)) { toast('Price must be zero or more.', true); price.value = v.price; return; }
+      if (!(n >= 0)) { toast('Price cannot be less than 0.', true); price.value = v.price; return; }
       patch('price', n, () => { price.value = v.price; });
     });
     stock.addEventListener('change', () => {
       const n = Math.floor(Number(stock.value));
-      if (!(n >= 0)) { toast('Stock cannot be negative.', true); stock.value = v.stock_quantity; return; }
+      if (!(n >= 0)) { toast('Stock cannot be less than 0.', true); stock.value = v.stock_quantity; return; }
       patch('stock_quantity', n, () => { stock.value = v.stock_quantity; });
     });
 
-    const del = el('button', { class: 'btn btn--sm btn--danger', title: 'Remove variant' }, '×');
+    const del = el('button', { class: 'btn btn--sm btn--danger', title: 'Remove this size', 'aria-label': 'Remove this size' }, '×');
     del.addEventListener('click', async () => {
       const ov = optionValues.find((o) =>
         o.id === (v.option_values || [])[0]?.option_value_id);
       if (ov) { removeValue(ov); return; }
-      if (!confirmAction('Remove this variant?')) return;
+      if (!confirmAction('Remove this size?\n\nIts stock count, price and stock code are deleted. This cannot be undone.')) return;
       try {
         await products.removeVariant(v.id);
         variants = variants.filter((x) => x.id !== v.id);
@@ -536,7 +551,9 @@ function renderVariants() {
       sku, price, stock, del);
   });
 
-  wrap.replaceChildren(head, ...rows);
+  wrap.replaceChildren(head, ...rows,
+    el('p', { class: 'hint', style: 'font-size:11px;color:var(--muted);line-height:1.6;margin:12px 0 0' },
+      'In stock is how many you have right now. SKU is your own stock code: it is filled in for you, and you can change it to match your own codes. To add stock later, use the Stock levels page, which keeps a history of every change.'));
 }
 
 load();

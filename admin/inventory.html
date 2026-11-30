@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Inventory — SANJU admin</title>
+<title>Stock levels — SANJU admin</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -23,20 +23,20 @@ tr.is-sel td { background:#f2f0ee; }
 <main>
   <div class="topbar">
     <div>
-      <h1>Inventory</h1>
-      <p>Stock for every variant. Adjustments go through the audit log, so every change is explainable.</p>
+      <h1>Stock levels</h1>
+      <p class="purpose">How many of each size you have. Use it when a delivery arrives or you find a miscount. Every change is recorded with the date, so you can see what happened later.</p>
     </div>
-    <label class="check" style="margin:0"><input type="checkbox" id="low-only"> Low stock only</label>
+    <label class="check" style="margin:0"><input type="checkbox" id="low-only"> Show only sizes running low</label>
   </div>
   <div class="inv">
     <div class="table-wrap"><div id="list" class="loading">Loading…</div></div>
-    <div class="card" id="moves"><h2 class="card__title">Recent movements</h2>
-      <p class="card__sub" id="moves-body">Select a variant to see its stock history.</p></div>
+    <div class="card" id="moves"><h2 class="card__title">Stock history</h2>
+      <p class="card__sub" id="moves-body">Click a row to see every stock change for that size.</p></div>
   </div>
 </main>
 
 <script type="module">
-import { mountShell, toast, reportError, el, fmtDate } from './assets/shell.js';
+import { mountShell, toast, reportError, el, fmtDate, emptyState } from './assets/shell.js';
 import { products, inventory } from '../assets/js/db.js';
 
 const profile = await mountShell();
@@ -66,7 +66,7 @@ if (profile) {
     } catch (err) {
       reportError(err);
       listEl.className = 'loading';
-      listEl.textContent = 'Could not load inventory.';
+      listEl.textContent = 'Could not load your stock. Reload the page to try again.';
     }
   }
 
@@ -74,27 +74,30 @@ if (profile) {
     const shown = rows.filter((v) => !lowOnly.checked || v.stock_quantity <= v.low_stock_threshold);
     if (!shown.length) {
       listEl.className = 'empty';
-      listEl.replaceChildren(
-        el('h3', {}, rows.length ? 'Nothing is low on stock' : 'No variants yet'),
-        el('p', {}, rows.length ? 'Untick “Low stock only” to see everything.'
-          : 'Add products with sizes in the Products section and their stock will show up here.'));
+      listEl.replaceChildren(...emptyState(
+        rows.length ? 'Nothing is running low' : 'No sizes to track yet',
+        rows.length ? 'Every size has more than its low-stock level. Untick the box above to see everything.'
+          : 'Stock is counted per size, and you have not added a product with sizes yet. Add a product and its sizes will be listed here.',
+        rows.length
+          ? el('button', { class: 'btn', type: 'button', onclick: () => { lowOnly.checked = false; render(); } }, 'Show everything')
+          : el('a', { class: 'btn btn--solid', href: 'product-edit.html' }, 'Add a product')));
       return;
     }
     const trs = shown.map((v) => {
       const low = v.stock_quantity <= v.low_stock_threshold;
-      const delta = el('input', { type: 'number', step: '1', placeholder: '±', 'aria-label': 'Stock change' });
-      const note = el('input', { type: 'text', placeholder: 'Note (optional)', 'aria-label': 'Note' });
+      const delta = el('input', { type: 'number', step: '1', placeholder: '+10 or -2', 'aria-label': 'Change in stock: a positive number adds, a negative number removes' });
+      const note = el('input', { type: 'text', placeholder: 'Reason (optional)', 'aria-label': 'Reason for the change' });
       const btn = el('button', { class: 'btn btn--sm', type: 'button' }, 'Apply');
       btn.addEventListener('click', async (e) => {
         e.stopPropagation();
         const d = parseInt(delta.value, 10);
-        if (!Number.isInteger(d) || d === 0) { toast('Enter a non-zero whole number, e.g. 10 or -2.', true); return; }
-        if (v.stock_quantity + d < 0) { toast('That would take stock below zero.', true); return; }
+        if (!Number.isInteger(d) || d === 0) { toast('Type how many to add or remove as a whole number other than 0, for example 10 to add ten or -2 to remove two.', true); return; }
+        if (v.stock_quantity + d < 0) { toast('That would take stock below 0. You only have ' + v.stock_quantity + ' of this size.', true); return; }
         btn.disabled = true;
         try {
           await inventory.move(v.id, d, 'adjustment', { note: note.value.trim() || null });
           v.stock_quantity += d;
-          toast('Stock adjusted.');
+          toast(`Stock updated. ${v.title} (${v.label}) now has ${v.stock_quantity}.`);
           render();
           if (selected?.id === v.id) showMoves(v);
         } catch (err) { reportError(err); btn.disabled = false; }
@@ -104,7 +107,7 @@ if (profile) {
         el('td', {}, v.title),
         el('td', {}, v.label),
         el('td', {}, v.sku || '—'),
-        el('td', { class: 'num' }, String(v.stock_quantity), low ? ' ' : '', low ? el('span', { class: 'pill pill--low' }, 'low') : null),
+        el('td', { class: 'num' }, String(v.stock_quantity), low ? ' ' : '', low ? el('span', { class: 'pill pill--low' }, 'running low') : null),
         el('td', { class: 'num' }, String(v.low_stock_threshold)),
         el('td', {}, el('div', { class: 'adj' }, delta, note, btn)));
       tr.addEventListener('click', () => showMoves(v));
@@ -112,8 +115,8 @@ if (profile) {
     });
     listEl.className = '';
     listEl.replaceChildren(el('div', { style: 'overflow-x:auto' }, el('table', {},
-      el('thead', {}, el('tr', {}, el('th', {}, 'Product'), el('th', {}, 'Size'), el('th', {}, 'SKU'),
-        el('th', { class: 'num' }, 'Stock'), el('th', { class: 'num' }, 'Threshold'), el('th', {}, 'Adjust'))),
+      el('thead', {}, el('tr', {}, el('th', {}, 'Product'), el('th', {}, 'Size'), el('th', {}, 'SKU (stock code)'),
+        el('th', { class: 'num' }, 'In stock'), el('th', { class: 'num' }, 'Warn me at'), el('th', {}, 'Add or remove stock'))),
       el('tbody', {}, trs))));
   }
 
@@ -125,14 +128,14 @@ if (profile) {
     try {
       const ms = await inventory.movements(v.id, 30);
       if (selected?.id !== v.id) return;
-      if (!ms.length) { movesBody.textContent = `${v.title} (${v.label}) has no recorded movements yet.`; return; }
+      if (!ms.length) { movesBody.textContent = `${v.title} (${v.label}) has no recorded stock changes yet. Changes made here will be listed with their date.`; return; }
       movesBody.replaceChildren(
         el('div', { style: 'color:var(--ink);margin-bottom:10px;font-weight:500' }, `${v.title} — ${v.label}`),
         ...ms.map((m) => el('div', { style: 'padding:7px 0;border-top:1px solid var(--line);color:var(--ink)' },
-          el('strong', { style: 'font-weight:500' }, (m.delta > 0 ? '+' : '') + m.delta), ` · ${m.reason}`,
+          el('strong', { style: 'font-weight:500' }, (m.delta > 0 ? '+' : '') + m.delta), ` · ${({ order: 'Sold in an order', restock: 'Restocked', adjustment: 'Changed by you', return: 'Customer return', cancellation: 'Order cancelled' })[m.reason] || m.reason}`,
           m.note ? el('div', { style: 'color:var(--muted)' }, m.note) : null,
           el('div', { style: 'font-size:11px;color:var(--muted)' }, fmtDate(m.created_at)))));
-    } catch (err) { reportError(err); movesBody.textContent = 'Could not load movements.'; }
+    } catch (err) { reportError(err); movesBody.textContent = 'Could not load the history. Click the row again to retry.'; }
   }
 
   lowOnly.addEventListener('change', render);

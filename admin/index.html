@@ -16,11 +16,12 @@
   <div class="topbar">
     <div>
       <h1>Dashboard</h1>
+      <p class="purpose">Your shop at a glance: what needs doing today, and the steps to get your store ready to sell.</p>
       <p id="greeting"></p>
     </div>
     <div class="topbar__actions">
       <a class="btn" href="products.html">Products</a>
-      <a class="btn btn--solid" href="product-edit.html">New product</a>
+      <a class="btn btn--solid" href="product-edit.html">Add product</a>
     </div>
   </div>
 
@@ -30,13 +31,13 @@
 
   <div class="card">
     <h2 class="card__title">Needs action</h2>
-    <p class="card__sub">Orders that are pending, confirmed or packed but not yet shipped. Oldest first.</p>
+    <p class="card__sub">Orders that have been placed but not yet sent out. The longest-waiting is at the top.</p>
     <div id="awaiting" class="loading">Loading…</div>
   </div>
 
   <div class="card">
     <h2 class="card__title">Reviews</h2>
-    <p class="card__sub">Customer reviews are hidden until you approve them.</p>
+    <p class="card__sub">Reviews from customers stay hidden on your website until you approve them.</p>
     <div id="reviews" class="loading">Loading…</div>
   </div>
 
@@ -47,20 +48,20 @@
   </div>
 
   <div class="card">
-    <h2 class="card__title">Setup</h2>
-    <p class="card__sub">What still needs doing before the store can take an order.</p>
+    <h2 class="card__title">Getting started</h2>
+    <p class="card__sub">Do these in order. Each step needs the one before it. The highlighted step is the one to do next.</p>
     <div id="checklist" class="loading">Checking…</div>
   </div>
 
   <div class="card">
-    <h2 class="card__title">Low stock</h2>
-    <p class="card__sub">Variants at or below their low-stock threshold.</p>
+    <h2 class="card__title">Running low on stock</h2>
+    <p class="card__sub">Sizes that are at or below their low-stock level. Top these up on the <a href="inventory.html" style="text-decoration:underline">Stock levels</a> page.</p>
     <div id="low" class="loading">Loading…</div>
   </div>
 </main>
 
 <script type="module">
-import { mountShell, toast, reportError, money, escapeHtml, el } from './assets/shell.js';
+import { mountShell, toast, reportError, money, escapeHtml, el, emptyState } from './assets/shell.js';
 import { products, categories, looks, orders, inventory, settings, reviews, dashboard } from '../assets/js/db.js';
 import { fmtDate } from './assets/shell.js';
 
@@ -86,11 +87,11 @@ if (profile) {
     n.className = 'loading';
     n.textContent = msg;
   };
-  const empty = (id, title, text) => {
+  const empty = (id, title, text, action = null) => {
     const n = document.getElementById(id);
     n.className = 'empty';
     n.style.padding = '28px 16px';
-    n.replaceChildren(el('h3', {}, title), el('p', { style: 'margin:0' }, text));
+    n.replaceChildren(...emptyState(title, text, action));
   };
   const orderTable = (rows) => el('div', { style: 'overflow-x:auto' }, el('table', {},
     el('thead', {}, el('tr', {}, el('th', {}, 'Order'), el('th', {}, 'Date'), el('th', {}, 'Customer'),
@@ -125,7 +126,7 @@ if (profile) {
 
     const aw = document.getElementById('awaiting');
     if (!ov.awaitingCount) {
-      empty('awaiting', 'All caught up', 'No orders are waiting to be shipped.');
+      empty('awaiting', 'All caught up', 'Nothing is waiting to be sent out right now.');
     } else {
       aw.className = '';
       aw.replaceChildren(orderTable(ov.awaiting),
@@ -137,27 +138,28 @@ if (profile) {
     }
 
     const rc = document.getElementById('recent');
-    if (!ov.recent.length) empty('recent', 'No orders yet', 'Orders will appear here as soon as a customer checks out.');
+    if (!ov.recent.length) empty('recent', 'No orders yet', 'Orders appear here the moment a customer checks out on your website. Once your products are live, share your store link to get the first one.',
+      el('a', { class: 'btn', href: '../index.html', target: '_blank', rel: 'noopener' }, 'Open your store'));
     else { rc.className = ''; rc.replaceChildren(orderTable(ov.recent)); }
   } catch (err) {
     reportError(err);
-    ['awaiting', 'recent'].forEach((id) => fail(id, 'Could not load orders.'));
-    document.getElementById('period').append(stat('Orders', '—', 'Could not load'));
+    ['awaiting', 'recent'].forEach((id) => fail(id, 'Could not load orders. Reload the page to try again.'));
+    document.getElementById('period').append(stat('Orders', '—', 'Could not load. Reload the page to try again.'));
   }
 
   try {
     const pending = (await reviews.list({ status: 'pending' })).length;
     const rv = document.getElementById('reviews');
-    if (!pending) empty('reviews', 'No reviews waiting', 'New reviews will show up here for approval.');
+    if (!pending) empty('reviews', 'No reviews waiting', 'When a customer writes a review it will appear here for you to approve or reject.');
     else {
       rv.className = '';
       rv.replaceChildren(el('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap' },
-        el('div', { style: 'font-size:13px' }, `${pending} review${pending === 1 ? '' : 's'} awaiting approval`),
-        el('a', { class: 'btn btn--sm btn--solid', href: 'reviews.html' }, 'Review now')));
+        el('div', { style: 'font-size:13px' }, `${pending} review${pending === 1 ? ' is' : 's are'} waiting for your approval`),
+        el('a', { class: 'btn btn--sm btn--solid', href: 'reviews.html' }, 'Read reviews')));
     }
   } catch (err) {
     reportError(err);
-    fail('reviews', 'Could not load reviews.');
+    fail('reviews', 'Could not load reviews. Reload the page to try again.');
   }
 
   try {
@@ -172,49 +174,71 @@ if (profile) {
 
     statsEl.append(
       stat('Revenue', money.format(orderStats.revenue), 'Paid orders'),
-      stat('Orders', String(orderStats.total), `${orderStats.today} today · ${orderStats.pending} pending`),
-      stat('Products', String(prodRows.length), `${active} active`),
-      stat('Looks', String(lookRows.length), `${published} published`)
+      stat('Orders', String(orderStats.total), `${orderStats.today} today · ${orderStats.pending} not yet confirmed`),
+      stat('Products', String(prodRows.length), `${active} live on your website`),
+      stat('Looks', String(lookRows.length), `${published} live on your website`)
     );
 
     /* ---------- setup checklist ---------- */
     const [cats, cfg] = await Promise.all([categories.list(), settings.all()]);
     const store = cfg.store || {};
 
-    const checks = [
-      { done: cats.length > 0, text: `${cats.length} categories`,
-        hint: 'Add the ranges you sell', href: 'categories.html' },
-      { done: prodRows.length > 0, text: `${prodRows.length} products`,
-        hint: 'Add your first product', href: 'product-edit.html' },
-      { done: active > 0, text: `${active} products visible to shoppers`,
-        hint: 'Products stay hidden until their status is Active', href: 'products.html' },
-      { done: published > 0, text: `${published} looks on the home carousel`,
-        hint: 'Upload a model and pin its products', href: 'lookbook.html' },
-      { done: Boolean(store.email && store.phone), text: 'Store contact details',
-        hint: 'Needed on invoices and the Contact page', href: 'settings.html' },
-      { done: Boolean(store.gstin), text: 'GSTIN',
-        hint: 'Needed on tax invoices', href: 'settings.html' },
-      { done: false, text: 'Razorpay keys',
-        hint: 'Added when you supply them — checkout is inactive until then', href: 'settings.html' }
+    const hasLookProduct = lookRows.some((l) => (l.look_products || []).length > 0);
+    const steps = [
+      { done: Boolean(store.name && store.email && store.phone),
+        title: 'Add your store details',
+        why: 'Your name, email and phone are printed on invoices and shown to customers on the Contact page.',
+        status: store.name && store.email && store.phone ? 'Saved' : 'Not filled in yet',
+        href: 'settings.html', cta: 'Store details' },
+      { done: cats.length > 0,
+        title: 'Create your categories',
+        why: 'Categories (for example Shirts, Jeans, Sweatshirts) are how shoppers browse. Make them first so each product can be filed under one.',
+        status: cats.length ? `${cats.length} created` : 'None yet',
+        href: 'categories.html', cta: 'Categories' },
+      { done: prodRows.length > 0,
+        title: 'Add your first product',
+        why: 'Add photos, a price, and the sizes with how many you have in stock. A product has to exist before a look can feature it.',
+        status: prodRows.length ? `${prodRows.length} added` : 'None yet',
+        href: 'product-edit.html', cta: 'Add product' },
+      { done: active > 0,
+        title: 'Put a product live on the website',
+        why: 'New products start as drafts that only you can see. Open the product and set Visibility to "Live on the website". Looks only show products that are live.',
+        status: active ? `${active} live` : (prodRows.length ? 'All still drafts' : 'Add a product first'),
+        href: 'products.html', cta: 'Products' },
+      { done: lookRows.length > 0 && hasLookProduct,
+        title: 'Create a look for the home page',
+        why: 'A look is one model photo with tappable pins on the clothes. It needs a product that already exists (step 3) and a model photo with the background removed (transparent PNG, full body).',
+        status: lookRows.length ? `${lookRows.length} created` : (prodRows.length ? 'None yet' : 'Add a product first'),
+        href: 'lookbook.html', cta: 'Lookbook' },
+      { done: published > 0,
+        title: 'Publish the look',
+        why: 'A look appears on your home page only when it is published and at least one of its products is live. Unpublished looks stay hidden.',
+        status: published ? `${published} live` : 'Nothing published yet',
+        href: 'lookbook.html', cta: 'Lookbook' },
+      { done: Boolean(store.gstin),
+        title: 'Add your GSTIN',
+        why: 'Your GST number is printed on every tax invoice. Skip this only if you are not GST registered.',
+        status: store.gstin ? 'Saved' : 'Not added yet',
+        href: 'settings.html', cta: 'Store details' },
+      { done: false,
+        title: 'Turn on online payments',
+        why: 'Customers cannot pay online until Razorpay is connected. Your developer does this, not you, so this step always shows as not done. Ask them if you have not been told it is finished.',
+        status: 'Cannot be checked from this screen',
+        href: 'settings.html', cta: 'Payment settings' }
     ];
 
-    const list = el('div');
-    checks.forEach((c) => {
-      list.append(el('div', {
-        style: 'display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line)'
-      },
-        el('span', {
-          style: `flex:0 0 auto;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;
-                  font-size:11px;margin-top:1px;
-                  background:${c.done ? '#eaf3ed' : '#f4f3f1'};
-                  color:${c.done ? 'var(--ok)' : 'var(--muted)'};
-                  border:1px solid ${c.done ? '#bcdcc8' : 'var(--line-strong)'}`
-        }, c.done ? '✓' : ''),
-        el('div', { style: 'flex:1 1 auto;min-width:0' },
-          el('div', { style: 'font-size:13px' }, c.text),
-          el('div', { style: 'font-size:11px;color:var(--muted);margin-top:3px' }, c.hint)),
-        el('a', { class: 'btn btn--sm', href: c.href }, c.done ? 'Edit' : 'Set up')));
-    });
+    let nextMarked = false;
+    const list = el('ol', { class: 'steps' }, steps.map((c, i) => {
+      const isNext = !c.done && !nextMarked;
+      if (isNext) nextMarked = true;
+      return el('li', { class: `step${c.done ? ' is-done' : ''}${isNext ? ' is-next' : ''}` },
+        el('span', { class: 'step__n', 'aria-hidden': 'true' }, c.done ? '✓' : String(i + 1)),
+        el('div', { style: 'min-width:0' },
+          el('div', { class: 'step__t' }, `${c.title}${c.done ? ' (done)' : ''}`),
+          el('div', { class: 'step__why' }, c.why),
+          el('div', { class: 'step__state', style: c.done ? '' : 'color:var(--muted)' }, c.status)),
+        el('a', { class: `btn btn--sm${isNext ? ' btn--solid' : ''}`, href: c.href }, c.done ? 'Review' : c.cta));
+    }));
     const cl = document.getElementById('checklist');
     cl.className = '';
     cl.replaceChildren(list);
@@ -224,12 +248,12 @@ if (profile) {
     const low = await inventory.lowStock();
     if (!low.length) {
       lowEl.className = 'empty';
-      lowEl.replaceChildren(el('p', {}, 'Nothing is running low.'));
+      lowEl.replaceChildren(...emptyState('Nothing is running low', 'Every size has plenty in stock. Sizes show up here when they drop to their low-stock level.'));
     } else {
       const t = el('table', {},
         el('thead', {}, el('tr', {},
           el('th', {}, 'Product'), el('th', {}, 'SKU'),
-          el('th', { class: 'num' }, 'In stock'), el('th', { class: 'num' }, 'Threshold'))),
+          el('th', { class: 'num' }, 'In stock'), el('th', { class: 'num' }, 'Warn me at'))),
         el('tbody', {}, low.map((v) => el('tr', {},
           el('td', {}, v.product?.title || '—'),
           el('td', {}, v.sku || '—'),
@@ -241,8 +265,8 @@ if (profile) {
     }
   } catch (err) {
     reportError(err);
-    document.getElementById('checklist').textContent = 'Could not load.';
-    document.getElementById('low').textContent = 'Could not load.';
+    document.getElementById('checklist').textContent = 'Could not load. Reload the page to try again.';
+    document.getElementById('low').textContent = 'Could not load. Reload the page to try again.';
   }
 }
 </script>

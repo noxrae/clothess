@@ -15,19 +15,19 @@
   <div class="topbar">
     <div>
       <h1>Reviews</h1>
-      <p>Customer reviews wait here until you approve them. Only approved reviews appear in the shop.</p>
+      <p class="purpose">Reviews customers have written about your products. Each one stays hidden until you approve it.</p>
     </div>
     <div class="field" style="margin:0;min-width:180px"><label for="f-status">Show</label>
       <select id="f-status">
-        <option value="pending" selected>Pending</option><option value="approved">Approved</option>
-        <option value="rejected">Rejected</option><option value="">All</option>
+        <option value="pending" selected>Waiting for approval</option><option value="approved">Approved (shown on the website)</option>
+        <option value="rejected">Rejected (hidden)</option><option value="">All</option>
       </select></div>
   </div>
   <div id="list" class="loading">Loading…</div>
 </main>
 
 <script type="module">
-import { mountShell, toast, reportError, el, fmtDate } from './assets/shell.js';
+import { mountShell, toast, reportError, el, fmtDate, emptyState } from './assets/shell.js';
 import { reviews } from '../assets/js/db.js';
 
 const profile = await mountShell();
@@ -47,18 +47,21 @@ if (profile) {
     } catch (err) {
       reportError(err);
       listEl.className = 'loading';
-      listEl.textContent = 'Could not load reviews.';
+      listEl.textContent = 'Could not load your reviews. Reload the page to try again.';
     }
   }
 
   function render(rows) {
     if (!rows.length) {
       listEl.className = 'card empty';
-      listEl.replaceChildren(
-        el('h3', {}, filter.value === 'pending' ? 'Nothing to moderate' : 'No reviews here'),
-        el('p', {}, filter.value === 'pending'
-          ? 'There are no reviews waiting for approval. New ones will queue up here.'
-          : 'No reviews match this filter yet.'));
+      listEl.replaceChildren(...emptyState(
+        filter.value === 'pending' ? 'Nothing waiting for approval' : 'No reviews here',
+        filter.value === 'pending'
+          ? 'When a customer writes a review it queues up here for you to approve or reject. There are none waiting right now.'
+          : 'No reviews have this status yet.',
+        filter.value
+          ? el('button', { class: 'btn', type: 'button', onclick: () => { filter.value = ''; load(); } }, 'Show all reviews')
+          : null));
       return;
     }
     listEl.className = '';
@@ -66,7 +69,7 @@ if (profile) {
       const act = async (status) => {
         try {
           await reviews.setStatus(r.id, status);
-          toast(status === 'approved' ? 'Review approved.' : 'Review rejected.');
+          toast(status === 'approved' ? 'Approved. It now shows on your website.' : 'Rejected. It is hidden from your website. You can still approve it later.');
           load();
         } catch (e) { reportError(e); }
       };
@@ -77,13 +80,13 @@ if (profile) {
       return el('div', { class: 'card' },
         el('div', { style: 'display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:8px' },
           el('div', {},
-            el('div', { style: 'font-weight:500' }, r.product?.title || 'Deleted product'),
+            el('div', { style: 'font-weight:500' }, r.product?.title || 'A product that has since been deleted'),
             el('div', { style: 'color:#b8860b;letter-spacing:.1em;font-size:15px', 'aria-label': `${r.rating} out of 5` }, stars(r.rating))),
           el('div', { style: 'text-align:right;font-size:12px;color:var(--muted)' },
-            el('span', { class: 'pill' + (r.status === 'approved' ? ' pill--active' : r.status === 'rejected' ? ' pill--archived' : ' pill--draft') }, r.status),
+            el('span', { class: 'pill' + (r.status === 'approved' ? ' pill--active' : r.status === 'rejected' ? ' pill--archived' : ' pill--draft') }, ({ pending: 'Waiting', approved: 'Approved', rejected: 'Rejected' })[r.status] || r.status),
             el('div', { style: 'margin-top:6px' }, fmtDate(r.created_at)))),
         r.title ? el('div', { style: 'font-weight:500;margin-bottom:4px' }, r.title) : null,
-        el('p', { style: 'margin:0 0 14px;font-size:13px;line-height:1.6;white-space:pre-wrap' }, r.body || 'No written review.'),
+        el('p', { style: 'margin:0 0 14px;font-size:13px;line-height:1.6;white-space:pre-wrap' }, r.body || 'The customer gave a star rating but wrote nothing.'),
         el('div', { style: 'display:flex;gap:8px' }, approve, reject));
     }));
   }

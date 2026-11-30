@@ -15,24 +15,24 @@
   <div class="topbar">
     <div>
       <h1>Orders</h1>
-      <p>Every order placed in the shop, newest first.</p>
+      <p class="purpose">Every order placed on your website, newest first. Click an order to see what to pack, where to send it, and to update its progress.</p>
     </div>
     <div class="topbar__actions">
-      <button class="btn" type="button" id="export" disabled>Export CSV</button>
+      <button class="btn" type="button" id="export" disabled>Download list (CSV)</button>
     </div>
   </div>
 
   <div class="card">
     <div class="row" style="align-items:end">
-      <div class="field" style="margin:0"><label for="f-status">Order status</label>
+      <div class="field" style="margin:0"><label for="f-status">Order progress</label>
         <select id="f-status"><option value="">All</option>
-          <option>pending</option><option>confirmed</option><option>packed</option>
-          <option>shipped</option><option>delivered</option><option>cancelled</option><option>returned</option>
+          <option value="pending">Pending</option><option value="confirmed">Confirmed</option><option value="packed">Packed</option>
+          <option value="shipped">Shipped</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option><option value="returned">Returned</option>
         </select></div>
       <div class="field" style="margin:0"><label for="f-pay">Payment</label>
         <select id="f-pay"><option value="">All</option>
-          <option>pending</option><option>paid</option><option>failed</option>
-          <option>refunded</option><option>partially_refunded</option>
+          <option value="pending">Awaiting payment</option><option value="paid">Paid</option><option value="failed">Failed</option>
+          <option value="refunded">Refunded</option><option value="partially_refunded">Partly refunded</option>
         </select></div>
       <div class="field" style="margin:0"><label for="f-search">Search</label>
         <input type="text" id="f-search" placeholder="Order number or email"></div>
@@ -43,7 +43,7 @@
 </main>
 
 <script type="module">
-import { mountShell, reportError, money, el, fmtDate, debounce, downloadCsv } from './assets/shell.js';
+import { mountShell, reportError, money, el, fmtDate, debounce, downloadCsv, emptyState } from './assets/shell.js';
 import { orders } from '../assets/js/db.js';
 
 const profile = await mountShell();
@@ -79,7 +79,7 @@ if (profile) {
       render(rows, !!(fStatus.value || fPay.value || search));
     } catch (err) {
       reportError(err);
-      listEl.textContent = 'Could not load orders.';
+      listEl.textContent = 'Could not load your orders. Reload the page to try again.';
       shownRows = []; exportBtn.disabled = true;
     }
   }
@@ -89,11 +89,14 @@ if (profile) {
     exportBtn.disabled = !rows.length;
     if (!rows.length) {
       listEl.className = 'empty';
-      listEl.replaceChildren(
-        el('h3', {}, filtered ? 'No orders match these filters' : 'No orders yet'),
-        el('p', {}, filtered
-          ? 'Try clearing the filters or searching for something else.'
-          : 'No orders have been placed yet. They will appear here as soon as a customer checks out.'));
+      listEl.replaceChildren(...emptyState(
+        filtered ? 'No orders match' : 'No orders yet',
+        filtered
+          ? 'Nothing matches the filters or search you chose. Clear them to see every order.'
+          : 'Orders appear here the moment a customer checks out on your website. None have been placed yet.',
+        filtered
+          ? el('button', { class: 'btn', type: 'button', onclick: () => { fStatus.value = ''; fPay.value = ''; fSearch.value = ''; load(); } }, 'Clear filters')
+          : el('a', { class: 'btn', href: '../index.html', target: '_blank', rel: 'noopener' }, 'Open your store')));
       return;
     }
     const trs = rows.map((o) => {
@@ -117,7 +120,7 @@ if (profile) {
       el('thead', {}, el('tr', {},
         el('th', {}, 'Order'), el('th', {}, 'Date'), el('th', {}, 'Customer'),
         el('th', { class: 'num' }, 'Items'), el('th', { class: 'num' }, 'Total'),
-        el('th', {}, 'Status'), el('th', {}, 'Payment'))),
+        el('th', {}, 'Progress'), el('th', {}, 'Payment'))),
       el('tbody', {}, trs))));
   }
 

@@ -21,6 +21,7 @@
   <form class="login__card" id="form" novalidate>
     <div class="login__brand">SANJU</div>
     <p class="login__sub">Administration</p>
+    <p class="purpose" style="text-align:center;margin:-14px 0 24px;font-size:12px">Sign in to manage your products, orders and website.</p>
 
     <div class="field">
       <label for="email">Email</label>
@@ -48,8 +49,8 @@
 
     <p class="login__msg" id="msg" role="status" aria-live="polite"></p>
     <p class="login__note">
-      Signing in with Google creates an ordinary customer account. Admin access is
-      granted in the database, never by the sign-in method.
+      Signing in with Google gives you a normal shopper account first. It only opens this
+      admin area once the shop owner has been given admin access.
     </p>
   </form>
 </div>
@@ -75,8 +76,8 @@ document.getElementById('google').addEventListener('click', async () => {
     await signInWithGoogle('admin/index.html');
   } catch (err) {
     msg.textContent = /provider is not enabled/i.test(err.message || '')
-      ? 'Google sign-in is not switched on yet in the Supabase dashboard.'
-      : (err.message || 'Could not start Google sign-in.');
+      ? 'Google sign-in is not switched on for this site yet. Use your email and password instead.'
+      : 'Could not start Google sign-in. Use your email and password instead. (' + (err.message || 'unknown error') + ')';
   }
 });
 
@@ -100,11 +101,18 @@ form.addEventListener('submit', async (e) => {
     const profile = await currentProfile();
 
     if (!profile) {
-      msg.textContent = 'Signed in, but no profile row exists for this account.';
+      msg.textContent = 'You are signed in, but this account is not set up yet. Ask whoever built your site to finish setting it up.';
     } else if (profile.role !== 'admin' && profile.role !== 'staff') {
-      msg.innerHTML =
-        'This account does not have the admin role. Run this in the Supabase SQL editor:<br>' +
-        `<code>update profiles set role = 'admin' where id = '${profile.id}';</code>`;
+      msg.replaceChildren(
+        document.createTextNode('This account has not been given admin access. Sign in with the owner account, or ask whoever set up your site to grant access.'));
+      const det = document.createElement('details');
+      det.className = 'details-tech';
+      const sum = document.createElement('summary');
+      sum.textContent = 'Technical detail for your developer';
+      const code = document.createElement('code');
+      code.textContent = `update profiles set role = 'admin' where id = '${profile.id}';`;
+      det.append(sum, code);
+      msg.append(det);
     } else {
       location.replace(next);
       return;
@@ -112,7 +120,7 @@ form.addEventListener('submit', async (e) => {
   } catch (err) {
     msg.textContent = /invalid login/i.test(err.message || '')
       ? 'That email and password do not match.'
-      : (err.message || 'Could not sign in.');
+      : 'Could not sign in. Check your internet connection and try again. (' + (err.message || 'unknown error') + ')';
   }
 
   submit.disabled = false;

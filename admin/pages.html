@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Content pages — SANJU admin</title>
+<title>Policy pages — SANJU admin</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -26,18 +26,18 @@ textarea.html { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12p
 <main>
   <div class="topbar">
     <div>
-      <h1>Content pages</h1>
-      <p>Terms, privacy, refund and shipping policies. Razorpay checks these pages exist and are published before issuing live keys.</p>
+      <h1>Policy pages</h1>
+      <p class="purpose">Your terms, privacy, refund and shipping policies. Customers read these, and the payment company checks they are live on your website before it lets you take real payments.</p>
     </div>
   </div>
   <div class="pg">
     <div class="pg-list" id="list"><div class="loading">Loading…</div></div>
-    <div id="editor" class="card"><p class="card__sub" style="margin:0">Select a page to edit.</p></div>
+    <div id="editor" class="card"><p class="card__sub" style="margin:0">Click a page on the left to edit it.</p></div>
   </div>
 </main>
 
 <script type="module">
-import { mountShell, toast, reportError, el } from './assets/shell.js';
+import { mountShell, toast, reportError, el, fmtDateTime, emptyState } from './assets/shell.js';
 import { pages } from '../assets/js/db.js';
 
 const profile = await mountShell();
@@ -55,21 +55,23 @@ if (profile) {
       if (target) open(target);
     } catch (err) {
       reportError(err);
-      listEl.textContent = 'Could not load pages.';
+      listEl.textContent = 'Could not load your pages. Reload the page to try again.';
     }
   }
 
   function renderList() {
     if (!rows.length) {
       listEl.replaceChildren(el('div', { class: 'empty' },
-        el('h3', {}, 'No pages found'),
-        el('p', {}, 'The policy pages are seeded by db/002_admin_policies.sql. Run that migration first.')));
+        ...emptyState('No pages found',
+          'Your policy pages have not been created yet, so there is nothing to edit. Ask whoever set up your site to create them.'),
+        el('div', { class: 'details-tech' }, el('details', {}, el('summary', {}, 'Technical detail for your developer'),
+          el('code', {}, 'Run db/002_admin_policies.sql in the database SQL editor to create the policy pages.')))));
       return;
     }
     listEl.replaceChildren(...rows.map((r) => {
       const b = el('button', { type: 'button', ...(r.id === currentId ? { 'aria-current': 'true' } : {}) },
         el('span', {}, r.title),
-        el('small', {}, r.is_published ? (r.body_html ? 'live' : 'empty') : 'hidden'));
+        el('small', {}, r.is_published ? (r.body_html ? 'Live' : 'No text yet') : 'Hidden'));
       b.addEventListener('click', () => open(r));
       return b;
     }));
@@ -89,12 +91,12 @@ if (profile) {
     const seoT = el('input', { type: 'text', value: p.seo_title || '', placeholder: p.title || '' });
     const seoD = el('textarea', { rows: 2, style: 'min-height:64px' });
     seoD.value = p.seo_description || '';
-    const save = el('button', { class: 'btn btn--solid', type: 'button' }, 'Save page');
+    const save = el('button', { class: 'btn btn--solid', type: 'button' }, 'Save');
 
     save.addEventListener('click', async () => {
-      if (!title.value.trim()) { toast('A page needs a title.', true); return; }
+      if (!title.value.trim()) { toast('Give the page a title before saving.', true); return; }
       if (pub.checked && !body.value.trim()) {
-        toast('This page is published but has no content. Add text or untick Published.', true);
+        toast('This page is set to show on your website but has no text. Write the content, or untick "Show this page on the website".', true);
         return;
       }
       save.disabled = true;
@@ -107,19 +109,19 @@ if (profile) {
           seo_description: seoD.value.trim() || null,
           updated_at: new Date().toISOString()
         });
-        toast('Page saved.');
+        toast(pub.checked ? 'Saved. This page is live on your website.' : 'Saved. This page is hidden from your website.');
         await load(p.id);
       } catch (e) { reportError(e); save.disabled = false; }
     });
 
     editorEl.replaceChildren(
       el('h2', { class: 'card__title' }, p.title),
-      el('p', { class: 'card__sub' }, `Slug: ${p.slug} · Last updated ${p.updated_at ? new Date(p.updated_at).toLocaleString('en-IN') : 'never'}`),
+      el('p', { class: 'card__sub' }, `Web address: ${p.slug} · Last updated ${p.updated_at ? fmtDateTime(p.updated_at) : 'never'}`),
       field('Title', title),
-      field('Body (HTML)', body, 'Plain HTML: <h2>, <p>, <ul>. Keep the text clear and complete; payment providers read it.'),
-      el('label', { class: 'check' }, pub, 'Published'),
-      field('SEO title', seoT),
-      field('SEO description', seoD, 'Around 150 characters, shown in search results.'),
+      field('Page text', body, 'Written in simple HTML: <h2> around a heading, <p> around a paragraph, <ul> and <li> for a bulleted list. Keep it clear and complete; payment companies read these pages. Ask your developer if you are unsure.'),
+      el('label', { class: 'check' }, pub, 'Show this page on the website'),
+      field('Title in Google (optional)', seoT),
+      field('Description in Google (optional)', seoD, 'About 150 characters, shown under the title in Google results.'),
       save);
   }
 

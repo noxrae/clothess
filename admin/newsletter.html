@@ -15,23 +15,24 @@
   <div class="topbar">
     <div>
       <h1>Newsletter</h1>
-      <p id="sub">People who signed up on the storefront.</p>
+      <p class="purpose">The email addresses of people who signed up for your news on the website. Download the list to send them an email from your own email tool.</p>
+      <p id="sub"></p>
     </div>
     <div class="topbar__actions">
-      <button class="btn" type="button" id="export" disabled>Export CSV</button>
+      <button class="btn" type="button" id="export" disabled>Download list (CSV)</button>
     </div>
   </div>
 
   <div class="card">
     <div class="field" style="margin:0"><label for="f-search">Search</label>
-      <input type="text" id="f-search" placeholder="Email address"></div>
+      <input type="text" id="f-search" placeholder="Part of an email address"></div>
   </div>
 
   <div class="table-wrap"><div id="list" class="loading">Loading…</div></div>
 </main>
 
 <script type="module">
-import { mountShell, reportError, el, fmtDate, debounce, downloadCsv } from './assets/shell.js';
+import { mountShell, reportError, el, fmtDate, debounce, downloadCsv, emptyState } from './assets/shell.js';
 import { newsletter } from '../assets/js/db.js';
 
 const profile = await mountShell();
@@ -48,14 +49,17 @@ if (profile) {
     exportBtn.disabled = !shown.length;
     document.getElementById('sub').textContent = all.length
       ? `${all.length} subscriber${all.length === 1 ? '' : 's'}${q ? ` · ${shown.length} match` : ''}.`
-      : 'People who signed up on the storefront.';
+      : '';
 
     if (!shown.length) {
       listEl.className = 'empty';
-      listEl.replaceChildren(
-        el('h3', {}, all.length ? 'No subscribers match that search' : 'No subscribers yet'),
-        el('p', {}, all.length ? 'Try a different part of the address.'
-          : 'Email addresses collected by the newsletter signup will appear here.'));
+      listEl.replaceChildren(...emptyState(
+        all.length ? 'No subscribers match that search' : 'No subscribers yet',
+        all.length ? 'Try a different part of the email address.'
+          : 'When a visitor enters their email in the newsletter sign-up on your website, it is listed here. Nobody has signed up yet.',
+        all.length
+          ? el('button', { class: 'btn', type: 'button', onclick: () => { search.value = ''; render(); } }, 'Clear search')
+          : el('a', { class: 'btn', href: '../index.html', target: '_blank', rel: 'noopener' }, 'Open your store')));
       return;
     }
     listEl.className = '';
@@ -83,7 +87,7 @@ if (profile) {
   } catch (err) {
     reportError(err);
     listEl.className = 'loading';
-    listEl.textContent = 'Could not load subscribers.';
+    listEl.textContent = 'Could not load your subscribers. Reload the page to try again.';
   }
 }
 </script>

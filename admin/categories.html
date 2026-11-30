@@ -16,31 +16,34 @@
   <div class="topbar">
     <div>
       <h1>Categories</h1>
-      <p>Your product ranges. Adding one here is how the shop grows — no code change needed.</p>
+      <p class="purpose">The groups shoppers browse by, such as Shirts or Jeans. Make your categories before adding products so each product can be filed under one.</p>
     </div>
   </div>
 
   <div class="card">
     <h2 class="card__title">Add a category</h2>
-    <p class="card__sub">The slug is the web address, e.g. <code>cargo-pants</code> becomes /shop?category=cargo-pants</p>
+    <p class="card__sub">A new category appears in your shop straight away. It stays empty until you file products under it.</p>
+    <p class="req-note"><b>*</b> required</p>
     <form id="add-form">
       <div class="row">
         <div class="field">
-          <label for="name">Name</label>
+          <label for="name" class="req">Name</label>
           <input type="text" id="name" required placeholder="Cargo Pants">
         </div>
         <div class="field">
-          <label for="slug">Slug</label>
-          <input type="text" id="slug" placeholder="auto from name">
+          <label for="slug">Web address</label>
+          <input type="text" id="slug" placeholder="filled in from the name">
+          <div class="hint">Part of the link to this category, for example <code>cargo-pants</code>. Lowercase letters, numbers and hyphens. Made from the name for you.</div>
         </div>
         <div class="field">
-          <label for="parent">Sits under</label>
-          <select id="parent"><option value="">Top level</option></select>
+          <label for="parent">Inside another category?</label>
+          <select id="parent"><option value="">No, this is a main category</option></select>
+          <div class="hint">Pick a main category to make this a sub-category, for example Jeans inside Bottoms.</div>
         </div>
       </div>
       <div class="field">
-        <label for="description">Description</label>
-        <textarea id="description" rows="2" placeholder="Shown on the category page."></textarea>
+        <label for="description">Description (optional)</label>
+        <textarea id="description" rows="2" placeholder="Shown at the top of the category page."></textarea>
       </div>
       <button class="btn btn--solid" type="submit" id="add-btn">Add category</button>
     </form>
@@ -52,7 +55,7 @@
 </main>
 
 <script type="module">
-import { mountShell, toast, reportError, el, confirmAction } from './assets/shell.js';
+import { mountShell, toast, reportError, el, confirmAction, emptyState } from './assets/shell.js';
 import { categories, products } from '../assets/js/db.js';
 import { slugify } from '../assets/js/sb.js';
 
@@ -85,30 +88,31 @@ if (profile) {
         if (p.category_id) counts[p.category_id] = (counts[p.category_id] || 0) + 1;
       });
 
-      parentSel.replaceChildren(el('option', { value: '' }, 'Top level'),
+      parentSel.replaceChildren(el('option', { value: '' }, 'No, this is a main category'),
         ...rows.filter((r) => !r.parent_id).map((r) => el('option', { value: r.id }, r.name)));
 
       render();
     } catch (err) {
       reportError(err);
-      listEl.textContent = 'Could not load categories.';
+      listEl.textContent = 'Could not load your categories. Reload the page to try again.';
     }
   }
 
   function render() {
     if (!rows.length) {
       listEl.className = 'empty';
-      listEl.replaceChildren(
-        el('h3', {}, 'No categories yet'),
-        el('p', {}, 'Add your first range above.'));
+      listEl.replaceChildren(...emptyState(
+        'No categories yet',
+        'Categories are the groups shoppers use to browse your shop. Add the first one using the form above, for example Shirts, Jeans or Sweatshirts.',
+        el('button', { class: 'btn btn--solid', type: 'button', onclick: () => document.getElementById('name').focus() }, 'Add your first category')));
       return;
     }
 
     const table = el('table', {},
       el('thead', {}, el('tr', {},
-        el('th', {}, 'Name'), el('th', {}, 'Slug'), el('th', {}, 'Parent'),
-        el('th', { class: 'num' }, 'Products'), el('th', {}, 'Visible'),
-        el('th', {}, 'Order'), el('th', {}, ''))),
+        el('th', {}, 'Name'), el('th', {}, 'Web address'), el('th', {}, 'Inside'),
+        el('th', { class: 'num' }, 'Products'), el('th', {}, 'Shown in shop'),
+        el('th', {}, 'Order shown on the site'), el('th', {}, ''))),
       el('tbody', {}, rows.map((r, i) => row(r, i))));
 
     listEl.className = '';
@@ -133,13 +137,13 @@ if (profile) {
       try {
         await categories.update(r.id, { is_active: visible.checked });
         r.is_active = visible.checked;
-        toast(visible.checked ? 'Visible in the shop.' : 'Hidden from the shop.');
+        toast(visible.checked ? 'Now shown in your shop.' : 'Now hidden from your shop.');
       } catch (e) { reportError(e); visible.checked = r.is_active; }
     });
 
-    const up = el('button', { class: 'btn btn--sm', title: 'Move up', disabled: i === 0 }, '↑');
+    const up = el('button', { class: 'btn btn--sm', title: 'Move up', 'aria-label': 'Move up', disabled: i === 0 }, '↑');
     const down = el('button', {
-      class: 'btn btn--sm', title: 'Move down', disabled: i === rows.length - 1
+      class: 'btn btn--sm', title: 'Move down', 'aria-label': 'Move down', disabled: i === rows.length - 1
     }, '↓');
     up.addEventListener('click', () => move(i, -1));
     down.addEventListener('click', () => move(i, 1));
@@ -148,8 +152,8 @@ if (profile) {
     del.addEventListener('click', async () => {
       const n = counts[r.id] || 0;
       const warn = n
-        ? `"${r.name}" has ${n} product${n === 1 ? '' : 's'}. They will stay, but become uncategorised. Delete it?`
-        : `Delete "${r.name}"?`;
+        ? `Delete the category "${r.name}"?\n\nIt has ${n} product${n === 1 ? '' : 's'}. ${n === 1 ? 'That product stays' : 'Those products stay'} in your shop but will have no category.\n\nThis cannot be undone.`
+        : `Delete the category "${r.name}"?\n\nThis cannot be undone.`;
       if (!confirmAction(warn)) return;
       try {
         await categories.remove(r.id);
@@ -186,8 +190,8 @@ if (profile) {
     const slugField = document.getElementById('slug');
     const slug = (slugField.value.trim() || slugify(name));
 
-    if (!name) { toast('Give the category a name.', true); return; }
-    if (!slug) { toast('That name produces an empty slug — set one manually.', true); return; }
+    if (!name) { toast('Give the category a name before adding it.', true); return; }
+    if (!slug) { toast('Could not make a web address from that name. Type one in the Web address box, using letters, numbers and hyphens.', true); return; }
 
     btn.disabled = true;
     try {

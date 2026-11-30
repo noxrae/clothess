@@ -39,6 +39,7 @@
   <div class="topbar">
     <div>
       <h1 id="title">Order</h1>
+      <p class="purpose">One customer order: what they bought, where to send it, and its payment. Update its progress and add tracking here as you pack and ship it.</p>
       <p id="sub"><a href="orders.html" style="text-decoration:underline">← All orders</a></p>
     </div>
     <div class="topbar__actions"><button class="btn" id="print-btn" type="button" hidden>Print invoice</button></div>
@@ -48,10 +49,12 @@
 <div id="invoice"></div>
 
 <script type="module">
-import { mountShell, toast, reportError, money, el, qs, fmtDate, escapeHtml } from './assets/shell.js';
+import { mountShell, toast, reportError, money, el, qs, fmtDate, fmtDateTime, escapeHtml, emptyState } from './assets/shell.js';
 import { orders, settings } from '../assets/js/db.js';
 
 const STATUSES = ['pending','confirmed','packed','shipped','delivered','cancelled','returned'];
+const STATUS_LABEL = { pending: 'Pending', confirmed: 'Confirmed', packed: 'Packed', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled', returned: 'Returned' };
+const PAY_LABEL = { pending: 'Awaiting payment', paid: 'Paid', failed: 'Failed', refunded: 'Refunded', partially_refunded: 'Partly refunded' };
 const profile = await mountShell();
 if (profile) {
   const root = document.getElementById('root');
@@ -59,7 +62,7 @@ if (profile) {
   let order = null;
   let store = null;
 
-  const fmtDT = (v) => v ? new Date(v).toLocaleString('en-IN', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' }) : '—';
+  const fmtDT = fmtDateTime;
   const addrText = (a) => {
     if (!a) return '—';
     return [a.full_name || a.name, a.line1, a.line2, a.landmark,
@@ -70,7 +73,8 @@ if (profile) {
   async function load() {
     if (!id) {
       root.className = 'empty';
-      root.replaceChildren(el('h3', {}, 'No order selected'), el('p', {}, 'Open an order from the orders list.'));
+      root.replaceChildren(...emptyState('No order selected', 'This page shows one order, and no order was chosen. Pick one from the orders list.',
+        el('a', { class: 'btn btn--solid', href: 'orders.html' }, 'Go to Orders')));
       return;
     }
     try {
@@ -80,7 +84,8 @@ if (profile) {
     } catch (err) {
       reportError(err);
       root.className = 'empty';
-      root.replaceChildren(el('h3', {}, 'Could not load this order'), el('p', {}, 'It may not exist, or you may lack permission.'));
+      root.replaceChildren(...emptyState('Could not load this order', 'It may have been removed, or the link may be wrong. Go back to the orders list and open it from there.',
+        el('a', { class: 'btn btn--solid', href: 'orders.html' }, 'Go to Orders')));
     }
   }
 
@@ -98,8 +103,8 @@ if (profile) {
 
     const items = o.order_items || [];
     const itemsTable = el('div', { style: 'overflow-x:auto' }, el('table', {},
-      el('thead', {}, el('tr', {}, el('th', {}, ''), el('th', {}, 'Item'), el('th', {}, 'SKU'),
-        el('th', { class: 'num' }, 'Qty'), el('th', { class: 'num' }, 'Unit'), el('th', { class: 'num' }, 'Total'))),
+      el('thead', {}, el('tr', {}, el('th', {}, ''), el('th', {}, 'Item'), el('th', {}, 'SKU (stock code)'),
+        el('th', { class: 'num' }, 'Qty'), el('th', { class: 'num' }, 'Price each'), el('th', { class: 'num' }, 'Total'))),
       el('tbody', {}, items.map((i) => el('tr', {},
         el('td', {}, i.image_url ? el('img', { class: 'thumb', src: i.image_url, alt: '' }) : el('div', { class: 'thumb' })),
         el('td', {}, el('div', { style: 'font-weight:500' }, i.product_title), el('div', { style: 'font-size:12px;color:var(--muted)' }, i.variant_title || '')),
@@ -112,16 +117,16 @@ if (profile) {
       el('div', {}, el('span', {}, 'Subtotal'), el('span', {}, money(o.subtotal))),
       el('div', {}, el('span', {}, o.coupon_code ? `Discount (${o.coupon_code})` : 'Discount'), el('span', {}, '− ' + money(o.discount_total))),
       el('div', {}, el('span', {}, 'Shipping'), el('span', {}, money(o.shipping_total))),
-      el('div', {}, el('span', {}, 'Tax'), el('span', {}, money(o.tax_total))),
+      el('div', {}, el('span', {}, 'GST (included in prices)'), el('span', {}, money(o.tax_total))),
       el('div', { class: 'grand' }, el('span', {}, 'Grand total'), el('span', {}, money(o.grand_total))));
 
     const left = el('div', {},
       card('Items', itemsTable, totals),
-      card('Customer & addresses',
+      card('Customer and addresses',
         el('dl', { class: 'kv', style: 'margin-bottom:18px' },
           el('dt', {}, 'Email'), el('dd', {}, o.email),
           el('dt', {}, 'Phone'), el('dd', {}, o.phone || '—'),
-          o.customer_note ? el('dt', {}, 'Customer note') : null,
+          o.customer_note ? el('dt', {}, 'Note from customer') : null,
           o.customer_note ? el('dd', {}, o.customer_note) : null),
         el('div', { class: 'addr-grid' },
           el('div', {}, el('div', { class: 'card__sub', style: 'margin-bottom:6px' }, 'Shipping address'), el('div', { class: 'addr' }, addrText(o.shipping_address))),
@@ -135,29 +140,31 @@ if (profile) {
 
   function timelineCard() {
     const ev = [...(order.order_events || [])].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-    if (!ev.length) return card('Status timeline', el('p', { class: 'card__sub', style: 'margin:0' }, 'No status changes recorded yet.'));
-    return card('Status timeline', el('ul', { class: 'timeline' }, ev.map((e) =>
-      el('li', {}, el('strong', { style: 'text-transform:capitalize;font-weight:500' }, e.status),
+    if (!ev.length) return card('Progress history', el('p', { class: 'card__sub', style: 'margin:0' }, 'Nothing recorded yet. Each time you change the order\'s progress it is listed here with the date.'));
+    return card('Progress history', el('ul', { class: 'timeline' }, ev.map((e) =>
+      el('li', {}, el('strong', { style: 'font-weight:500' }, STATUS_LABEL[e.status] || e.status),
         e.note ? el('div', {}, e.note) : null, el('small', {}, fmtDT(e.created_at))))));
   }
 
   function statusCard() {
-    const sel = el('select', { id: 'st' }, STATUSES.map((s) => el('option', { value: s, ...(s === order.status ? { selected: true } : {}) }, s)));
-    const note = el('input', { type: 'text', placeholder: 'Optional note (shown in timeline)' });
-    const btn = el('button', { class: 'btn btn--solid', type: 'button' }, 'Update status');
+    const sel = el('select', { id: 'st' }, STATUSES.map((s) => el('option', { value: s, ...(s === order.status ? { selected: true } : {}) }, STATUS_LABEL[s])));
+    const note = el('input', { type: 'text', id: 'st-note', placeholder: 'Optional note, kept in the history' });
+    const btn = el('button', { class: 'btn btn--solid', type: 'button' }, 'Save progress');
     btn.addEventListener('click', async () => {
-      if (sel.value === order.status && !note.value.trim()) { toast('Status is unchanged.'); return; }
+      if (sel.value === order.status && !note.value.trim()) { toast('Nothing to change. Pick a different progress step first.'); return; }
+      if ((sel.value === 'cancelled' || sel.value === 'returned') && sel.value !== order.status &&
+        !window.confirm(`Mark this order as ${STATUS_LABEL[sel.value]}?\n\nThe change is recorded in the order history. You can change it again afterwards if you made a mistake.`)) return;
       btn.disabled = true;
       try {
         await orders.setStatus(order.id, sel.value, note.value.trim() || null);
-        toast('Status updated.');
+        toast('Progress updated. It is now in the order history.');
         await load();
       } catch (e) { reportError(e); btn.disabled = false; }
     });
-    return card('Status',
-      el('div', { style: 'margin-bottom:14px' }, el('span', { class: 'pill' }, order.status)),
-      el('div', { class: 'field' }, el('label', { for: 'st' }, 'Change to'), sel),
-      el('div', { class: 'field' }, el('label', {}, 'Note'), note), btn);
+    return card('Order progress',
+      el('div', { style: 'margin-bottom:14px' }, el('span', { class: 'pill' }, STATUS_LABEL[order.status] || order.status)),
+      el('div', { class: 'field' }, el('label', { for: 'st' }, 'Move to'), sel),
+      el('div', { class: 'field' }, el('label', { for: 'st-note' }, 'Note (optional)'), note), btn);
   }
 
   function shipmentCard() {
@@ -165,41 +172,41 @@ if (profile) {
     const carrier = el('input', { type: 'text', placeholder: 'Delhivery, Blue Dart…' });
     const num = el('input', { type: 'text' });
     const url = el('input', { type: 'url', placeholder: 'https://…' });
-    const btn = el('button', { class: 'btn', type: 'button' }, 'Add shipment');
+    const btn = el('button', { class: 'btn', type: 'button' }, 'Save shipment');
     btn.addEventListener('click', async () => {
-      if (!carrier.value.trim() && !num.value.trim()) { toast('Enter a carrier or tracking number.', true); return; }
+      if (!carrier.value.trim() && !num.value.trim()) { toast('Type the courier name or the tracking number first.', true); return; }
       btn.disabled = true;
       try {
         await orders.addShipment(order.id, { carrier: carrier.value.trim() || null, trackingNumber: num.value.trim() || null, trackingUrl: url.value.trim() || null });
-        toast('Shipment added.');
+        toast('Shipment saved. Remember to move the order to Shipped above if you have not already.');
         await load();
       } catch (e) { reportError(e); btn.disabled = false; }
     });
-    return card('Shipments',
+    return card('Shipping and tracking',
       ships.length ? el('div', { style: 'margin-bottom:16px;font-size:13px' }, ships.map((s) =>
         el('div', { style: 'padding:8px 0;border-bottom:1px solid var(--line)' },
-          el('strong', { style: 'font-weight:500' }, s.carrier || 'Carrier n/a'), ' · ',
-          s.tracking_url ? el('a', { href: s.tracking_url, target: '_blank', rel: 'noopener', style: 'text-decoration:underline' }, s.tracking_number || 'track') : (s.tracking_number || 'no tracking number'),
-          el('div', { style: 'font-size:11px;color:var(--muted)' }, 'Shipped ' + fmtDT(s.shipped_at))))) : el('p', { class: 'card__sub' }, 'Nothing shipped yet.'),
-      el('div', { class: 'field' }, el('label', {}, 'Carrier'), carrier),
+          el('strong', { style: 'font-weight:500' }, s.carrier || 'Courier not noted'), ' · ',
+          s.tracking_url ? el('a', { href: s.tracking_url, target: '_blank', rel: 'noopener', style: 'text-decoration:underline' }, s.tracking_number || 'track') : (s.tracking_number || 'No tracking number'),
+          el('div', { style: 'font-size:11px;color:var(--muted)' }, 'Sent ' + fmtDT(s.shipped_at))))) : el('p', { class: 'card__sub' }, 'Nothing sent yet. When you hand the parcel to a courier, record it below.'),
+      el('div', { class: 'field' }, el('label', {}, 'Courier'), carrier),
       el('div', { class: 'field' }, el('label', {}, 'Tracking number'), num),
-      el('div', { class: 'field' }, el('label', {}, 'Tracking URL'), url), btn);
+      el('div', { class: 'field' }, el('label', {}, 'Tracking link (optional)'), url, el('span', { class: 'hint' }, 'A web link where the customer can follow the parcel.')), btn);
   }
 
   function paymentCard() {
     const pays = order.payments || [];
     const refunds = order.refunds || [];
     return card('Payment',
-      el('div', { style: 'margin-bottom:12px' }, el('span', { class: 'pill' }, String(order.payment_status).replace('_', ' '))),
+      el('div', { style: 'margin-bottom:12px' }, el('span', { class: 'pill' }, PAY_LABEL[order.payment_status] || String(order.payment_status).replace('_', ' '))),
       pays.length ? pays.map((p) => el('dl', { class: 'kv', style: 'padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--line)' },
-        el('dt', {}, 'Provider'), el('dd', {}, p.provider),
+        el('dt', {}, 'Paid through'), el('dd', {}, p.provider),
         el('dt', {}, 'Amount'), el('dd', {}, money(p.amount)),
         el('dt', {}, 'Method'), el('dd', {}, p.method || '—'),
         el('dt', {}, 'Status'), el('dd', {}, p.status),
-        el('dt', {}, 'Order id'), el('dd', { style: 'word-break:break-all' }, p.provider_order_id || '—'),
-        el('dt', {}, 'Payment id'), el('dd', { style: 'word-break:break-all' }, p.provider_payment_id || '—')))
-        : el('p', { class: 'card__sub', style: 'margin:0' }, 'No payment attempts recorded.'),
-      refunds.length ? el('div', { style: 'font-size:12px' }, el('strong', {}, 'Refunds'), refunds.map((r) =>
+        el('dt', {}, 'Gateway order ref'), el('dd', { style: 'word-break:break-all' }, p.provider_order_id || '—'),
+        el('dt', {}, 'Payment ref'), el('dd', { style: 'word-break:break-all' }, p.provider_payment_id || '—')))
+        : el('p', { class: 'card__sub', style: 'margin:0' }, 'No payment has been attempted yet.'),
+      refunds.length ? el('div', { style: 'font-size:12px' }, el('strong', {}, 'Refunds given'), refunds.map((r) =>
         el('div', {}, `${money(r.amount)} · ${r.status}${r.reason ? ' · ' + r.reason : ''}`))) : null);
   }
 
@@ -220,7 +227,7 @@ if (profile) {
         <div><strong>Bill to</strong><br>${a(o.billing_address || o.shipping_address)}<br>${escapeHtml(o.email)}</div>
         <div><strong>Ship to</strong><br>${a(o.shipping_address)}</div>
       </div>
-      <table><thead><tr><th>Item</th><th>SKU</th><th class="num">Qty</th><th class="num">Unit</th><th class="num">Total</th></tr></thead>
+      <table><thead><tr><th>Item</th><th>SKU</th><th class="num">Qty</th><th class="num">Price each</th><th class="num">Total</th></tr></thead>
       <tbody>${(o.order_items || []).map((i) => `<tr><td>${escapeHtml(i.product_title)}${i.variant_title ? ' — ' + escapeHtml(i.variant_title) : ''}</td><td>${escapeHtml(i.sku || '')}</td><td class="num">${i.quantity}</td><td class="num">${escapeHtml(money(i.unit_price))}</td><td class="num">${escapeHtml(money(i.line_total))}</td></tr>`).join('')}</tbody></table>
       <div class="totals" style="margin-top:14px">
         <div><span>Subtotal</span><span>${escapeHtml(money(o.subtotal))}</span></div>

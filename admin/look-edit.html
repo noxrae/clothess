@@ -56,10 +56,11 @@
   <div class="topbar">
     <div>
       <h1 id="h">Edit look</h1>
-      <p id="sub">Upload the model, attach the pieces, then drag each pin onto the garment.</p>
+      <p class="purpose">Set up one look: upload the model photo, choose the products she is wearing, then drag each pin onto its garment.</p>
+      <p id="sub"></p>
     </div>
     <div class="topbar__actions">
-      <a class="btn" href="lookbook.html">Back</a>
+      <a class="btn" href="lookbook.html">Back to Lookbook</a>
       <button class="btn" type="button" id="publish">Publish</button>
       <button class="btn btn--solid" type="button" id="save">Save</button>
     </div>
@@ -69,21 +70,26 @@
     <!-- ---------------- model + pins ---------------- -->
     <div>
       <div class="card">
-        <h2 class="card__title">Model &amp; pins</h2>
-        <p class="card__sub">Drag a pin onto the garment it marks. Positions save as you drop.</p>
+        <h2 class="card__title">Model photo &amp; pins</h2>
+        <p class="card__sub">Drag each numbered pin onto the garment it stands for. A pin is saved the moment you let go.</p>
 
         <div class="stage" id="stage">
           <div class="stage__empty" id="stage-empty">
-            <div>No model image yet</div>
-            <div style="font-size:11px">Transparent cut-out, full body, about 9:16</div>
+            <div style="color:var(--ink);font-size:13px">No model photo yet</div>
+            <div style="font-size:11px;line-height:1.6">Needs a transparent PNG cut-out:<br>full body, feet included,<br>tall portrait (about 9:16),<br>1080 pixels wide or more.</div>
           </div>
         </div>
 
         <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
-          <button class="btn" type="button" id="upload-btn">Upload model</button>
-          <button class="btn" type="button" id="replace-btn" hidden>Replace</button>
+          <button class="btn" type="button" id="upload-btn">Upload model photo</button>
+          <button class="btn" type="button" id="replace-btn" hidden>Replace photo</button>
         </div>
         <input type="file" id="file" accept="image/png,image/webp,image/avif" hidden>
+        <p class="hint" id="checker-hint" hidden style="font-size:11px;color:var(--muted);line-height:1.6;margin:12px 0 0">
+          <strong style="color:var(--ink);font-weight:500">Check the chequerboard.</strong>
+          The grey and white squares should show around and between the model. If you see a solid white or coloured box instead,
+          the background has not been removed. Remove it and upload again, otherwise it will show as a rectangle on your home page.
+        </p>
         <div id="img-warn"></div>
       </div>
     </div>
@@ -92,34 +98,40 @@
     <div>
       <div class="card">
         <h2 class="card__title">Details</h2>
+        <p class="card__sub">Name, web address, order and description are saved when you press <strong>Save</strong> at the top.</p>
+        <p class="req-note"><b>*</b> required</p>
         <div class="field">
-          <label for="l-name">Name</label>
+          <label for="l-name" class="req">Name</label>
           <input type="text" id="l-name" placeholder="Midnight Commute">
+          <div class="hint">Shoppers see this on the home page and on the look's own page.</div>
         </div>
         <div class="row">
           <div class="field">
-            <label for="l-slug">Slug</label>
+            <label for="l-slug">Web address</label>
             <input type="text" id="l-slug">
-            <div class="hint">Opens at /look.html?slug=…</div>
+            <div class="hint">The last part of this look's page link, for example <code>quiet-black</code>. Lowercase letters, numbers and hyphens only. Leave it as it is unless you need to change it.</div>
           </div>
           <div class="field">
-            <label for="l-pos">Carousel position</label>
+            <label for="l-pos">Order shown on the site</label>
             <input type="number" id="l-pos" min="1" step="1">
+            <div class="hint">1 is shown first. You can also reorder with the arrows on the Lookbook page.</div>
           </div>
         </div>
         <div class="field">
-          <label for="l-desc">Description</label>
+          <label for="l-desc">Description (optional)</label>
           <textarea id="l-desc" rows="2" placeholder="A charcoal knit and easy denim."></textarea>
+          <div class="hint">One or two lines shown on the look's own page.</div>
         </div>
       </div>
 
       <div class="card">
-        <h2 class="card__title">Pieces in this look</h2>
-        <p class="card__sub">Each piece gets a numbered pin. Shoppers tap a pin to jump to that product.</p>
+        <h2 class="card__title">Products in this look</h2>
+        <p class="card__sub">Each product gets a numbered pin. Shoppers tap a pin to open that product. Adding or removing a product is saved straight away.</p>
 
         <div class="field">
           <label for="search">Add a product</label>
-          <input type="text" id="search" placeholder="Search your products…" autocomplete="off">
+          <input type="text" id="search" placeholder="Type at least 2 letters of the product name…" autocomplete="off">
+          <div class="hint">Only products you have already added on the Products page can be found here. A product that is still a draft can be pinned, but shoppers will not see it until you set it live.</div>
           <div class="search-results" id="results" hidden></div>
         </div>
 
@@ -130,7 +142,7 @@
 </main>
 
 <script type="module">
-import { mountShell, toast, reportError, money, el, qs, confirmAction, debounce, primaryImage } from './assets/shell.js';
+import { mountShell, toast, reportError, money, el, qs, confirmAction, debounce, primaryImage, emptyState } from './assets/shell.js';
 import { looks, products } from '../assets/js/db.js';
 import { slugify, uploadImage } from '../assets/js/sb.js';
 
@@ -146,12 +158,21 @@ const $ = (id) => document.getElementById(id);
 let look = null;
 let pieces = [];
 let selected = null;
+let status = {};          // product id -> 'draft' | 'active' | 'archived'
+let productCount = null;  // null = could not be checked
+const STATUS_WORD = { active: 'Live on the website', draft: 'Draft (hidden)', archived: 'Archived (hidden)' };
 
 /* ================= load ================= */
 async function load() {
   try {
     look = await looks.get(lookId);
   } catch (err) { reportError(err); return; }
+
+  try {
+    const ps = await products.list({ limit: 500 });
+    status = Object.fromEntries(ps.map((p) => [p.id, p.status]));
+    productCount = ps.length;
+  } catch (e) { status = {}; productCount = null; console.warn('product status unavailable', e); }
 
   $('h').textContent = look.name;
   $('l-name').value = look.name || '';
@@ -166,11 +187,18 @@ async function load() {
   updatePublishBtn();
 }
 
+function liveProducts() {
+  return pieces.filter((lp) => status[lp.product?.id || lp.product_id] === 'active').length;
+}
+
 function updatePublishBtn() {
   $('publish').textContent = look.is_published ? 'Unpublish' : 'Publish';
-  $('sub').textContent = look.is_published
-    ? 'Live on the home page carousel.'
-    : 'Draft — not yet on the home page.';
+  const know = Object.keys(status).length > 0;
+  let msg;
+  if (!look.is_published) msg = 'Not published. Only you can see this look. Press Publish when it is ready.';
+  else if (know && liveProducts() === 0) msg = 'Published, but not showing on the website: none of its products are live yet.';
+  else msg = 'Published. Showing on your home page.';
+  $('sub').textContent = msg;
 }
 
 /* ================= model image ================= */
@@ -180,6 +208,7 @@ function renderModel() {
   const has = Boolean(look.model_image_640);
   $('stage-empty').hidden = has;
   $('replace-btn').hidden = !has;
+  $('checker-hint').hidden = !has;
   $('upload-btn').hidden = has;
   if (has) {
     stage.insertBefore(
@@ -240,29 +269,29 @@ async function handleModel(file) {
     img.onerror = () => res(false);
     img.src = url;
   });
-  if (!loaded) { toast('That file could not be read as an image.', true); return; }
+  if (!loaded) { toast('That file could not be read as an image. Use a PNG, WebP or AVIF file.', true); return; }
 
   const ratio = img.naturalWidth / img.naturalHeight;
   const notes = [];
   if (!looksTransparent(img)) {
-    notes.push('This image does not look like a transparent cut-out. On the carousel the figure ' +
-               'stands on a plain white stage, so a photo with its own background will show as a rectangle.');
+    notes.push('This does not look like a transparent cut-out. On your home page the model stands on a plain white stage, ' +
+               'so a photo that still has its own background will show as a rectangle. Remove the background and upload again.');
   }
   if (Math.abs(ratio - 0.5625) > 0.12) {
-    notes.push(`Its shape is ${ratio.toFixed(2)}:1 rather than about 0.56:1 (9:16). ` +
-               'It will still work, but the figure may sit small or get cropped.');
+    notes.push('This photo is not a tall portrait (about 9:16). ' +
+               'It will still work, but the model may look small or be cropped.');
   }
   if (img.naturalWidth < 1080) {
-    notes.push(`It is ${img.naturalWidth}px wide. Below 1080px it will look soft on large screens.`);
+    notes.push(`It is only ${img.naturalWidth} pixels wide. Under 1080 pixels it will look soft on large screens.`);
   }
   if (notes.length) {
     $('img-warn').replaceChildren(el('div', { class: 'warn' },
-      el('strong', {}, 'Worth checking'),
+      el('strong', {}, 'Worth checking before you publish'),
       ...notes.map((n) => el('div', { style: 'margin-top:6px' }, n))));
   }
 
   try {
-    toast('Preparing both sizes…');
+    toast('Uploading your photo. This can take a few seconds…');
     const [b640, b1080] = await Promise.all([resize(img, 640), resize(img, 1080)]);
 
     const f640 = new File([b640], 'model-640.webp', { type: 'image/webp' });
@@ -279,7 +308,7 @@ async function handleModel(file) {
     });
     renderModel();
     renderPins();
-    toast('Model image saved.');
+    toast('Model photo saved. Now check the chequerboard preview.');
   } catch (err) {
     reportError(err);
   } finally {
@@ -296,7 +325,7 @@ function renderPins() {
   pieces.forEach((lp, i) => {
     const pin = el('button', {
       class: 'pin', type: 'button',
-      title: `${lp.product?.title || 'Piece'} — drag onto the garment`,
+      title: `${lp.product?.title || 'Product'}: drag onto the garment`,
       style: `left:${lp.pin_left}%; top:${lp.pin_top}%`
     }, String(i + 1));
 
@@ -336,7 +365,7 @@ function makeDraggable(pin, lp) {
     try { pin.releasePointerCapture(e.pointerId); } catch { /* already released */ }
     try {
       await looks.movePin(lp.id, lp.pin_left, lp.pin_top);
-      toast(`Pin ${pieces.indexOf(lp) + 1} placed.`);
+      toast(`Pin ${pieces.indexOf(lp) + 1} placed and saved.`);
     } catch (err) { reportError(err); }
   };
   pin.addEventListener('pointerup', end);
@@ -356,23 +385,32 @@ function select(id, scroll = true) {
 function renderPieces() {
   const wrap = $('pieces');
   if (!pieces.length) {
-    wrap.replaceChildren(el('p', { style: 'font-size:12px;color:var(--muted);margin:14px 0 0' },
-      'No pieces yet. Search above to add the garments in this outfit.'));
+    const none = productCount === 0;
+    wrap.className = 'empty';
+    wrap.style.padding = '28px 16px';
+    wrap.replaceChildren(...emptyState(
+      'No products in this look yet',
+      none
+        ? 'A look needs products to pin, and your shop has none yet. Add a product first, then come back and pin it here.'
+        : 'Each garment the model wears needs a product, so shoppers can tap its pin to buy it. Use the search box above to add the first one.',
+      none ? el('a', { class: 'btn btn--solid', href: 'product-edit.html' }, 'Add a product first') : null));
     return;
   }
 
+  wrap.className = '';
+  wrap.style.padding = '';
   wrap.replaceChildren(...pieces.map((lp, i) => {
     const img = primaryImage(lp.product);
 
-    const up = el('button', { class: 'btn btn--sm', disabled: i === 0, title: 'Move up' }, '↑');
+    const up = el('button', { class: 'btn btn--sm', disabled: i === 0, title: 'Move up', 'aria-label': 'Move up' }, '↑');
     const down = el('button', {
-      class: 'btn btn--sm', disabled: i === pieces.length - 1, title: 'Move down'
+      class: 'btn btn--sm', disabled: i === pieces.length - 1, title: 'Move down', 'aria-label': 'Move down'
     }, '↓');
     up.addEventListener('click', (e) => { e.stopPropagation(); movePiece(i, -1); });
     down.addEventListener('click', (e) => { e.stopPropagation(); movePiece(i, 1); });
 
     const tag = el('input', {
-      type: 'text', value: lp.tag_label || '', placeholder: 'Tag',
+      type: 'text', value: lp.tag_label || '', placeholder: 'Label', 'aria-label': 'Short label on the pin, optional', title: 'Optional short label on the pin, for example New',
       style: 'width:74px;min-height:30px;font-size:12px'
     });
     tag.addEventListener('click', (e) => e.stopPropagation());
@@ -380,20 +418,20 @@ function renderPieces() {
       try {
         await looks.updateProduct(lp.id, { tag_label: tag.value.trim() || null });
         lp.tag_label = tag.value.trim() || null;
-        toast('Tag saved.');
+        toast('Label saved.');
       } catch (e) { reportError(e); }
     });
 
-    const rm = el('button', { class: 'btn btn--sm btn--danger', title: 'Remove' }, '×');
+    const rm = el('button', { class: 'btn btn--sm btn--danger', title: 'Remove from this look', 'aria-label': 'Remove from this look' }, '×');
     rm.addEventListener('click', async (e) => {
       e.stopPropagation();
-      if (!confirmAction(`Remove "${lp.product?.title}" from this look?`)) return;
+      if (!confirmAction(`Remove "${lp.product?.title || 'this product'}" from this look?\n\nIts pin is removed too. The product itself is not deleted, and you can add it back later.`)) return;
       try {
         await looks.removeProduct(lp.id);
         pieces = pieces.filter((x) => x.id !== lp.id);
         await looks.reorderProducts(pieces.map((x) => x.id));
         renderPieces(); renderPins();
-        toast('Removed.');
+        toast('Removed from this look.');
       } catch (err) { reportError(err); }
     });
 
@@ -404,7 +442,9 @@ function renderPieces() {
       el('div', {},
         el('div', { class: 'piece__t' }, lp.product?.title || 'Missing product'),
         el('div', { class: 'piece__s' },
-          `${money.format(lp.product?.base_price || 0)} · pin at ${Math.round(lp.pin_left)}%, ${Math.round(lp.pin_top)}%`)),
+          `${money.format(lp.product?.base_price || 0)} · `,
+          el('span', { style: status[lp.product?.id] === 'active' ? 'color:var(--ok)' : 'color:var(--warn)' },
+            Object.keys(status).length ? (STATUS_WORD[status[lp.product?.id]] || 'Status unknown') : ''))),
       el('div', { style: 'display:flex;gap:5px;align-items:center' }, tag, up, down, rm));
 
     row.addEventListener('click', () => select(lp.id, false));
@@ -419,7 +459,7 @@ async function movePiece(i, dir) {
   renderPieces(); renderPins();
   try {
     await looks.reorderProducts(pieces.map((p) => p.id));
-    toast('Order saved.');
+    toast('Order saved. Pin numbers have changed to match.');
   } catch (e) { reportError(e); load(); }
 }
 
@@ -438,7 +478,7 @@ const doSearch = debounce(async () => {
       box.hidden = false;
       box.replaceChildren(el('div', { class: 'sr' },
         el('div', {}), el('div', { style: 'font-size:12px;color:var(--muted)' },
-          rows.length ? 'Those are already in this look.' : 'No product matches.'), el('div', {})));
+          rows.length ? 'Those are already in this look.' : 'No product matches that. Check the spelling, or add the product on the Products page first.'), el('div', {})));
       return;
     }
 
@@ -452,7 +492,7 @@ const doSearch = debounce(async () => {
         el('div', {},
           el('div', { style: 'font-size:13px' }, p.title),
           el('div', { style: 'font-size:11px;color:var(--muted)' },
-            `${p.category?.name || 'Uncategorised'} · ${money.format(p.base_price || 0)}`)),
+            `${p.category?.name || 'No category'} · ${money.format(p.base_price || 0)} · ${STATUS_WORD[p.status] || '—'}`)),
         add);
     }));
   } catch (err) { reportError(err); }
@@ -472,16 +512,16 @@ async function addPiece(p) {
     await load();
     $('search').value = '';
     $('results').hidden = true;
-    toast(`"${p.title}" added — now drag its pin into place.`);
+    toast(`"${p.title}" added. Now drag its pin onto the garment in the photo.`);
   } catch (err) { reportError(err); }
 }
 
 /* ================= save / publish ================= */
 $('save').addEventListener('click', async () => {
   const name = $('l-name').value.trim();
-  if (!name) { toast('The look needs a name.', true); return; }
+  if (!name) { toast('Give the look a name before saving.', true); return; }
   const slug = $('l-slug').value.trim() || slugify(name);
-  if (!slug) { toast('That name produces an empty slug — set one manually.', true); return; }
+  if (!slug) { toast('Could not make a web address from that name. Type one in the Web address box, using letters, numbers and hyphens.', true); return; }
 
   $('save').disabled = true;
   try {
@@ -499,13 +539,17 @@ $('save').addEventListener('click', async () => {
 
 $('publish').addEventListener('click', async () => {
   if (!look.is_published) {
-    if (!look.model_image_640) { toast('Upload the model image first.', true); return; }
-    if (!pieces.length) { toast('Add at least one piece first.', true); return; }
+    if (!look.model_image_640) { toast('Upload the model photo first, then publish.', true); return; }
+    if (!pieces.length) { toast('Add at least one product to this look first, then publish.', true); return; }
   }
   try {
     look = await looks.update(lookId, { is_published: !look.is_published });
     updatePublishBtn();
-    toast(look.is_published ? 'Live on the home page.' : 'Removed from the home page.');
+    if (look.is_published && Object.keys(status).length && liveProducts() === 0) {
+      toast('Published, but it will not show on the website yet: none of its products are live. Set a product to "Live on the website".', true);
+    } else {
+      toast(look.is_published ? 'Published. It is now on your home page.' : 'Unpublished. It is no longer on your home page.');
+    }
   } catch (e) { reportError(e); }
 });
 

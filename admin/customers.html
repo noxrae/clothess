@@ -20,17 +20,17 @@
   <div class="topbar">
     <div>
       <h1>Customers</h1>
-      <p>Everyone with an account. Select a row to see their saved addresses.</p>
+      <p class="purpose">Everyone who has made an account on your website. Click a customer to see their contact details and saved addresses. Email shows once they have placed an order.</p>
     </div>
   </div>
   <div class="cust">
     <div class="table-wrap"><div id="list" class="loading">Loading…</div></div>
-    <div class="card"><h2 class="card__title">Details</h2><div id="detail" class="card__sub">Select a customer.</div></div>
+    <div class="card"><h2 class="card__title">Customer details</h2><div id="detail" class="card__sub">Click a customer in the list to see their details here.</div></div>
   </div>
 </main>
 
 <script type="module">
-import { mountShell, reportError, el, fmtDate } from './assets/shell.js';
+import { mountShell, reportError, el, fmtDate, emptyState } from './assets/shell.js';
 import { customers, orders } from '../assets/js/db.js';
 
 const profile = await mountShell();
@@ -54,14 +54,15 @@ if (profile) {
     } catch (err) {
       reportError(err);
       listEl.className = 'loading';
-      listEl.textContent = 'Could not load customers.';
+      listEl.textContent = 'Could not load your customers. Reload the page to try again.';
     }
   }
 
   function render() {
     if (!rows.length) {
       listEl.className = 'empty';
-      listEl.replaceChildren(el('h3', {}, 'No customers yet'), el('p', {}, 'Accounts appear here once people sign up.'));
+      listEl.replaceChildren(...emptyState('No customers yet', 'Customers show up here after they make an account on your website. Share your store to get your first.',
+        el('a', { class: 'btn', href: '../index.html', target: '_blank', rel: 'noopener' }, 'Open your store')));
       return;
     }
     const trs = rows.map((c) => {
@@ -78,7 +79,7 @@ if (profile) {
     listEl.className = '';
     listEl.replaceChildren(el('div', { style: 'overflow-x:auto' }, el('table', {},
       el('thead', {}, el('tr', {}, el('th', {}, 'Name'), el('th', {}, 'Email'), el('th', {}, 'Phone'),
-        el('th', {}, 'Role'), el('th', { class: 'num' }, 'Orders'), el('th', {}, 'Joined'))),
+        el('th', {}, 'Account type'), el('th', { class: 'num' }, 'Orders'), el('th', {}, 'Joined'))),
       el('tbody', {}, trs))));
   }
 
@@ -92,16 +93,16 @@ if (profile) {
       detailEl.replaceChildren(
         el('div', { style: 'color:var(--ink);font-weight:500;font-size:15px' }, full.full_name || emails[c.id] || 'Customer'),
         el('div', {}, [emails[c.id], full.phone].filter(Boolean).join(' · ') || 'No contact details'),
-        el('div', { style: 'margin:6px 0 14px' }, `${orderCounts[c.id] || 0} order(s) · joined ${fmtDate(full.created_at)}`),
+        el('div', { style: 'margin:6px 0 14px' }, `${orderCounts[c.id] || 0} order${(orderCounts[c.id] || 0) === 1 ? '' : 's'} · joined ${fmtDate(full.created_at)}`),
         addrs.length
           ? addrs.map((a) => el('div', { class: 'addr-item', style: 'color:var(--ink)' },
-            el('span', { class: 'pill', style: 'margin-bottom:4px' }, a.type + (a.is_default ? ' · default' : '')),
+            el('span', { class: 'pill', style: 'margin-bottom:4px' }, a.type + (a.is_default ? ' · main address' : '')),
             el('div', {}, a.full_name),
             el('div', {}, [a.line1, a.line2, a.landmark].filter(Boolean).join(', ')),
             el('div', {}, `${a.city}, ${a.state} ${a.pincode}`),
             el('div', {}, a.phone)))
           : el('div', { class: 'addr-item' }, 'No saved addresses.'));
-    } catch (err) { reportError(err); detailEl.textContent = 'Could not load this customer.'; }
+    } catch (err) { reportError(err); detailEl.textContent = 'Could not load this customer. Click them again to retry.'; }
   }
 
   load();

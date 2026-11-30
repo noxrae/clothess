@@ -19,14 +19,14 @@
   <div class="topbar">
     <div>
       <h1>Settings</h1>
-      <p>Store details, shipping rules and payment mode.</p>
+      <p class="purpose">Your business details, what delivery costs, and whether payments are in test or live mode. Each box below has its own Save button.</p>
     </div>
   </div>
   <div id="root" class="loading">Loading…</div>
 </main>
 
 <script type="module">
-import { mountShell, toast, reportError, el } from './assets/shell.js';
+import { mountShell, toast, reportError, el, emptyState } from './assets/shell.js';
 import { settings } from '../assets/js/db.js';
 
 const profile = await mountShell();
@@ -58,7 +58,7 @@ if (profile) {
       const pricing = all.pricing || {};
 
       const sName = text(store.name), sEmail = text(store.email, { type: 'email' }),
-        sPhone = text(store.phone), sGst = text(store.gstin, { placeholder: '15-character GSTIN' }),
+        sPhone = text(store.phone), sGst = text(store.gstin, { placeholder: '15-character GST number' }),
         sAddr = el('textarea', { rows: 3 });
       sAddr.value = store.address || '';
       sGst.addEventListener('input', () => { sGst.value = sGst.value.toUpperCase().trim(); });
@@ -69,33 +69,31 @@ if (profile) {
 
       const provider = el('select', {}, el('option', { value: 'razorpay', selected: true }, 'Razorpay'));
       const mode = el('select', {},
-        el('option', { value: 'test', ...(pay.mode !== 'live' ? { selected: true } : {}) }, 'Test'),
-        el('option', { value: 'live', ...(pay.mode === 'live' ? { selected: true } : {}) }, 'Live'));
+        el('option', { value: 'test', ...(pay.mode !== 'live' ? { selected: true } : {}) }, 'Test (no real money)'),
+        el('option', { value: 'live', ...(pay.mode === 'live' ? { selected: true } : {}) }, 'Live (real money)'));
 
       root.className = '';
       root.replaceChildren(
-        section('Store', 'Shown on invoices and in the storefront footer. GSTIN is printed on invoices.', [
-          el('div', { class: 'row' }, field('Store name', sName), field('GSTIN', sGst)),
+        section('Store details', 'Your business name and contact details. They are printed on invoices and shown to customers on your website.', [
+          el('div', { class: 'row' }, field('Store name', sName), field('GSTIN', sGst, 'Your 15-character GST registration number, printed on tax invoices. Leave blank if you are not GST registered.')),
           el('div', { class: 'row' }, field('Email', sEmail), field('Phone', sPhone)),
-          field('Address', sAddr)
+          field('Address', sAddr, 'Your business address as it should appear on invoices.')
         ], () => settings.set('store', {
           ...store, name: sName.value.trim(), email: sEmail.value.trim(), phone: sPhone.value.trim(),
           gstin: sGst.value.trim(), address: sAddr.value.trim()
         })),
 
-        section('Shipping', 'Applied at checkout. Amounts are in rupees.', [
+        section('Delivery charge', 'What customers pay for delivery at checkout. Amounts are in rupees (₹).', [
           el('div', { class: 'row' },
-            field('Free shipping above', free, 'Orders at or above this subtotal ship free. 0 disables it.'),
-            field('Flat rate', flat, 'Charged below the free-shipping threshold.'))
+            field('Free delivery on orders of (₹) or more', free, 'Orders at or above this amount get free delivery. Enter 0 if you never offer free delivery.'),
+            field('Delivery charge (₹)', flat, 'What customers pay when their order is below the free-delivery amount.'))
         ], () => settings.set('shipping', { ...ship, free_above: Number(free.value || 0), flat_rate: Number(flat.value || 0) })),
 
-        section('Look bundle offer',
-          'The runway on the home page offers a whole look in one tap. Set a ' +
-          'percentage here and the saving is BOTH advertised there and applied ' +
-          'by checkout, so the figure shown is the figure charged. 0 advertises ' +
-          'nothing. A look counts only when every piece in it is in the bag.', [
+        section('Discount for buying a whole look',
+          'On the home page, shoppers can add every product in a look to their bag in one tap. Set a percentage and that saving is both shown on the home page and taken off at checkout, so the discount advertised is the discount charged. ' +
+          'It only applies when every product in the look is in the bag. Enter 0 for no offer.', [
           el('div', { class: 'row' },
-            field('Bundle discount %', bundle, 'Whole percent, 0 to 90. 0 = no offer shown.'))
+            field('Discount for the whole look (%)', bundle, 'A whole number from 0 to 90. 0 means no offer is shown.'))
         ], () => {
           const v = Math.max(0, Math.min(90, Math.round(Number(bundle.value || 0))));
           bundle.value = v;
@@ -103,23 +101,23 @@ if (profile) {
         }),
 
         el('div', { class: 'card' },
-          el('h2', { class: 'card__title' }, 'Payment'),
+          el('h2', { class: 'card__title' }, 'Online payments'),
           el('div', { class: 'notice', role: 'alert' },
-            el('strong', {}, 'API keys are not stored here. '),
-            'Your Razorpay key id and secret, and the webhook secret, belong only in your Supabase Edge Function secrets. ',
-            'Never paste them into this admin, the database, or any file in the storefront. This page only records which mode the shop reports.'),
-          el('div', { class: 'row' }, field('Provider', provider), field('Mode', mode,
-            'Switch to Live only after your live keys are set in Edge Function secrets.')),
+            el('strong', {}, 'Payment keys are not kept here, on purpose. '),
+            'Your Razorpay keys are stored privately by your developer so nobody can steal them. ',
+            'Never paste them into this page or send them in a message. This box only chooses between test mode and live mode.'),
+          el('div', { class: 'row' }, field('Payment company', provider), field('Mode', mode,
+            'Test: no real money moves, for practising. Live: customers are charged real money. Switch to Live only after your developer confirms the live payment keys are in place.')),
           (() => {
             const btn = el('button', { class: 'btn btn--solid', type: 'button' }, 'Save');
             btn.addEventListener('click', async () => {
               if (mode.value === 'live' && pay.mode !== 'live' &&
-                !window.confirm('Switch to LIVE mode? Real customers will be charged real money.')) return;
+                !window.confirm('Switch to LIVE mode?\n\nFrom now on customers are charged real money. Only do this once your developer has confirmed the live payment keys are in place.\n\nYou can switch back to Test at any time.')) return;
               btn.disabled = true;
               try {
                 await settings.set('payment', { ...pay, provider: provider.value, mode: mode.value });
                 pay.mode = mode.value;
-                toast('Payment settings saved.');
+                toast(mode.value === 'live' ? 'Saved. Payments are now in LIVE mode.' : 'Saved. Payments are in test mode.');
               } catch (e) { reportError(e); }
               btn.disabled = false;
             });
@@ -127,7 +125,8 @@ if (profile) {
           })()));
     } catch (err) {
       reportError(err);
-      root.textContent = 'Could not load settings.';
+      root.className = 'loading';
+      root.textContent = 'Could not load your settings. Reload the page to try again.';
     }
   }
   load();

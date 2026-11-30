@@ -15,38 +15,43 @@
   <div class="topbar">
     <div>
       <h1>Coupons</h1>
-      <p>Discount codes customers can apply at checkout.</p>
+      <p class="purpose">Discount codes customers type in at checkout. Create a code, then share it with them.</p>
     </div>
   </div>
 
   <div class="card">
-    <h2 class="card__title">Create a coupon</h2>
-    <p class="card__sub">Leave limits blank for no limit. For “free shipping” coupons the value is ignored.</p>
+    <h2 class="card__title">Add a coupon</h2>
+    <p class="card__sub">Leave any optional box blank for no limit. For a free shipping coupon the discount amount is ignored.</p>
+    <p class="req-note"><b>*</b> required</p>
     <form id="add-form">
       <div class="row">
-        <div class="field"><label for="code">Code</label>
-          <input type="text" id="code" required placeholder="WELCOME10" style="text-transform:uppercase"></div>
-        <div class="field"><label for="type">Type</label>
-          <select id="type"><option value="percent">Percent off</option><option value="fixed">Fixed amount off</option><option value="free_shipping">Free shipping</option></select></div>
-        <div class="field"><label for="value">Value</label>
-          <input type="number" id="value" min="0" step="0.01" value="10"></div>
+        <div class="field"><label for="code" class="req">Code</label>
+          <input type="text" id="code" required placeholder="WELCOME10" style="text-transform:uppercase">
+          <div class="hint">What customers type. Letters and numbers, no spaces.</div></div>
+        <div class="field"><label for="type">What does it give?</label>
+          <select id="type"><option value="percent">A percentage off the order</option><option value="fixed">A fixed rupee amount off</option><option value="free_shipping">Free shipping</option></select></div>
+        <div class="field"><label for="value">Discount amount</label>
+          <input type="number" id="value" min="0" step="0.01" value="10">
+          <div class="hint">A percentage (1 to 100) or a rupee amount, depending on the choice on the left.</div></div>
       </div>
       <div class="row">
-        <div class="field"><label for="min">Minimum order amount</label>
-          <input type="number" id="min" min="0" step="0.01" value="0"></div>
-        <div class="field"><label for="max">Max discount amount</label>
-          <input type="number" id="max" min="0" step="0.01" placeholder="No cap"></div>
-        <div class="field"><label for="limit">Total usage limit</label>
+        <div class="field"><label for="min">Minimum order (₹)</label>
+          <input type="number" id="min" min="0" step="0.01" value="0">
+          <div class="hint">The order must be at least this much. 0 means any order.</div></div>
+        <div class="field"><label for="max">Biggest discount (₹), optional</label>
+          <input type="number" id="max" min="0" step="0.01" placeholder="No cap">
+          <div class="hint">Stops a percentage coupon from giving away too much on a large order.</div></div>
+        <div class="field"><label for="limit">Total times it can be used, optional</label>
           <input type="number" id="limit" min="1" step="1" placeholder="Unlimited"></div>
-        <div class="field"><label for="per">Per-customer limit</label>
+        <div class="field"><label for="per">Times each customer can use it</label>
           <input type="number" id="per" min="1" step="1" value="1"></div>
       </div>
       <div class="row">
-        <div class="field"><label for="starts">Starts</label><input type="date" id="starts"></div>
-        <div class="field"><label for="ends">Ends</label><input type="date" id="ends"></div>
+        <div class="field"><label for="starts">First day it works, optional</label><input type="date" id="starts"></div>
+        <div class="field"><label for="ends">Last day it works, optional</label><input type="date" id="ends"></div>
       </div>
-      <label class="check"><input type="checkbox" id="active" checked> Active</label>
-      <button class="btn btn--solid" type="submit" id="add-btn">Create coupon</button>
+      <label class="check"><input type="checkbox" id="active" checked> Switched on (customers can use it now)</label>
+      <button class="btn btn--solid" type="submit" id="add-btn">Add coupon</button>
     </form>
   </div>
 
@@ -54,7 +59,7 @@
 </main>
 
 <script type="module">
-import { mountShell, toast, reportError, money, el, confirmAction, fmtDate } from './assets/shell.js';
+import { mountShell, toast, reportError, money, el, confirmAction, fmtDate, emptyState } from './assets/shell.js';
 import { coupons } from '../assets/js/db.js';
 
 const profile = await mountShell();
@@ -73,7 +78,7 @@ if (profile) {
     } catch (err) {
       reportError(err);
       listEl.className = 'loading';
-      listEl.textContent = 'Could not load coupons.';
+      listEl.textContent = 'Could not load your coupons. Reload the page to try again.';
     }
   }
 
@@ -86,7 +91,8 @@ if (profile) {
   function render() {
     if (!rows.length) {
       listEl.className = 'empty';
-      listEl.replaceChildren(el('h3', {}, 'No coupons yet'), el('p', {}, 'Create your first discount code above.'));
+      listEl.replaceChildren(...emptyState('No coupons yet', 'A coupon is a discount code customers type in at checkout, for example WELCOME10 for 10% off a first order. You have not made one yet.',
+        el('button', { class: 'btn btn--solid', type: 'button', onclick: () => document.getElementById('code').focus() }, 'Add your first coupon')));
       return;
     }
     const trs = rows.map((c) => {
@@ -95,15 +101,15 @@ if (profile) {
         try {
           await coupons.update(c.id, { is_active: active.checked });
           c.is_active = active.checked;
-          toast(active.checked ? 'Coupon enabled.' : 'Coupon disabled.');
+          toast(active.checked ? 'Coupon switched on.' : 'Coupon switched off. Customers cannot use it.');
         } catch (e) { reportError(e); active.checked = c.is_active; }
       });
       const del = el('button', { class: 'btn btn--sm btn--danger', type: 'button' }, 'Delete');
       del.addEventListener('click', async () => {
-        if (!confirmAction(`Delete coupon ${c.code}? Past orders keep their discount.`)) return;
+        if (!confirmAction(`Delete the coupon ${c.code}?\n\nCustomers will no longer be able to use it. Orders already placed keep their discount. This cannot be undone.\n\nTo pause it instead, press Cancel and switch it off.`)) return;
         try { await coupons.remove(c.id); toast('Coupon deleted.'); load(); } catch (e) { reportError(e); }
       });
-      const window_ = c.starts_at || c.ends_at ? `${fmtDate(c.starts_at)} → ${c.ends_at ? fmtDate(c.ends_at) : 'open'}` : 'Always';
+      const window_ = c.starts_at || c.ends_at ? `${fmtDate(c.starts_at)} → ${c.ends_at ? fmtDate(c.ends_at) : 'no end date'}` : 'Always';
       return el('tr', {},
         el('td', { style: 'font-weight:500;letter-spacing:.06em' }, c.code),
         el('td', {}, describe(c)),
@@ -118,9 +124,9 @@ if (profile) {
     listEl.className = '';
     listEl.replaceChildren(el('div', { style: 'overflow-x:auto' }, el('table', {},
       el('thead', {}, el('tr', {}, el('th', {}, 'Code'), el('th', {}, 'Discount'),
-        el('th', { class: 'num' }, 'Min order'), el('th', { class: 'num' }, 'Max discount'),
-        el('th', { class: 'num' }, 'Used'), el('th', { class: 'num' }, 'Per user'),
-        el('th', {}, 'Valid'), el('th', {}, 'Active'), el('th', {}, ''))),
+        el('th', { class: 'num' }, 'Min order'), el('th', { class: 'num' }, 'Biggest discount'),
+        el('th', { class: 'num' }, 'Times used'), el('th', { class: 'num' }, 'Per customer'),
+        el('th', {}, 'Works on'), el('th', {}, 'Switched on'), el('th', {}, ''))),
       el('tbody', {}, trs))));
   }
 
@@ -132,10 +138,10 @@ if (profile) {
     const code = $('code').value.trim().toUpperCase();
     const type = $('type').value;
     const value = type === 'free_shipping' ? 0 : Number($('value').value || 0);
-    if (!code) { toast('Enter a code.', true); return; }
-    if (type === 'percent' && (value <= 0 || value > 100)) { toast('A percent coupon needs a value between 1 and 100.', true); return; }
-    if (type === 'fixed' && value <= 0) { toast('A fixed coupon needs a value above zero.', true); return; }
-    if ($('starts').value && $('ends').value && $('ends').value < $('starts').value) { toast('The end date is before the start date.', true); return; }
+    if (!code) { toast('Type a code, for example WELCOME10.', true); return; }
+    if (type === 'percent' && (value <= 0 || value > 100)) { toast('A percentage coupon needs a discount amount between 1 and 100.', true); return; }
+    if (type === 'fixed' && value <= 0) { toast('A fixed-amount coupon needs a discount amount above 0.', true); return; }
+    if ($('starts').value && $('ends').value && $('ends').value < $('starts').value) { toast('The last day is before the first day. Check the dates.', true); return; }
 
     const btn = $('add-btn');
     btn.disabled = true;
@@ -152,7 +158,7 @@ if (profile) {
       });
       form.reset();
       $('value').disabled = false;
-      toast(`${code} created.`);
+      toast(`${code} added.`);
       load();
     } catch (err) { reportError(err); }
     btn.disabled = false;

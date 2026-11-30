@@ -16,10 +16,11 @@
   <div class="topbar">
     <div>
       <h1>Products</h1>
+      <p class="purpose">Everything you sell. Add new products, change prices and photos, and choose which ones shoppers can see.</p>
       <p id="count"></p>
     </div>
     <div class="topbar__actions">
-      <a class="btn btn--solid" href="product-edit.html">New product</a>
+      <a class="btn btn--solid" href="product-edit.html">Add product</a>
     </div>
   </div>
 
@@ -27,19 +28,19 @@
     <div class="row" style="margin:0">
       <div class="field" style="margin:0">
         <label for="search">Search</label>
-        <input type="text" id="search" placeholder="Product title…">
+        <input type="text" id="search" placeholder="Product name…">
       </div>
       <div class="field" style="margin:0">
         <label for="f-category">Category</label>
         <select id="f-category"><option value="">All categories</option></select>
       </div>
       <div class="field" style="margin:0">
-        <label for="f-status">Status</label>
+        <label for="f-status">Visibility</label>
         <select id="f-status">
           <option value="">All</option>
-          <option value="active">Active</option>
-          <option value="draft">Draft</option>
-          <option value="archived">Archived</option>
+          <option value="active">Live on the website</option>
+          <option value="draft">Draft (only you can see)</option>
+          <option value="archived">Archived (hidden)</option>
         </select>
       </div>
     </div>
@@ -51,7 +52,7 @@
 </main>
 
 <script type="module">
-import { mountShell, toast, reportError, money, el, debounce, primaryImage, confirmAction } from './assets/shell.js';
+import { mountShell, toast, reportError, money, el, debounce, primaryImage, confirmAction, emptyState } from './assets/shell.js';
 import { products, categories } from '../assets/js/db.js';
 
 const profile = await mountShell();
@@ -81,7 +82,7 @@ if (profile) {
     } catch (err) {
       reportError(err);
       listEl.className = '';
-      listEl.textContent = 'Could not load products.';
+      listEl.textContent = 'Could not load your products. Reload the page to try again.';
     }
   }
 
@@ -92,20 +93,23 @@ if (profile) {
 
     if (!rows.length) {
       listEl.className = 'empty';
-      listEl.replaceChildren(
-        el('h3', {}, 'Nothing here yet'),
-        el('p', {}, searchEl.value || catEl.value || statusEl.value
-          ? 'No product matches those filters.'
-          : 'Add your first product to get the shop started.'),
-        el('a', { class: 'btn btn--solid', href: 'product-edit.html' }, 'New product'));
+      const filtered = searchEl.value || catEl.value || statusEl.value;
+      listEl.replaceChildren(...emptyState(
+        filtered ? 'No products match' : 'No products yet',
+        filtered
+          ? 'Nothing matches the search or filters you chose. Clear them to see everything.'
+          : 'This is where everything you sell will be listed. Add your first product with its photos, price and sizes. It starts as a draft that only you can see.',
+        filtered
+          ? el('button', { class: 'btn', type: 'button', onclick: () => { searchEl.value = ''; catEl.value = ''; statusEl.value = ''; load(); } }, 'Clear search and filters')
+          : el('a', { class: 'btn btn--solid', href: 'product-edit.html' }, 'Add your first product')));
       return;
     }
 
     const table = el('table', {},
       el('thead', {}, el('tr', {},
-        el('th', {}, ''), el('th', {}, 'Title'), el('th', {}, 'Category'),
-        el('th', { class: 'num' }, 'Price'), el('th', { class: 'num' }, 'Stock'),
-        el('th', {}, 'Status'), el('th', {}, ''))),
+        el('th', {}, ''), el('th', {}, 'Product'), el('th', {}, 'Category'),
+        el('th', { class: 'num' }, 'Price'), el('th', { class: 'num' }, 'In stock'),
+        el('th', {}, 'Visibility'), el('th', {}, ''))),
       el('tbody', {}, rows.map(renderRow)));
 
     listEl.className = '';
@@ -122,13 +126,15 @@ if (profile) {
       : el('div', { class: 'thumb' });
 
     const statusPill = el('span', {
-      class: `pill pill--${p.status}`
-    }, p.status);
+      class: `pill pill--${p.status}`,
+      title: { active: 'Shoppers can see and buy this product.', draft: 'Only you can see this product.',
+        archived: 'Hidden from shoppers and kept for your records.' }[p.status] || ''
+    }, { active: 'Live', draft: 'Draft', archived: 'Archived' }[p.status] || String(p.status));
 
     const edit = el('a', { class: 'btn btn--sm', href: `product-edit.html?id=${p.id}` }, 'Edit');
     const del = el('button', { class: 'btn btn--sm btn--danger' }, 'Delete');
     del.addEventListener('click', async () => {
-      if (!confirmAction(`Delete "${p.title}"? Its images, options and variants go too.`)) return;
+      if (!confirmAction(`Delete "${p.title}"?\n\nThis permanently removes the product, its photos, sizes and stock counts, and takes it out of any look. This cannot be undone.\n\nTo only hide it from the website, press Cancel, open the product and set Visibility to Draft.`)) return;
       try {
         await products.remove(p.id);
         toast('Product deleted.');
@@ -141,7 +147,7 @@ if (profile) {
       el('td', {},
         el('a', { href: `product-edit.html?id=${p.id}`, style: 'font-weight:500' }, p.title),
         el('div', { style: 'font-size:11px;color:var(--muted);margin-top:3px' },
-          variantCount ? `${variantCount} variant${variantCount === 1 ? '' : 's'}` : 'No variants yet')),
+          variantCount ? `${variantCount} size${variantCount === 1 ? '' : 's'}` : 'No sizes yet, so it cannot be bought')),
       el('td', {}, p.category?.name || '—'),
       el('td', { class: 'num' }, money.format(p.base_price || 0)),
       el('td', { class: 'num' },
@@ -149,7 +155,16 @@ if (profile) {
           ? el('span', { class: stock === 0 ? 'pill pill--archived' : (stock <= 5 ? 'pill pill--low' : '') },
               String(stock))
           : '—'),
-      el('td', {}, statusPill),
+      /* Live with no sizes is the trap: the product shows in the shop and
+         nobody can buy it. The two facts sit in separate columns, so say
+         it plainly here rather than making the owner join them up. */
+      el('td', {},
+        statusPill,
+        (p.status === 'active' && !variantCount)
+          ? el('div', { style: 'font-size:11px;color:#a12b20;margin-top:4px;max-width:18ch',
+                        title: 'Shoppers can see this product but there is no size to add to a bag. Add a size, or set Visibility to Draft.' },
+              'On the site but not buyable')
+          : ''),
       el('td', { style: 'text-align:right;white-space:nowrap' },
         el('div', { style: 'display:inline-flex;gap:6px' }, edit, del)));
   }

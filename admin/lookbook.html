@@ -43,55 +43,88 @@
   <div class="topbar">
     <div>
       <h1>Lookbook</h1>
-      <p>The sliding models on your home page. Shoppers drag through these, and tapping one opens the look.</p>
+      <p class="purpose">The sliding models on your home page. Each look is one model photo with pins on the clothes that link to your products.</p>
     </div>
     <div class="topbar__actions">
-      <button class="btn btn--solid" type="button" id="new-look">New look</button>
+      <button class="btn btn--solid" type="button" id="new-look">Add look</button>
     </div>
   </div>
 
-  <div class="card" id="intro" hidden>
-    <h2 class="card__title">How this works</h2>
-    <p class="card__sub" style="margin:0">
-      A look is one model photographed head to toe, with numbered pins over the garments.
-      Upload a <strong>cut-out with a transparent background</strong> so the figure stands on the
-      white stage, attach the products in the outfit, then drag each pin onto the garment it marks.
-      Only published looks appear on the home page.
-    </p>
-  </div>
+  <div id="help"></div>
 
   <div id="list" class="loading">Loading…</div>
 </main>
 
 <script type="module">
-import { mountShell, toast, reportError, el, confirmAction } from './assets/shell.js';
-import { looks } from '../assets/js/db.js';
+import { mountShell, toast, reportError, el, confirmAction, emptyState, helpBox } from './assets/shell.js';
+import { looks, products } from '../assets/js/db.js';
 
 const profile = await mountShell();
 if (profile) {
   const listEl = document.getElementById('list');
   let rows = [];
+  let status = {};          // product id -> 'draft' | 'active' | 'archived'
+  let productCount = null;  // null = could not be checked
 
   async function load() {
     try {
       rows = await looks.list();
+      /* Which products are live decides whether a look shows on the website.
+         If this lookup fails the page still works, it just cannot warn. */
+      try {
+        const ps = await products.list({ limit: 500 });
+        status = Object.fromEntries(ps.map((p) => [p.id, p.status]));
+        productCount = ps.length;
+      } catch (e) { status = {}; productCount = null; console.warn('product status unavailable', e); }
       render();
     } catch (err) {
       reportError(err);
-      listEl.className = '';
-      listEl.textContent = 'Could not load looks.';
+      listEl.className = 'loading';
+      listEl.textContent = 'Could not load your looks. Reload the page to try again.';
     }
   }
 
+  const li = (...kids) => el('li', {}, ...kids);
+
+  function renderHelp() {
+    const body = [
+      el('p', { class: 'lead-in' }, 'The photo you need'),
+      el('ul', { class: 'spec' },
+        li(el('strong', {}, 'A transparent PNG cut-out'), ' of the model, with the background removed.'),
+        li(el('strong', {}, 'Full body, head to feet'), '. Do not crop the feet.'),
+        li(el('strong', {}, 'Tall portrait, about 9:16'), ' (for example 1080 by 1920).'),
+        li(el('strong', {}, '1080 pixels wide or more'), ' so it stays sharp on big screens.')),
+      el('p', {}, 'The background must be properly removed, not painted white. When you upload, the preview sits on a grey and white chequerboard. ',
+        'If you can see the chequerboard around the model, the background is gone. If you see a white or coloured box, remove the background and upload again.'),
+      el('p', { class: 'lead-in', style: 'margin-top:14px' }, 'How to make a look'),
+      el('ol', {},
+        li(el('strong', {}, 'Add your products first'), ' on the Products page. A look can only pin products that already exist.'),
+        li(el('strong', {}, 'Add look'), ' and give it a name, then upload the model photo.'),
+        li(el('strong', {}, 'Add the products'), ' the model is wearing. Each one gets a numbered pin.'),
+        li(el('strong', {}, 'Drag each pin'), ' onto its garment in the photo. Shoppers tap a pin to open that product.'),
+        li(el('strong', {}, 'Publish'), ' when it looks right.')),
+      el('p', { class: 'lead-in', style: 'margin-top:14px' }, 'When does it show on the website?'),
+      el('p', {}, 'Only when the look is ', el('strong', {}, 'published'), ' and at least one of its products is ',
+        el('strong', {}, 'live on the website'), '. A look made only of draft products stays hidden even if it is published.')
+    ];
+    document.getElementById('help').replaceChildren(
+      helpBox('How the Lookbook works', body, { open: rows.length === 0 }));
+  }
+
   function render() {
-    document.getElementById('intro').hidden = rows.length > 0;
+    renderHelp();
 
     if (!rows.length) {
-      listEl.className = 'empty';
-      listEl.replaceChildren(
-        el('h3', {}, 'No looks yet'),
-        el('p', {}, 'Your home page carousel is empty until you add one.'),
-        el('button', { class: 'btn btn--solid', onclick: createLook }, 'Create the first look'));
+      listEl.className = 'card empty';
+      const noProducts = productCount === 0;
+      listEl.replaceChildren(...emptyState(
+        'No looks yet',
+        noProducts
+          ? 'Looks are the sliding models on your home page, and it is empty right now. You have no products yet, and a look needs at least one product to pin, so add a product first.'
+          : 'Looks are the sliding models on your home page, and that part of your site is empty right now. Create your first one to fill it.',
+        noProducts
+          ? el('a', { class: 'btn btn--solid', href: 'product-edit.html' }, 'Add a product first')
+          : el('button', { class: 'btn btn--solid', type: 'button', onclick: createLook }, 'Add your first look')));
       return;
     }
 
@@ -102,10 +135,13 @@ if (profile) {
 
   function card(l, i) {
     const pieces = (l.look_products || []).length;
+    const liveCount = (l.look_products || []).filter((lp) => status[lp.product?.id] === 'active').length;
+    const knowStatus = Object.keys(status).length > 0;
+    const hidden = l.is_published && knowStatus && liveCount === 0;
 
-    const up = el('button', { class: 'btn btn--sm', title: 'Move earlier', disabled: i === 0 }, '←');
+    const up = el('button', { class: 'btn btn--sm', title: 'Show earlier on the site', 'aria-label': 'Show earlier on the site', disabled: i === 0 }, '←');
     const down = el('button', {
-      class: 'btn btn--sm', title: 'Move later', disabled: i === rows.length - 1
+      class: 'btn btn--sm', title: 'Show later on the site', 'aria-label': 'Show later on the site', disabled: i === rows.length - 1
     }, '→');
     up.addEventListener('click', () => move(i, -1));
     down.addEventListener('click', () => move(i, 1));
@@ -113,24 +149,28 @@ if (profile) {
     const pub = el('button', { class: 'btn btn--sm' }, l.is_published ? 'Unpublish' : 'Publish');
     pub.addEventListener('click', async () => {
       if (!l.is_published && pieces === 0) {
-        toast('Add at least one product before publishing this look.', true);
+        toast('Add at least one product to this look before publishing it. Open the look and use "Add a product".', true);
         return;
       }
       if (!l.is_published && !l.model_image_640) {
-        toast('Upload the model image before publishing.', true);
+        toast('Upload the model photo before publishing. Open the look and use "Upload model photo".', true);
         return;
       }
       try {
         await looks.update(l.id, { is_published: !l.is_published });
         l.is_published = !l.is_published;
         render();
-        toast(l.is_published ? 'Live on the home page.' : 'Removed from the home page.');
+        if (l.is_published && knowStatus && liveCount === 0) {
+          toast('Published, but it will not show on the website yet: none of its products are live. Set a product to "Live on the website".', true);
+        } else {
+          toast(l.is_published ? 'Published. It is now on your home page.' : 'Unpublished. It is no longer on your home page.');
+        }
       } catch (e) { reportError(e); }
     });
 
     const del = el('button', { class: 'btn btn--sm btn--danger' }, 'Delete');
     del.addEventListener('click', async () => {
-      if (!confirmAction(`Delete the look "${l.name}"? The products themselves are not affected.`)) return;
+      if (!confirmAction(`Delete the look "${l.name}"?\n\nThe model photo and all of its pins will be permanently removed. This cannot be undone.\n\nYour products are not affected.`)) return;
       try {
         await looks.remove(l.id);
         toast('Look deleted.');
@@ -143,15 +183,25 @@ if (profile) {
         l.model_image_640
           ? el('img', { src: l.model_image_640, alt: l.name, loading: 'lazy' })
           : el('div', { style: 'font-size:11px;color:var(--muted);text-align:center;padding:16px' },
-              'No model image'),
+              'No model photo yet. Open the look to upload one.'),
         el('div', { class: 'look__order' }, up, down),
         el('span', {
           class: `look__badge${l.is_published ? '' : ' look__badge--draft'}`
-        }, l.is_published ? 'Live' : 'Draft')),
+        }, l.is_published ? 'Published' : 'Draft')),
       el('div', { class: 'look__body' },
         el('div', { class: 'look__name' }, l.name),
         el('div', { class: 'look__meta' },
-          `${pieces} piece${pieces === 1 ? '' : 's'} · position ${l.position}`)),
+          `${pieces} product${pieces === 1 ? '' : 's'} · Order shown on the site: ${i + 1}`),
+        hidden
+          ? el('div', { class: 'note note--warn', style: 'margin:4px 0 0;padding:8px 10px;font-size:11px' },
+              'Not showing on the website: none of its products are live.')
+          : null,
+        l.is_published && !hidden && knowStatus
+          ? el('div', { style: 'font-size:11px;color:var(--ok)' }, 'Showing on the website')
+          : null,
+        !l.is_published
+          ? el('div', { style: 'font-size:11px;color:var(--muted)' }, 'Hidden. Only you can see it.')
+          : null),
       el('div', { class: 'look__acts' },
         el('a', { class: 'btn btn--sm', href: `look-edit.html?id=${l.id}` }, 'Edit'),
         pub, del));
@@ -164,15 +214,15 @@ if (profile) {
     render();
     try {
       await looks.reorder(rows.map((r) => r.id));
-      toast('Carousel order saved.');
+      toast('Order saved. This is the order shoppers see on the home page.');
     } catch (e) { reportError(e); load(); }
   }
 
   async function createLook() {
-    const name = prompt('Name this look (shoppers see it on the carousel):', 'New look');
+    const name = prompt('Give this look a name. Shoppers see it on the home page. You can change it later.', 'New look');
     if (name === null) return;
     const clean = name.trim();
-    if (!clean) { toast('A look needs a name.', true); return; }
+    if (!clean) { toast('A look needs a name. Type one and try again.', true); return; }
     try {
       const row = await looks.create({
         name: clean,

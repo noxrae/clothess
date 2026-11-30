@@ -127,11 +127,13 @@ export async function requireAdmin(loginUrl = 'login.html') {
   if (profile.role !== 'admin' && profile.role !== 'staff') {
     document.body.innerHTML =
       '<div class="guard">' +
-      '<h1>Not authorised</h1>' +
+      '<h1>This account cannot use the admin area</h1>' +
       `<p>You are signed in as <strong>${escapeHtml(profile.email || '')}</strong>, ` +
-      'but that account does not have the admin role.</p>' +
-      '<p class="guard__hint">Run this in the Supabase SQL editor, then reload:<br>' +
-      `<code>update profiles set role = 'admin' where id = '${profile.id}';</code></p>` +
+      'but this account has not been given admin access. Sign in with the owner account, ' +
+      'or ask whoever set up your site to grant access.</p>' +
+      '<details class="guard__hint"><summary>Technical detail for your developer</summary>' +
+      '<p>Run this in the database SQL editor, then reload:<br>' +
+      `<code>update profiles set role = 'admin' where id = '${escapeHtml(profile.id)}';</code></p></details>` +
       '<p><a href="login.html">Sign in as someone else</a></p></div>';
     return null;
   }
