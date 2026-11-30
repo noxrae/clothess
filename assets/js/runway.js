@@ -8,7 +8,9 @@
   'use strict';
 
   var SVG_NS = 'http://www.w3.org/2000/svg';
-  var money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+  /* Matches `money` in assets/js/config.js. This file is a classic script,
+     not a module, so the formatter is rebuilt here rather than imported. */
+  var money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 });
 
   function reduced() {
     return w.matchMedia('(prefers-reduced-motion: reduce)').matches;
