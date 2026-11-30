@@ -75,7 +75,10 @@
       ctaAdd: 'Add full look to bag',
       ctaDone: 'Full look in your bag',
       hint: 'Tap a dot to shop the piece',
-      word: 'Look'
+      word: 'Look',
+      /* Overridden from settings.pricing.look_bundle_percent at runtime.
+         0 means no bundle offer is advertised at all. */
+      bundlePercent: 0
     }
   };
 })(window);

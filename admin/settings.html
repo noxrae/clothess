@@ -55,6 +55,7 @@ if (profile) {
       const store = all.store || {};
       const ship = all.shipping || {};
       const pay = all.payment || {};
+      const pricing = all.pricing || {};
 
       const sName = text(store.name), sEmail = text(store.email, { type: 'email' }),
         sPhone = text(store.phone), sGst = text(store.gstin, { placeholder: '15-character GSTIN' }),
@@ -63,6 +64,8 @@ if (profile) {
       sGst.addEventListener('input', () => { sGst.value = sGst.value.toUpperCase().trim(); });
 
       const free = num(ship.free_above), flat = num(ship.flat_rate);
+      const bundle = num(pricing.look_bundle_percent ?? 0);
+      bundle.min = 0; bundle.max = 90; bundle.step = 1;
 
       const provider = el('select', {}, el('option', { value: 'razorpay', selected: true }, 'Razorpay'));
       const mode = el('select', {},
@@ -85,6 +88,19 @@ if (profile) {
             field('Free shipping above', free, 'Orders at or above this subtotal ship free. 0 disables it.'),
             field('Flat rate', flat, 'Charged below the free-shipping threshold.'))
         ], () => settings.set('shipping', { ...ship, free_above: Number(free.value || 0), flat_rate: Number(flat.value || 0) })),
+
+        section('Look bundle offer',
+          'The runway on the home page offers a whole look in one tap. Set a ' +
+          'percentage here and the saving is BOTH advertised there and applied ' +
+          'by checkout, so the figure shown is the figure charged. 0 advertises ' +
+          'nothing. A look counts only when every piece in it is in the bag.', [
+          el('div', { class: 'row' },
+            field('Bundle discount %', bundle, 'Whole percent, 0 to 90. 0 = no offer shown.'))
+        ], () => {
+          const v = Math.max(0, Math.min(90, Math.round(Number(bundle.value || 0))));
+          bundle.value = v;
+          return settings.set('pricing', { ...pricing, look_bundle_percent: v });
+        }),
 
         el('div', { class: 'card' },
           el('h2', { class: 'card__title' }, 'Payment'),

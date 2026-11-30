@@ -376,22 +376,40 @@
         'data-rw-msg': '', role: 'status', 'aria-live': 'polite'
       }));
 
+      /* The bundle percentage is set by the admin and applied by the
+         database in create_pending_order. Read it from the same place
+         rather than hardcoding one here: a figure shown but not charged
+         is a price promise the checkout would break. 0 = no offer. */
+      var pct = Number(this.copy.bundlePercent) || 0;
+      if (!(pct > 0 && pct < 100)) pct = 0;
       var full = lk.products.reduce(function (s, pid) { return s + cat.byId[pid].price; }, 0);
-      var deal = Math.round(full * 0.9 * 100) / 100;
+      var deal = pct ? Math.round(full * (1 - pct / 100) * 100) / 100 : full;
 
       var row = el('div', 'rw__bundle-row');
       var copy = el('div', 'rw__bundle-copy');
       var bt = el('span', 'rw__bundle-title');
       bt.textContent = this.copy.bundleTitle || 'Complete the look';
-      var bn = el('span', 'rw__bundle-note');
-      bn.textContent = 'Bundle all ' + lk.products.length + ' and save 10%';
-      copy.appendChild(bt); copy.appendChild(bn);
+      copy.appendChild(bt);
+      if (pct) {
+        var bn = el('span', 'rw__bundle-note');
+        bn.textContent = 'Bundle all ' + lk.products.length + ' and save ' + pct + '%';
+        copy.appendChild(bn);
+      } else {
+        var bc = el('span', 'rw__bundle-note');
+        bc.textContent = lk.products.length + ' pieces';
+        copy.appendChild(bc);
+      }
       row.appendChild(copy);
 
       var price = el('div', 'rw__bundle-price');
-      var s = d.createElement('s'); s.textContent = money.format(full);
+      /* No strike-through when there is no offer: there is nothing to
+         strike through, and a fake "was" price is the oldest dark pattern. */
+      if (pct) {
+        var s = d.createElement('s'); s.textContent = money.format(full);
+        price.appendChild(s);
+      }
       var strong = d.createElement('strong'); strong.textContent = money.format(deal);
-      price.appendChild(s); price.appendChild(strong);
+      price.appendChild(strong);
       row.appendChild(price);
       bundle.appendChild(row);
 

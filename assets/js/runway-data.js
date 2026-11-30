@@ -4,7 +4,7 @@
    the exact shape runway.js expects, and only THEN imports runway.js so
    the <runway-section> custom element defines itself with data in place.
 ------------------------------------------------------------------- */
-import { looks, products } from './db.js';
+import { looks, products, settings } from './db.js';
 import { productToItem, safeSrc } from './storefront.js';
 import { ensureCatalog, registerItems } from './catalog-cache.js';
 
@@ -80,6 +80,15 @@ async function main() {
     e.preventDefault();
     location.href = 'look.html?slug=' + encodeURIComponent(lk.slug);
   }, true);
+
+  /* The bundle percentage the database will actually apply. Pulled in
+     before runway.js is imported, so the panel never renders a saving
+     that create_pending_order would not honour. */
+  try {
+    const pricing = await settings.get('pricing');
+    const pct = Number(pricing?.look_bundle_percent) || 0;
+    if (window.SITE && window.SITE.runway) window.SITE.runway.bundlePercent = pct;
+  } catch { /* unreadable: SITE's default of 0 stands, nothing advertised */ }
 
   await import('./runway.js');
 }
