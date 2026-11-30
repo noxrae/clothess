@@ -26,6 +26,26 @@
 
   <div class="stats" id="stats"></div>
 
+  <div class="stats" id="period"></div>
+
+  <div class="card">
+    <h2 class="card__title">Needs action</h2>
+    <p class="card__sub">Orders that are pending, confirmed or packed but not yet shipped. Oldest first.</p>
+    <div id="awaiting" class="loading">Loading…</div>
+  </div>
+
+  <div class="card">
+    <h2 class="card__title">Reviews</h2>
+    <p class="card__sub">Customer reviews are hidden until you approve them.</p>
+    <div id="reviews" class="loading">Loading…</div>
+  </div>
+
+  <div class="card">
+    <h2 class="card__title">Recent orders</h2>
+    <p class="card__sub">The latest eight, newest first.</p>
+    <div id="recent" class="loading">Loading…</div>
+  </div>
+
   <div class="card">
     <h2 class="card__title">Setup</h2>
     <p class="card__sub">What still needs doing before the store can take an order.</p>
@@ -41,7 +61,8 @@
 
 <script type="module">
 import { mountShell, toast, reportError, money, escapeHtml, el } from './assets/shell.js';
-import { products, categories, looks, orders, inventory, settings } from '../assets/js/db.js';
+import { products, categories, looks, orders, inventory, settings, reviews, dashboard } from '../assets/js/db.js';
+import { fmtDate } from './assets/shell.js';
 
 const profile = await mountShell();
 if (profile) {
@@ -55,6 +76,88 @@ if (profile) {
       el('div', { class: 'stat__label' }, label),
       el('div', { class: 'stat__value' }, value),
       note ? el('div', { class: 'stat__note' }, note) : null);
+  }
+
+  /* ---------- period figures, work queue, reviews, recent orders ----------
+     Own try/catch per panel: one failing query must not blank the others
+     or the setup checklist below. */
+  const fail = (id, msg) => {
+    const n = document.getElementById(id);
+    n.className = 'loading';
+    n.textContent = msg;
+  };
+  const empty = (id, title, text) => {
+    const n = document.getElementById(id);
+    n.className = 'empty';
+    n.style.padding = '28px 16px';
+    n.replaceChildren(el('h3', {}, title), el('p', { style: 'margin:0' }, text));
+  };
+  const orderTable = (rows) => el('div', { style: 'overflow-x:auto' }, el('table', {},
+    el('thead', {}, el('tr', {}, el('th', {}, 'Order'), el('th', {}, 'Date'), el('th', {}, 'Customer'),
+      el('th', { class: 'num' }, 'Total'), el('th', {}, 'Status'), el('th', {}, 'Payment'))),
+    el('tbody', {}, rows.map((o) => el('tr', {},
+      el('td', {}, el('a', { href: `order-detail.html?id=${encodeURIComponent(o.id)}`,
+        style: 'font-weight:500;text-decoration:underline;text-underline-offset:3px' }, o.order_number)),
+      el('td', {}, fmtDate(o.placed_at || o.created_at)),
+      el('td', { style: 'word-break:break-all' }, o.email),
+      el('td', { class: 'num' }, money(o.grand_total)),
+      el('td', {}, el('span', { class: 'pill' }, String(o.status))),
+      el('td', {}, el('span', { class: `pill ${o.payment_status === 'paid' ? 'pill--active' : ''}` },
+        String(o.payment_status).replace('_', ' '))))))));
+
+  try {
+    const now = new Date();
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const dayKey = now.toDateString();
+    const ov = await dashboard.overview(monthStart.toISOString());
+
+    // Revenue counts paid orders only, matching the all-time figure above.
+    const sum = (rs) => rs.filter((o) => o.payment_status === 'paid')
+      .reduce((t, o) => t + Number(o.grand_total || 0), 0);
+    const todayRows = ov.monthRows.filter((o) => new Date(o.created_at).toDateString() === dayKey);
+    const cap = ov.truncated ? ' (first 1000 shown)' : '';
+    document.getElementById('period').append(
+      stat('Orders today', String(todayRows.length), todayRows.length ? 'Placed since midnight' : 'None yet today'),
+      stat('Revenue today', money.format(sum(todayRows)), 'Paid orders'),
+      stat('Orders this month', String(ov.monthRows.length) + (ov.truncated ? '+' : ''),
+        monthStart.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }) + cap),
+      stat('Revenue this month', money.format(sum(ov.monthRows)), 'Paid orders' + cap));
+
+    const aw = document.getElementById('awaiting');
+    if (!ov.awaitingCount) {
+      empty('awaiting', 'All caught up', 'No orders are waiting to be shipped.');
+    } else {
+      aw.className = '';
+      aw.replaceChildren(orderTable(ov.awaiting),
+        el('div', { style: 'margin-top:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap' },
+          el('a', { class: 'btn btn--sm', href: 'orders.html' }, 'Open all orders'),
+          ov.awaitingCount > ov.awaiting.length
+            ? el('span', { style: 'font-size:12px;color:var(--muted)' },
+                `Showing ${ov.awaiting.length} of ${ov.awaitingCount}.`) : null));
+    }
+
+    const rc = document.getElementById('recent');
+    if (!ov.recent.length) empty('recent', 'No orders yet', 'Orders will appear here as soon as a customer checks out.');
+    else { rc.className = ''; rc.replaceChildren(orderTable(ov.recent)); }
+  } catch (err) {
+    reportError(err);
+    ['awaiting', 'recent'].forEach((id) => fail(id, 'Could not load orders.'));
+    document.getElementById('period').append(stat('Orders', '—', 'Could not load'));
+  }
+
+  try {
+    const pending = (await reviews.list({ status: 'pending' })).length;
+    const rv = document.getElementById('reviews');
+    if (!pending) empty('reviews', 'No reviews waiting', 'New reviews will show up here for approval.');
+    else {
+      rv.className = '';
+      rv.replaceChildren(el('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap' },
+        el('div', { style: 'font-size:13px' }, `${pending} review${pending === 1 ? '' : 's'} awaiting approval`),
+        el('a', { class: 'btn btn--sm btn--solid', href: 'reviews.html' }, 'Review now')));
+    }
+  } catch (err) {
+    reportError(err);
+    fail('reviews', 'Could not load reviews.');
   }
 
   try {

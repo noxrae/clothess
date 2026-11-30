@@ -27,7 +27,7 @@ export async function currentProfile() {
   if (!user) return null;
   const { data, error } = await sb
     .from('profiles')
-    .select('id, full_name, phone, role')
+    .select('id, full_name, phone, role, marketing_opt_in')
     .eq('id', user.id)
     .maybeSingle();
   if (error) throw error;

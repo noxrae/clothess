@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shipping — SANJU admin</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Jost:wght@300;400;500&display=swap">
+<link rel="stylesheet" href="assets/admin.css">
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <div>
+      <h1>Shipping</h1>
+      <p>Delivery zones and the rates offered in each.</p>
+    </div>
+  </div>
+
+  <div class="card" id="applies">
+    <h2 class="card__title">Which shipping rule applies today?</h2>
+    <p class="card__sub" id="applies-text" style="margin:0">Checking…</p>
+  </div>
+
+  <div class="card">
+    <h2 class="card__title">Add a zone</h2>
+    <p class="card__sub">A zone groups the countries (and optionally states) you ship to. Add rates to it once it exists.</p>
+    <form id="zone-form">
+      <div class="row">
+        <div class="field"><label for="z-name">Name</label>
+          <input type="text" id="z-name" required maxlength="80" placeholder="India"></div>
+        <div class="field"><label for="z-countries">Countries</label>
+          <input type="text" id="z-countries" value="IN" placeholder="IN, AE">
+          <span class="hint">Two-letter country codes, comma separated.</span></div>
+        <div class="field"><label for="z-states">States</label>
+          <input type="text" id="z-states" placeholder="Leave blank for the whole country">
+          <span class="hint">Optional. Comma separated.</span></div>
+      </div>
+      <label class="check"><input type="checkbox" id="z-active" checked> Active</label>
+      <button class="btn btn--solid" type="submit" id="z-btn">Add zone</button>
+    </form>
+  </div>
+
+  <div id="zones" class="loading">Loading…</div>
+</main>
+
+<script type="module">
+import { mountShell, toast, reportError, money, el, confirmAction } from './assets/shell.js';
+import { shipping, settings } from '../assets/js/db.js';
+
+const profile = await mountShell();
+if (profile) {
+  const zonesEl = document.getElementById('zones');
+  const $ = (id) => document.getElementById(id);
+  let zones = [];
+
+  /* "IN, ae ,," -> ['IN','AE']. Countries are upper-cased; states keep their case. */
+  const toList = (v, upper) => [...new Set(String(v).split(',')
+    .map((s) => s.trim()).filter(Boolean).map((s) => (upper ? s.toUpperCase() : s)))];
+  const intOrNull = (v) => (v === '' || v == null ? null : Math.trunc(Number(v)));
+  const numOrNull = (v) => (v === '' || v == null ? null : Number(v));
+
+  /* Cart and checkout read settings.shipping (flat rate + free threshold), not
+     these tables. Say so plainly so nobody edits a zone expecting prices to move. */
+  async function explain() {
+    const box = $('applies-text');
+    let flat = null;
+    try { flat = await settings.get('shipping'); } catch { /* described as unreadable below */ }
+    const live = zones.filter((z) => z.is_active && (z.rates || []).some((r) => r.is_active)).length;
+    box.replaceChildren(
+      el('span', {}, 'Cart and checkout currently charge the '),
+      el('strong', {}, flat
+        ? `flat rule from Settings: ${money(flat.flat_rate ?? 0)}, free ${Number(flat.free_above) > 0 ? 'from ' + money(flat.free_above) : 'never'}`
+        : 'flat rule from Settings (could not be read just now)'),
+      el('span', {}, '. They do not read the zones below yet, so editing zones or rates here does '),
+      el('strong', {}, 'not'),
+      el('span', {}, ' change what customers pay. Zones and rates are kept ready for region-based pricing'
+        + ` (${live} zone${live === 1 ? '' : 's'} with an active rate right now). To change today’s price, edit `),
+      el('a', { href: 'settings.html', style: 'text-decoration:underline;text-underline-offset:3px' }, 'Shipping in Settings'),
+      el('span', {}, '.'));
+  }
+
+  async function load() {
+    try {
+      zones = await shipping.zones();
+      render();
+      explain();
+    } catch (err) {
+      reportError(err);
+      zonesEl.className = 'loading';
+      zonesEl.textContent = 'Could not load shipping zones.';
+      $('applies-text').textContent = 'Unavailable until zones load.';
+    }
+  }
+
+  function rateTable(zone) {
+    const rates = [...(zone.rates || [])].sort((a, b) =>
+      (a.position - b.position) || String(a.name).localeCompare(String(b.name)));
+    const input = (type, val, extra = {}) => el('input', { type, value: val ?? '', ...extra });
+
+    /* One editable row, saved explicitly so a half-typed price is never persisted.
+       Called with null it renders the blank "new rate" row. */
+    const rateRow = (r) => {
+      const name = input('text', r?.name, { 'aria-label': 'Rate name', maxlength: 60, placeholder: 'Standard' });
+      const price = input('number', r?.price ?? 0, { 'aria-label': 'Price', min: 0, step: '0.01' });
+      const free = input('number', r?.free_above, { 'aria-label': 'Free above', min: 0, step: '0.01', placeholder: 'Never' });
+      const minD = input('number', r?.min_days, { 'aria-label': 'Minimum days', min: 0, step: 1 });
+      const maxD = input('number', r?.max_days, { 'aria-label': 'Maximum days', min: 0, step: 1 });
+      const pos = input('number', r?.position ?? rates.length, { 'aria-label': 'Position', min: 0, step: 1 });
+      const act = el('input', { type: 'checkbox', 'aria-label': 'Active', ...(!r || r.is_active ? { checked: true } : {}) });
+      const save = el('button', { class: `btn btn--sm${r ? '' : ' btn--solid'}`, type: 'button' }, r ? 'Save' : 'Add rate');
+
+      save.addEventListener('click', async () => {
+        const n = name.value.trim();
+        if (!n) { toast('Give the rate a name.', true); return; }
+        if (Number(price.value || 0) < 0) { toast('Price cannot be negative.', true); return; }
+        const lo = intOrNull(minD.value), hi = intOrNull(maxD.value);
+        if (lo != null && hi != null && hi < lo) { toast('Maximum days is below minimum days.', true); return; }
+        const row = {
+          name: n, price: Number(price.value || 0), free_above: numOrNull(free.value),
+          min_days: lo, max_days: hi, position: intOrNull(pos.value) ?? 0, is_active: act.checked
+        };
+        save.disabled = true;
+        try {
+          if (r) await shipping.updateRate(r.id, row);
+          else await shipping.createRate({ ...row, zone_id: zone.id });
+          toast(r ? 'Rate saved.' : 'Rate added.');
+          await load();
+        } catch (e) { reportError(e); }
+        save.disabled = false;
+      });
+
+      const actions = [save];
+      if (r) {
+        const del = el('button', { class: 'btn btn--sm btn--danger', type: 'button' }, 'Delete');
+        del.addEventListener('click', async () => {
+          if (!confirmAction(`Delete the rate “${r.name}”?`)) return;
+          try { await shipping.removeRate(r.id); toast('Rate deleted.'); load(); } catch (e) { reportError(e); }
+        });
+        actions.push(del);
+      }
+      return el('tr', {},
+        ...[name, price, free, minD, maxD, pos, act].map((c) => el('td', {}, c)),
+        el('td', {}, el('div', { style: 'display:flex;gap:6px;justify-content:flex-end' }, ...actions)));
+    };
+
+    const th = (t) => el('th', {}, t);
+    return el('div', { style: 'overflow-x:auto' }, el('table', { style: 'min-width:820px' },
+      el('thead', {}, el('tr', {}, th('Rate'), th('Price (₹)'), th('Free above (₹)'),
+        th('Min days'), th('Max days'), th('Order'), th('Active'), th(''))),
+      el('tbody', {},
+        ...(rates.length ? rates.map(rateRow) : [el('tr', {}, el('td', { colspan: 8, style: 'color:var(--muted);font-size:12px' },
+          'No rates yet. Add one in the blank row below.'))]),
+        rateRow(null))));
+  }
+
+  function zoneCard(z) {
+    const name = el('input', { type: 'text', value: z.name, maxlength: 80, id: `n-${z.id}` });
+    const countries = el('input', { type: 'text', value: (z.countries || []).join(', '), id: `c-${z.id}` });
+    const states = el('input', { type: 'text', value: (z.states || []).join(', '), id: `s-${z.id}`, placeholder: 'Whole country' });
+    const act = el('input', { type: 'checkbox', ...(z.is_active ? { checked: true } : {}) });
+
+    const save = el('button', { class: 'btn btn--sm btn--solid', type: 'button' }, 'Save zone');
+    save.addEventListener('click', async () => {
+      const n = name.value.trim(), cs = toList(countries.value, true), ss = toList(states.value, false);
+      if (!n) { toast('Give the zone a name.', true); return; }
+      if (!cs.length) { toast('A zone needs at least one country.', true); return; }
+      save.disabled = true;
+      try {
+        await shipping.updateZone(z.id, { name: n, countries: cs, states: ss.length ? ss : null, is_active: act.checked });
+        toast('Zone saved.');
+        await load();
+      } catch (e) { reportError(e); }
+      save.disabled = false;
+    });
+
+    const del = el('button', { class: 'btn btn--sm btn--danger', type: 'button' }, 'Delete zone');
+    del.addEventListener('click', async () => {
+      const n = (z.rates || []).length;
+      const msg = `Delete the zone “${z.name}”?\n\n`
+        + (n ? `This also permanently deletes its ${n} shipping rate${n === 1 ? '' : 's'}. ` : 'It has no rates. ')
+        + 'This cannot be undone.';
+      if (!confirmAction(msg)) return;
+      try { await shipping.removeZone(z.id); toast('Zone deleted.'); load(); } catch (e) { reportError(e); }
+    });
+
+    return el('div', { class: 'card' },
+      el('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px' },
+        el('h2', { class: 'card__title', style: 'margin:0' }, z.name),
+        el('span', { class: `pill ${z.is_active ? 'pill--active' : 'pill--draft'}` }, z.is_active ? 'active' : 'inactive')),
+      el('div', { class: 'row' },
+        el('div', { class: 'field' }, el('label', { for: `n-${z.id}` }, 'Name'), name),
+        el('div', { class: 'field' }, el('label', { for: `c-${z.id}` }, 'Countries'), countries),
+        el('div', { class: 'field' }, el('label', { for: `s-${z.id}` }, 'States'), states)),
+      el('label', { class: 'check' }, act, ' Active'),
+      el('div', { style: 'display:flex;gap:8px;margin-bottom:22px;flex-wrap:wrap' }, save, del),
+      el('h3', { style: 'font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:400;margin:0 0 10px' }, 'Rates'),
+      rateTable(z));
+  }
+
+  function render() {
+    if (!zones.length) {
+      zonesEl.className = 'table-wrap empty';
+      zonesEl.replaceChildren(el('h3', {}, 'No shipping zones yet'),
+        el('p', {}, 'Add your first zone above, for example “India” with country code IN.'));
+      return;
+    }
+    zonesEl.className = '';
+    zonesEl.replaceChildren(...zones.map(zoneCard));
+  }
+
+  $('zone-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const name = $('z-name').value.trim();
+    const cs = toList($('z-countries').value, true);
+    const ss = toList($('z-states').value, false);
+    if (!name) { toast('Give the zone a name.', true); return; }
+    if (!cs.length) { toast('A zone needs at least one country.', true); return; }
+    $('z-btn').disabled = true;
+    try {
+      await shipping.createZone({ name, countries: cs, states: ss.length ? ss : null, is_active: $('z-active').checked });
+      $('zone-form').reset();
+      toast(`${name} added.`);
+      await load();
+    } catch (err) { reportError(err); }
+    $('z-btn').disabled = false;
+  });
+
+  load();
+}
+</script>
+</body>
+</html>

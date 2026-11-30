@@ -3,7 +3,12 @@
    Every admin page calls mountShell() first.
 ------------------------------------------------------------------- */
 import { requireAdmin, signOut, escapeHtml } from '../../assets/js/sb.js';
-import { money } from '../../assets/js/config.js';
+import { money as moneyFmt } from '../../assets/js/config.js';
+
+/* config.money is an Intl.NumberFormat (an object), but most admin screens
+   call money(value) as a function and would throw as soon as a row existed.
+   Export something that works both ways: money(v) and money.format(v). */
+const money = Object.assign((v) => moneyFmt.format(Number(v) || 0), { format: (v) => moneyFmt.format(v) });
 
 export { money, escapeHtml };
 
@@ -22,6 +27,7 @@ const NAV = [
   { label: 'Selling', items: [
     { href: 'orders.html',    text: 'Orders' },
     { href: 'customers.html', text: 'Customers' },
+    { href: 'newsletter.html', text: 'Newsletter' },
     { href: 'coupons.html',   text: 'Coupons' },
     { href: 'reviews.html',   text: 'Reviews' }
   ]},
@@ -156,4 +162,30 @@ export function primaryImage(product) {
 export function debounce(fn, ms = 300) {
   let t;
   return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+}
+
+/* ---------------- CSV export ---------------- */
+
+/**
+ * One CSV cell. A value starting with = + - or @ (or a tab/CR, which some
+ * spreadsheets also treat as a formula lead-in) is prefixed with ' so Excel
+ * shows it as text instead of executing a formula a customer typed into
+ * their name or email. Then standard RFC 4180 quoting.
+ */
+export function csvCell(value) {
+  let s = value == null ? '' : String(value);
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+
+/** Builds the CSV in the browser and triggers a download; no server call. */
+export function downloadCsv(filename, header, rows) {
+  const text = [header, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n');
+  // BOM so Excel reads UTF-8 (names with accents, rupee sign) correctly.
+  const url = URL.createObjectURL(new Blob(['﻿', text], { type: 'text/csv;charset=utf-8' }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: filename });
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

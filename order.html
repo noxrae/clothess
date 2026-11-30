@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<meta name="robots" content="noindex">
+<title>Your order</title>
+<meta name="description" content="Order status, items and delivery details.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500;6..96,600&family=Jost:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="assets/css/runway.css">
+<link rel="stylesheet" href="assets/css/site.css">
+<link rel="stylesheet" href="assets/css/pages.css">
+<link rel="stylesheet" href="assets/css/account.css">
+<style>
+  .status { font-size:10px; letter-spacing:.1em; text-transform:uppercase; padding:3px 9px; border-radius:20px; border:1px solid #c8c8c8; color:#66625c; }
+  .status--delivered { background:#eaf3ed; color:#1f6f43; border-color:#bcdcc8; }
+  .status--cancelled { background:#f7eceb; color:#a12b20; border-color:#e4c9c6; }
+</style>
+</head>
+<body>
+
+<main class="page page--order">
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="account.html">Account</a>
+    <span aria-hidden="true">/</span>
+    <span>Order</span>
+  </nav>
+
+  <div data-order aria-live="polite"><p class="bag-note">Loading your order…</p></div>
+</main>
+
+<script src="assets/data/site.js" defer></script>
+<script src="assets/js/chrome.js" defer></script>
+<script type="module" src="assets/js/order.js"></script>
+</body>
+</html>

@@ -495,3 +495,204 @@ export const reviews = {
     }));
   }
 };
+
+/* ==================================================================
+   SHIPPING (admin) — zones and their rates
+   Rates cascade-delete with their zone in the database.
+   ================================================================== */
+export const shipping = {
+  async zones() {
+    return unwrap(await sb.from('shipping_zones')
+      .select('*, rates:shipping_rates(*)').order('name'));
+  },
+  async createZone(row) {
+    return unwrap(await sb.from('shipping_zones').insert(row).select().single());
+  },
+  async updateZone(id, patch) {
+    return unwrap(await sb.from('shipping_zones').update(patch).eq('id', id).select().single());
+  },
+  async removeZone(id) {
+    return unwrap(await sb.from('shipping_zones').delete().eq('id', id).select());
+  },
+  async createRate(row) {
+    return unwrap(await sb.from('shipping_rates').insert(row).select().single());
+  },
+  async updateRate(id, patch) {
+    return unwrap(await sb.from('shipping_rates').update(patch).eq('id', id).select().single());
+  },
+  async removeRate(id) {
+    return unwrap(await sb.from('shipping_rates').delete().eq('id', id).select());
+  }
+};
+
+/* ==================================================================
+   NEWSLETTER (admin read) — signups are written by the storefront
+   ================================================================== */
+export const newsletter = {
+  async list() {
+    return unwrap(await sb.from('newsletter_subscribers')
+      .select('id, email, is_active, created_at').order('created_at', { ascending: false }));
+  }
+};
+
+/* ==================================================================
+   DASHBOARD (admin) — period figures and the work queue
+   ================================================================== */
+export const dashboard = {
+  /* Pulls only this month's orders (enough for both "today" and "month"),
+     the count + newest of orders still to be shipped, and the newest orders.
+     PostgREST caps a response (default 1000 rows); `truncated` flags that so
+     the UI never presents a silently short total as exact. */
+  async overview(monthStartIso) {
+    const cols = 'id, order_number, email, status, payment_status, grand_total, created_at, placed_at';
+    const [month, awaiting, recent] = await Promise.all([
+      sb.from('orders').select('id, payment_status, grand_total, created_at')
+        .gte('created_at', monthStartIso).limit(1000),
+      sb.from('orders').select(cols, { count: 'exact' })
+        .in('status', ['pending', 'confirmed', 'packed'])
+        .neq('payment_status', 'failed')
+        .order('created_at', { ascending: true }).limit(6),
+      sb.from('orders').select(cols).order('created_at', { ascending: false }).limit(8)
+    ]);
+    for (const r of [month, awaiting, recent]) if (r.error) throw r.error;
+    return {
+      monthRows: month.data || [],
+      truncated: (month.data || []).length >= 1000,
+      awaiting: awaiting.data || [],
+      awaitingCount: awaiting.count ?? (awaiting.data || []).length,
+      recent: recent.data || []
+    };
+  }
+};
+
+/* ==================================================================
+   CUSTOMER ACCOUNT — addresses, wishlist, newsletter, own orders
+   RLS scopes every read and write here to the signed-in user, so none
+   of these filter by user_id on reads; user_id is only supplied on
+   insert, where the policy's WITH CHECK requires it to match auth.uid().
+   ================================================================== */
+
+/* The table column is `pincode`, but checkout snapshots addresses into
+   orders.shipping_address as `postal_code`. The UI speaks the checkout
+   shape, so translate at this boundary and nowhere else. */
+const addressFromRow = (r) => {
+  const { pincode, ...rest } = r;
+  return { ...rest, postal_code: pincode };
+};
+const addressToRow = (a) => {
+  const row = {
+    full_name: a.full_name, phone: a.phone, line1: a.line1,
+    line2: a.line2 || null, city: a.city, state: a.state,
+    pincode: a.postal_code, country: a.country || 'India'
+  };
+  if (a.is_default !== undefined) row.is_default = a.is_default;
+  return row;
+};
+
+export const addresses = {
+  async list() {
+    const rows = unwrap(await sb.from('addresses').select('*')
+      .order('is_default', { ascending: false })
+      .order('created_at', { ascending: true }));
+    return rows.map(addressFromRow);
+  },
+
+  async create(userId, address) {
+    return addressFromRow(unwrap(await sb.from('addresses')
+      .insert({ ...addressToRow(address), user_id: userId, type: 'shipping' })
+      .select().single()));
+  },
+
+  async update(id, address) {
+    return addressFromRow(unwrap(await sb.from('addresses')
+      .update(addressToRow(address)).eq('id', id).select().single()));
+  },
+
+  async remove(id) {
+    return unwrap(await sb.from('addresses').delete().eq('id', id).select());
+  },
+
+  /* Two statements, not one transaction (no RPC exists and the schema is
+     fixed). Clearing first means a failure part-way leaves "no default",
+     never "two defaults". */
+  async setDefault(id) {
+    unwrap(await sb.from('addresses').update({ is_default: false })
+      .neq('id', id).eq('is_default', true).select());
+    return unwrap(await sb.from('addresses').update({ is_default: true })
+      .eq('id', id).select().single());
+  }
+};
+
+/* Products the customer can no longer see (unpublished) come back with
+   product = null because the products RLS hides them; callers handle that. */
+export const wishlist = {
+  async list() {
+    return unwrap(await sb.from('wishlist_items')
+      .select(`id, product_id, created_at,
+               product:products(
+                 id, slug, title, base_price, compare_at_price, status,
+                 category:categories(name, slug),
+                 images:product_images(url, position, is_primary),
+                 variants:product_variants(id, stock_quantity, price)
+               )`)
+      .order('created_at', { ascending: false }));
+  },
+
+  async has(productId) {
+    const row = unwrap(await sb.from('wishlist_items')
+      .select('id').eq('product_id', productId).maybeSingle());
+    return Boolean(row);
+  },
+
+  /* unique(user_id, product_id): a second save is a no-op, not an error. */
+  async add(userId, productId) {
+    const { error } = await sb.from('wishlist_items')
+      .insert({ user_id: userId, product_id: productId });
+    if (error && error.code !== '23505') throw error;
+  },
+
+  async remove(productId) {
+    return unwrap(await sb.from('wishlist_items')
+      .delete().eq('product_id', productId).select());
+  }
+};
+
+/* Named apart from the admin-side `newsletter` (read) export above. */
+export const newsletterSignup = {
+  /* Plain insert with no .select(): the table has an insert policy for
+     anyone but no read policy, so asking for the row back would fail.
+     Returns 'subscribed' or 'exists' (unique email, SQLSTATE 23505). */
+  async subscribe(email) {
+    const { error } = await sb.from('newsletter_subscribers')
+      .insert({ email: String(email).trim().toLowerCase(), is_active: true });
+    if (!error) return 'subscribed';
+    if (error.code === '23505') return 'exists';
+    throw error;
+  }
+};
+
+/* Customer-side order reads. Kept apart from `orders.get`, which also
+   embeds admin-only tables. A missing row (not yours, or no such id)
+   resolves to null — callers must not distinguish the two. */
+export const myOrders = {
+  async list() {
+    return unwrap(await sb.from('orders')
+      .select('id, order_number, status, grand_total, created_at, order_items(id)')
+      .order('created_at', { ascending: false }));
+  },
+  async get(id) {
+    const order = unwrap(await sb.from('orders')
+      .select('*, order_items(*), shipments(carrier, tracking_number, tracking_url, shipped_at, delivered_at)')
+      .eq('id', id).maybeSingle());
+    if (!order) return null;
+    /* The timeline comes from a function, not a table read: order_events
+       also holds staff-only notes. See db/006_customer_visibility.sql.
+       A failure here must not cost the customer the whole order page. */
+    try {
+      order.timeline = unwrap(await sb.rpc('get_order_timeline', { p_order_id: id })) || [];
+    } catch (e) {
+      order.timeline = [];
+    }
+    return order;
+  }
+};

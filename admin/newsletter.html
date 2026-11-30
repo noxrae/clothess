@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Newsletter — SANJU admin</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Jost:wght@300;400;500&display=swap">
+<link rel="stylesheet" href="assets/admin.css">
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <div>
+      <h1>Newsletter</h1>
+      <p id="sub">People who signed up on the storefront.</p>
+    </div>
+    <div class="topbar__actions">
+      <button class="btn" type="button" id="export" disabled>Export CSV</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="field" style="margin:0"><label for="f-search">Search</label>
+      <input type="text" id="f-search" placeholder="Email address"></div>
+  </div>
+
+  <div class="table-wrap"><div id="list" class="loading">Loading…</div></div>
+</main>
+
+<script type="module">
+import { mountShell, reportError, el, fmtDate, debounce, downloadCsv } from './assets/shell.js';
+import { newsletter } from '../assets/js/db.js';
+
+const profile = await mountShell();
+if (profile) {
+  const listEl = document.getElementById('list');
+  const search = document.getElementById('f-search');
+  const exportBtn = document.getElementById('export');
+  let all = [];
+  let shown = [];
+
+  function render() {
+    const q = search.value.trim().toLowerCase();
+    shown = q ? all.filter((s) => s.email.toLowerCase().includes(q)) : all;
+    exportBtn.disabled = !shown.length;
+    document.getElementById('sub').textContent = all.length
+      ? `${all.length} subscriber${all.length === 1 ? '' : 's'}${q ? ` · ${shown.length} match` : ''}.`
+      : 'People who signed up on the storefront.';
+
+    if (!shown.length) {
+      listEl.className = 'empty';
+      listEl.replaceChildren(
+        el('h3', {}, all.length ? 'No subscribers match that search' : 'No subscribers yet'),
+        el('p', {}, all.length ? 'Try a different part of the address.'
+          : 'Email addresses collected by the newsletter signup will appear here.'));
+      return;
+    }
+    listEl.className = '';
+    listEl.replaceChildren(el('div', { style: 'overflow-x:auto' }, el('table', {},
+      el('thead', {}, el('tr', {}, el('th', {}, 'Email'), el('th', {}, 'Signed up'), el('th', {}, 'Status'))),
+      el('tbody', {}, shown.map((s) => el('tr', {},
+        el('td', { style: 'word-break:break-all' }, s.email),
+        el('td', {}, fmtDate(s.created_at)),
+        el('td', {}, el('span', { class: `pill ${s.is_active ? 'pill--active' : 'pill--draft'}` },
+          s.is_active ? 'subscribed' : 'unsubscribed'))))))));
+  }
+
+  exportBtn.addEventListener('click', () => {
+    // Exports what is on screen, so a search narrows the file too.
+    downloadCsv(`newsletter-${new Date().toISOString().slice(0, 10)}.csv`,
+      ['Email', 'Signed up', 'Status'],
+      shown.map((s) => [s.email, s.created_at, s.is_active ? 'subscribed' : 'unsubscribed']));
+  });
+
+  search.addEventListener('input', debounce(render, 200));
+
+  try {
+    all = await newsletter.list();
+    render();
+  } catch (err) {
+    reportError(err);
+    listEl.className = 'loading';
+    listEl.textContent = 'Could not load subscribers.';
+  }
+}
+</script>
+</body>
+</html>

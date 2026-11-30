@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="assets/css/runway.css">
 <link rel="stylesheet" href="assets/css/site.css">
 <link rel="stylesheet" href="assets/css/pages.css">
+<link rel="stylesheet" href="assets/css/account.css">
 <style>
   .or { display:flex; align-items:center; gap:12px; margin:18px 0; color:#66625c; font-size:11px; }
   .or::before, .or::after { content:''; flex:1; height:1px; background:#e2e0dd; }
@@ -96,30 +97,66 @@
 
     <!-- ---------- signed in ---------- -->
     <section id="me-panel" hidden>
-      <div class="account__auth" style="margin-bottom:28px">
-        <div class="signed">
-          <div>
-            <h2 class="section-title" style="margin:0">Your details</h2>
-            <p style="font-size:13px;color:#66625c;margin:8px 0 0" id="who"></p>
-          </div>
-          <button class="btn" type="button" id="signout">Sign out</button>
+      <div class="signed" style="margin-bottom:28px">
+        <div>
+          <h2 class="section-title" style="margin:0">Welcome back</h2>
+          <p style="font-size:13px;color:#66625c;margin:8px 0 0" id="who"></p>
         </div>
-
-        <form class="form" id="profile-form" style="margin-top:22px">
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
-            <label class="field"><span>Name</span><input type="text" name="full_name"></label>
-            <label class="field"><span>Phone</span><input type="text" name="phone" inputmode="tel"></label>
-          </div>
-          <label class="check" style="font-size:12px">
-            <input type="checkbox" name="marketing"> Email me about new pieces and looks
-          </label>
-          <button class="btn btn--solid" type="submit" style="align-self:flex-start">Save details</button>
-          <p class="form__msg" role="status" aria-live="polite" id="profile-msg"></p>
-        </form>
+        <button class="btn" type="button" id="signout">Sign out</button>
       </div>
 
-      <h2 class="section-title">Your orders</h2>
-      <div id="orders">Loading…</div>
+      <div class="acct-tabs" role="tablist" aria-label="Your account">
+        <button role="tab" type="button" id="tab-orders" aria-controls="panel-orders" aria-selected="true">Orders</button>
+        <button role="tab" type="button" id="tab-addresses" aria-controls="panel-addresses" aria-selected="false" tabindex="-1">Addresses</button>
+        <button role="tab" type="button" id="tab-wishlist" aria-controls="panel-wishlist" aria-selected="false" tabindex="-1">Saved pieces</button>
+        <button role="tab" type="button" id="tab-details" aria-controls="panel-details" aria-selected="false" tabindex="-1">Details &amp; password</button>
+      </div>
+
+      <div class="acct-panel" id="panel-orders" role="tabpanel" aria-labelledby="tab-orders">
+        <h2 class="section-title">Your orders</h2>
+        <div id="orders">Loading…</div>
+      </div>
+
+      <div class="acct-panel" id="panel-addresses" role="tabpanel" aria-labelledby="tab-addresses" hidden>
+        <div id="addr-body"></div>
+      </div>
+
+      <div class="acct-panel" id="panel-wishlist" role="tabpanel" aria-labelledby="tab-wishlist" hidden>
+        <h2 class="section-title">Saved pieces</h2>
+        <div id="wish-body"></div>
+      </div>
+
+      <div class="acct-panel" id="panel-details" role="tabpanel" aria-labelledby="tab-details" hidden>
+        <div class="acct-form-wrap">
+          <h2 class="section-title">Your details</h2>
+          <form class="form" id="profile-form" style="margin-bottom:56px">
+            <div class="acct-grid2">
+              <label class="field"><span>Name</span><input type="text" name="full_name" autocomplete="name"></label>
+              <label class="field"><span>Phone</span><input type="text" name="phone" inputmode="tel" autocomplete="tel"></label>
+            </div>
+            <label class="acct-check">
+              <input type="checkbox" name="marketing"> Email me about new pieces and looks
+            </label>
+            <button class="btn btn--solid" type="submit" style="align-self:flex-start">Save details</button>
+            <p class="form__msg" role="status" aria-live="polite" id="profile-msg"></p>
+          </form>
+
+          <h2 class="section-title">Change password</h2>
+          <form class="form" id="pw-change-form" novalidate>
+            <label class="field">
+              <span>New password</span>
+              <input type="password" name="password" autocomplete="new-password" aria-describedby="pwc-err">
+            </label>
+            <label class="field">
+              <span>Confirm new password</span>
+              <input type="password" name="confirm" autocomplete="new-password" aria-describedby="pwc-err">
+            </label>
+            <p class="form__msg" role="status" aria-live="polite" id="pwc-err"></p>
+            <button class="btn btn--solid" type="submit" style="align-self:flex-start">Update password</button>
+            <p class="bag-note">At least 8 characters. If you signed in with Google or an email link, this sets a password you can also use.</p>
+          </form>
+        </div>
+      </div>
 
       <p style="margin-top:28px" id="admin-link" hidden>
         <a class="btn" href="admin/index.html">Open the admin panel</a>
@@ -164,6 +201,18 @@
         <p id="contact-body">Client care is available weekdays. We reply within one working day.</p></article>
     </section>
   </div>
+
+  <section class="news" aria-labelledby="news-title">
+    <h2 class="section-title" id="news-title">The list</h2>
+    <p class="page-sub" style="margin-bottom:16px">New pieces and looks, when there is something worth saying. Unsubscribe whenever you like.</p>
+    <form class="form" id="news-form" novalidate>
+      <div class="news__row">
+        <input type="email" name="email" autocomplete="email" placeholder="you@example.com" aria-label="Email address">
+        <button class="btn btn--solid" type="submit">Subscribe</button>
+      </div>
+      <p class="form__msg" role="status" aria-live="polite" data-news-msg></p>
+    </form>
+  </section>
 </main>
 
 <script src="assets/data/site.js" defer></script>
@@ -172,10 +221,10 @@
 <script type="module">
 import {
   sb, currentProfile, signIn, signUp, signOut,
-  signInWithGoogle, signInWithEmailLink, sendPasswordReset, escapeHtml
+  signInWithGoogle, signInWithEmailLink, sendPasswordReset, updatePassword
 } from './assets/js/sb.js';
-import { money } from './assets/js/config.js';
 import { settings } from './assets/js/db.js';
+import { mountMe, mountNewsletter } from './assets/js/account-area.js';
 
 const $ = (id) => document.getElementById(id);
 const msg = $('msg');
@@ -291,13 +340,46 @@ $('profile-form').addEventListener('submit', async (e) => {
   }
 });
 
+$('pw-change-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const out = $('pwc-err');
+  const { password, confirm } = e.target;
+  const fail = (t) => { out.textContent = t; out.style.color = '#a12b20'; };
+  password.removeAttribute('aria-invalid');
+  confirm.removeAttribute('aria-invalid');
+  if (password.value.length < 8) {
+    password.setAttribute('aria-invalid', 'true'); password.focus();
+    return fail('Your password must be at least 8 characters.');
+  }
+  if (password.value !== confirm.value) {
+    confirm.setAttribute('aria-invalid', 'true'); confirm.focus();
+    return fail('The two passwords do not match.');
+  }
+  const btn = e.target.querySelector('button[type=submit]');
+  btn.disabled = true;
+  try {
+    await updatePassword(password.value);
+    e.target.reset();
+    out.textContent = 'Your password has been updated.';
+    out.style.color = '#1f6f43';
+  } catch (err) {
+    fail(/same|different/i.test(err.message || '') ? 'Choose a password you have not used before.'
+       : /weak|short|least/i.test(err.message || '') ? 'That password is too weak. Try a longer one.'
+       : 'We could not update your password. Please sign in again and retry.');
+  }
+  btn.disabled = false;
+});
+
+let meMounted = false;
 async function render() {
   let profile = null;
   try { profile = await currentProfile(); } catch { profile = null; }
 
   $('auth-panel').hidden = Boolean(profile);
+  /* The 360px sign-in column is too narrow for an address book. */
+  document.querySelector('.account').classList.toggle('account--me', Boolean(profile));
   $('me-panel').hidden = !profile;
-  if (!profile) return;
+  if (!profile) { meMounted = false; return; }
 
   $('lede').textContent = 'Your orders, details and saved preferences.';
   $('who').textContent = profile.email || '';
@@ -307,44 +389,9 @@ async function render() {
 
   if (profile.role === 'admin' || profile.role === 'staff') $('admin-link').hidden = false;
 
-  /* Row level security limits this to the signed-in customer's own orders. */
-  const box = $('orders');
-  try {
-    const { data, error } = await sb
-      .from('orders')
-      .select('id, order_number, status, grand_total, created_at, order_items(id)')
-      .order('created_at', { ascending: false });
-    if (error) throw error;
-
-    if (!data.length) {
-      box.innerHTML =
-        '<p class="bag-note">No orders yet. ' +
-        '<a href="shop.html" style="text-decoration:underline;text-underline-offset:3px">Browse the collection</a>.</p>';
-      return;
-    }
-
-    box.innerHTML = data.map((o) => {
-      const n = (o.order_items || []).length;
-      const cls = o.status === 'delivered' ? ' status--delivered'
-                : o.status === 'cancelled' ? ' status--cancelled' : '';
-      return `
-        <div class="order-row">
-          <div class="order-row__top">
-            <div>
-              <div class="order-row__no">${escapeHtml(o.order_number)}</div>
-              <div class="order-row__meta">
-                ${new Date(o.created_at).toLocaleDateString('en-IN',
-                  { day: '2-digit', month: 'short', year: 'numeric' })}
-                · ${n} item${n === 1 ? '' : 's'} · ${money.format(o.grand_total || 0)}
-              </div>
-            </div>
-            <span class="status${cls}">${escapeHtml(o.status)}</span>
-          </div>
-        </div>`;
-    }).join('');
-  } catch (err) {
-    box.innerHTML = `<p class="bag-note">Could not load your orders: ${escapeHtml(err.message)}</p>`;
-  }
+  /* Supabase fires auth events on token refresh and tab focus; re-mounting
+     then would throw away an address form the customer is half way through. */
+  if (!meMounted) { meMounted = true; mountMe(); }
 }
 
 /* Store contact details, once the admin has filled them in. */
@@ -356,8 +403,12 @@ try {
   }
 } catch { /* settings unreadable — keep the default copy */ }
 
+mountNewsletter($('news-form'));
 await render();
-sb.auth.onAuthStateChange(() => render());
+/* Deferred and not returned: auth-js awaits this callback while holding its
+   session lock, and render() needs that same lock (getUser), which would
+   deadlock updatePassword() and leave the form stuck on its disabled button. */
+sb.auth.onAuthStateChange(() => { setTimeout(render, 0); });
 
 if (location.hash) document.querySelector(location.hash)?.scrollIntoView({ block: 'start' });
 </script>

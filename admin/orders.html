@@ -17,6 +17,9 @@
       <h1>Orders</h1>
       <p>Every order placed in the shop, newest first.</p>
     </div>
+    <div class="topbar__actions">
+      <button class="btn" type="button" id="export" disabled>Export CSV</button>
+    </div>
   </div>
 
   <div class="card">
@@ -40,7 +43,7 @@
 </main>
 
 <script type="module">
-import { mountShell, reportError, money, el, fmtDate, debounce } from './assets/shell.js';
+import { mountShell, reportError, money, el, fmtDate, debounce, downloadCsv } from './assets/shell.js';
 import { orders } from '../assets/js/db.js';
 
 const profile = await mountShell();
@@ -61,6 +64,8 @@ if (profile) {
     return el('span', { class: `pill ${cls}` }, String(s).replace('_', ' '));
   };
 
+  const exportBtn = document.getElementById('export');
+  let shownRows = []; // exactly what the table shows, so the export matches the filters
   let seq = 0;
   async function load() {
     const mine = ++seq;
@@ -75,10 +80,13 @@ if (profile) {
     } catch (err) {
       reportError(err);
       listEl.textContent = 'Could not load orders.';
+      shownRows = []; exportBtn.disabled = true;
     }
   }
 
   function render(rows, filtered) {
+    shownRows = rows;
+    exportBtn.disabled = !rows.length;
     if (!rows.length) {
       listEl.className = 'empty';
       listEl.replaceChildren(
@@ -112,6 +120,16 @@ if (profile) {
         el('th', {}, 'Status'), el('th', {}, 'Payment'))),
       el('tbody', {}, trs))));
   }
+
+  exportBtn.addEventListener('click', () => {
+    // Customer-supplied fields (email, name) go through csvCell, which neutralises formulas.
+    downloadCsv(`orders-${new Date().toISOString().slice(0, 10)}.csv`,
+      ['Order', 'Date', 'Customer email', 'Ship-to name', 'Items', 'Subtotal', 'Discount', 'Shipping', 'Tax', 'Total', 'Status', 'Payment'],
+      shownRows.map((o) => [
+        o.order_number, o.placed_at || o.created_at, o.email, o.shipping_address?.full_name || o.shipping_address?.name || '',
+        (o.order_items || []).reduce((n, i) => n + (i.quantity || 0), 0),
+        o.subtotal, o.discount_total, o.shipping_total, o.tax_total, o.grand_total, o.status, o.payment_status]));
+  });
 
   fStatus.addEventListener('change', load);
   fPay.addEventListener('change', load);
