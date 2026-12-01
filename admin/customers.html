@@ -99,7 +99,7 @@ if (profile) {
             el('span', { class: 'pill', style: 'margin-bottom:4px' }, a.type + (a.is_default ? ' · main address' : '')),
             el('div', {}, a.full_name),
             el('div', {}, [a.line1, a.line2, a.landmark].filter(Boolean).join(', ')),
-            el('div', {}, `${a.city}, ${a.state} ${a.pincode}`),
+            el('div', {}, `${a.city}, ${a.state} ${a.pincode || a.postal_code || ''}`),
             el('div', {}, a.phone)))
           : el('div', { class: 'addr-item' }, 'No saved addresses.'));
     } catch (err) { reportError(err); detailEl.textContent = 'Could not load this customer. Click them again to retry.'; }

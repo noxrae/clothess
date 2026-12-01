@@ -66,7 +66,10 @@ if (profile) {
   const addrText = (a) => {
     if (!a) return '—';
     return [a.full_name || a.name, a.line1, a.line2, a.landmark,
-      [a.city, a.state, a.pincode].filter(Boolean).join(', '), a.country, a.phone]
+      /* Order snapshots store the PIN as postal_code; the addresses table
+         column is pincode. Accept either, because this string is what the
+         parcel is addressed from and a missing PIN cannot be delivered. */
+      [a.city, a.state, a.postal_code || a.pincode].filter(Boolean).join(', '), a.country, a.phone]
       .filter(Boolean).join('\n');
   };
 

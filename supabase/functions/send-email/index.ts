@@ -102,7 +102,7 @@ const TEMPLATES: Record<string, (d: any) => { subject: string; html: string }> =
         <strong style="color:#151413">Delivering to</strong><br>
         ${esc(d.shipping_address.full_name)}<br>
         ${esc(d.shipping_address.line1)}${d.shipping_address.line2 ? `<br>${esc(d.shipping_address.line2)}` : ''}<br>
-        ${esc(d.shipping_address.city)}, ${esc(d.shipping_address.state)} ${esc(d.shipping_address.pincode)}
+        ${esc(d.shipping_address.city)}, ${esc(d.shipping_address.state)} ${esc(d.shipping_address.postal_code || d.shipping_address.pincode)}
       </p>` : ''}`, `Order ${d.order_number} is confirmed`)
   }),
 
