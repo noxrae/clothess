@@ -50,7 +50,7 @@ function row(label, value, cls) {
   return f;
 }
 
-async function render(r, signedIn) {
+async function render(r, signedIn, emailUsed) {
   title.textContent = 'Thank you';
   /* A cash order is CONFIRMED even though payment_status is still
      'pending' — the money simply has not been handed over yet. Telling
@@ -143,6 +143,20 @@ async function render(r, signedIn) {
     aside.appendChild(el('p', 'cart__note',
       `Please keep ${fmt(r.grand_total)} ready for the courier. Exact change helps.`));
   }
+
+  /* A guest has no account to come back to, so give them the one link
+     that answers "where is it?" later, with both fields filled in. */
+  if (emailUsed) {
+    const note = el('p', 'cart__note');
+    const link = el('a', null, 'Track this order');
+    const tu = new URL('track.html', location.href);
+    tu.searchParams.set('order', r.order_number);
+    tu.searchParams.set('email', emailUsed);
+    link.href = tu.href;
+    note.appendChild(link);
+    note.appendChild(document.createTextNode(' at any time. Keep your order number safe.'));
+    aside.appendChild(note);
+  }
   wrap.appendChild(aside);
 
   body.appendChild(wrap);
@@ -169,7 +183,7 @@ async function boot() {
 
   let signedIn = false;
   try { signedIn = !!(await currentUser()); } catch { /* guest */ }
-  await render(receipt, signedIn);
+  await render(receipt, signedIn, email);
 }
 
 boot();
