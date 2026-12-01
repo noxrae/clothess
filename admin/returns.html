@@ -56,6 +56,29 @@ if (profile) {
     cancelled: 'pill--archived'
   };
 
+  /* If the switch is off, say so here rather than leaving the admin to
+     wonder why nothing ever arrives. */
+  async function showSwitchState() {
+    const p = await returns.policy();
+    const box = el('div', {
+      class: 'help',
+      style: p.enabled ? '' : 'border-color:#ecd9b0;background:#fdf3e0'
+    },
+      el('summary', {}, p.enabled
+        ? `Returns are switched on — ${p.window_days} day${p.window_days === 1 ? '' : 's'} from delivery`
+        : 'Returns are switched OFF'),
+      el('div', { class: 'help__body' },
+        el('p', { style: 'margin-top:0' }, p.enabled
+          ? (p.exchange_enabled
+              ? 'Customers can ask to send a piece back, or swap it for another size.'
+              : 'Customers can ask to send a piece back. Swapping for another size is switched off.')
+          : 'Your website does not mention returns anywhere, and any request is refused. Nothing that has already been asked for is lost.'),
+        el('p', { style: 'margin-bottom:0' },
+          el('a', { href: 'settings.html', style: 'text-decoration:underline;text-underline-offset:3px' },
+            p.enabled ? 'Change this in Settings' : 'Switch returns on in Settings'))));
+    document.querySelector('main').insertBefore(box, listEl);
+  }
+
   let seq = 0;
   async function load() {
     const mine = ++seq;
@@ -244,6 +267,7 @@ if (profile) {
   }
 
   filter.addEventListener('change', load);
+  showSwitchState().catch(() => {});
   load();
 }
 </script>

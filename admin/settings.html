@@ -90,6 +90,23 @@ if (profile) {
       const retNote = el('textarea', { rows: 2, maxlength: '300' });
       retNote.value = ret.pickup_note || '';
 
+      /* The switch has to be readable at a glance. An admin who is not
+         ready to take parcels back needs to see, without reading a
+         checkbox label twice, that their shop is not promising one. */
+      const retState = el('div', { class: 'notice', style: 'margin:0 0 16px' });
+      const syncRetState = () => {
+        const on = retOn.checked;
+        retState.replaceChildren(
+          el('strong', {}, on ? 'Returns are switched ON. ' : 'Returns are switched OFF. '),
+          on
+            ? 'Your website shows a Returns page, and customers can ask to send a piece back.'
+            : 'Your website does not mention returns anywhere, and any request is refused. Nothing is lost — switch it on whenever you are ready.',
+          !!ret.enabled === on ? null
+            : el('div', { style: 'margin-top:8px' }, 'Not saved yet — press Save below.'));
+      };
+      retOn.addEventListener('change', syncRetState);
+      syncRetState();
+
       const provider = el('select', {}, el('option', { value: 'razorpay', selected: true }, 'Razorpay'));
       const mode = el('select', {},
         el('option', { value: 'test', ...(pay.mode !== 'live' ? { selected: true } : {}) }, 'Test (no real money)'),
@@ -151,6 +168,7 @@ if (profile) {
           'Lets a customer ask to send a piece back, or swap it for another size, from your website. ' +
           'Requests arrive in the Returns screen for you to approve — nothing is refunded and no stock moves until you say so. ' +
           'Clothing is bought without being tried on, so a size that does not fit is the normal case, not the exception.', [
+          retState,
           el('label', { class: 'check' }, retOn, ' Let customers ask for a return'),
           el('label', { class: 'check' }, retSwap, ' Also let them swap for another size of the same piece'),
           el('div', { class: 'row' },
@@ -171,6 +189,10 @@ if (profile) {
             exchange_enabled: retSwap.checked,
             window_days: days,
             pickup_note: retNote.value.trim()
+          }).then((row) => {
+            ret.enabled = retOn.checked;
+            syncRetState();
+            return row;
           });
         }),
 

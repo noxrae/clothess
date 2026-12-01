@@ -77,6 +77,13 @@
         var a = el('a', null, { href: link.href });
         a.textContent = link.label;
         li.appendChild(a);
+        /* A conditional link starts hidden. Something that knows
+           whether the feature is switched on reveals it later; if
+           nothing does, the shopper never sees a dead end. */
+        if (link.when) {
+          li.hidden = true;
+          li.setAttribute('data-when', link.when);
+        }
         ul.appendChild(li);
       });
       c.appendChild(ul);

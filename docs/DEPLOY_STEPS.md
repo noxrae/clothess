@@ -98,14 +98,23 @@ If step 4 fails, the message tells you what is wrong. Send it to your developer 
 
 ---
 
-## B2. Turn returns on
+## B2. Returns (optional — they start switched off)
 
 `db/011_returns_exchanges.sql` has to be run first — Supabase dashboard → **SQL Editor** →
 paste the file → **Run**. It is safe to run twice.
 
-Then: Admin → **Settings** → **Returns and exchanges** → tick it on, set how many days, and
-**Save**. Until you do, the returns page on your website says returns are closed, which is the
-honest answer if you are not ready to take parcels back yet.
+**Running it does not switch returns on.** Returns arrive switched **off**, and your website
+then does not mention them anywhere — no footer link, no button on the tracking page, and any
+request is refused by the database itself. That is the honest state for a shop that is not ready
+to take parcels back yet, and it is where you are now.
+
+When you are ready: Admin → **Settings** → **Returns and exchanges**. The box at the top of that
+panel says, in plain words, whether returns are on or off right now. Tick **Let customers ask for
+a return**, set how many days, and **Save**. Admin → **Returns** shows the same state, so you can
+always tell at a glance.
+
+Switching it off again is just as safe. Nothing already asked for is lost; the shop simply stops
+offering it.
 
 While you are in Settings, fill in **Size guide shown on every product**. A size that does not
 fit is the commonest reason a piece comes back, so this is the cheapest return you will ever
@@ -128,11 +137,49 @@ order, so your Orders list stops saying the customer paid in full.
 Brevo → **SMTP & API** → **API Keys** → **Generate a new API key**. Copy it.
 This is **not** the same as an SMTP key.
 
-### C2. Verify a sender address
+### C2. Verify a sender address — without a domain
 
-Brevo → **Senders, Domains & Dedicated IPs** → **Senders** → **Add a sender**.
-Without your own domain, use an email you control (your Gmail works). Brevo sends a confirmation
-you must click.
+You do **not** need a domain to start. Brevo lets you verify one address on its own:
+
+Brevo → **Senders, Domains & Dedicated IPs** → **Senders** → **Add a sender** → type your Gmail
+address. Brevo emails you a **6-digit code**; type it back in and press **Verify sender**.
+That address can now send. The free plan allows **300 emails a day**.
+
+**Know this before you rely on it.** A free address such as `@gmail.com` cannot be
+authenticated, because you do not own gmail.com and cannot add DNS records to it. Brevo's own
+documentation says that when you send from an unauthenticated free address, Brevo
+**temporarily replaces your From address with a compliant one of its own**. So your customer may
+see the email arriving from a Brevo address rather than from you, and some will land in spam.
+
+It works, and it is the right thing to use while you are testing. It is not what you want
+customers seeing on launch day. Which is the real argument for buying the domain sooner rather
+than later — see C5.
+
+### C2b. A better stopgap for password-reset emails
+
+The emails Supabase itself sends — password resets, email-link sign-in, address confirmation —
+can go through **Gmail directly** instead, which lands in the inbox because it genuinely is
+Gmail. Free Gmail allows roughly **500 a day**, far more than you will need before launch.
+
+1. Your Google account must have **2-Step Verification** switched on. Google will not issue an
+   app password without it.
+2. Google Account → **Security** → **2-Step Verification** → **App passwords** → create one,
+   name it `SANJU`. Google shows a 16-character password **once**. Copy it.
+3. Supabase dashboard → **Project Settings** → **Authentication** → **SMTP Settings**:
+
+   | Field | Value |
+   |---|---|
+   | Host | `smtp.gmail.com` |
+   | Port | `587` |
+   | Username | your full Gmail address |
+   | Password | the 16-character app password (**not** your Google password) |
+   | Sender email | the same Gmail address |
+
+That app password is as good as your Google password. It goes in the Supabase dashboard and
+nowhere else — never in this project, never in a message.
+
+So, for now: **Gmail for the sign-in and password emails, Brevo for the order emails.** Both are
+free, neither needs a domain.
 
 ### C3. Set the secrets
 
@@ -163,6 +210,30 @@ No flag this time: only your own server may call it, which is what stops it beco
 
 ---
 
+### C5. When you buy the domain
+
+This is the step that makes email look professional, and it takes about ten minutes.
+
+1. Brevo → **Senders, Domains & Dedicated IPs** → **Domains** → **Add a domain**.
+2. Brevo gives you three DNS records — **SPF**, **DKIM** and **DMARC**. Add them wherever you
+   bought the domain, in its DNS settings.
+3. Wait for Brevo to show the domain as authenticated. It is usually minutes, occasionally a few
+   hours.
+4. Add a sender such as `orders@yourdomain.com` — it verifies instantly now, with no code.
+5. Change one secret and redeploy:
+
+   ```
+   supabase secrets set MAIL_FROM=orders@yourdomain.com
+   supabase functions deploy send-email
+   ```
+
+6. Point Supabase's own SMTP at Brevo instead of Gmail (section D), using the same address.
+
+From then on Brevo stops rewriting your From address, email arrives from your own name, and far
+less of it goes to spam. Nothing in the code changes — only the secret and the DNS.
+
+---
+
 ## D. Supabase auth settings
 
 Supabase dashboard → **Authentication** → **URL Configuration**.
@@ -177,7 +248,9 @@ Add both — you can keep the local one for testing.
 **Without this, password reset and Google sign-in both fail**, because Supabase refuses to send
 anyone to a web address it has not been told about.
 
-### Auth emails through Brevo
+### Auth emails through Brevo (once you have the domain)
+
+> Before the domain, use Gmail instead — section **C2b**. Come back here afterwards.
 
 Supabase dashboard → **Project Settings** → **Authentication** → **SMTP Settings** → enable
 custom SMTP. From Brevo → **SMTP & API** → **SMTP** tab:

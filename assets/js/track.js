@@ -12,6 +12,7 @@
    used to find out which addresses have shopped here.
 ------------------------------------------------------------------- */
 import { sb } from './sb.js';
+import { returns } from './db.js';
 import { money } from './config.js';
 import { safeSrc } from './storefront.js';
 import { h } from './dom.js';
@@ -192,7 +193,7 @@ function render(r) {
   /* Once it has arrived, the next question is usually "it does not
      fit". The returns page asks for the same two things this page just
      took, so they are carried over rather than typed again. */
-  if (r.status === 'delivered') {
+  if (r.status === 'delivered' && returnsOpen) {
     const go = h('div', 'track__card track__after');
     go.append(h('a', 'btn', 'Return or exchange a piece', {
       href: 'returns.html?order=' + encodeURIComponent(r.order_number) +
@@ -209,6 +210,11 @@ function notFound() {
   out.textContent = '';
   say('We could not find an order with that number and email. Check both against your confirmation email — the email must be the one you used when ordering.', true);
 }
+
+/* Whether to offer a return at all is the admin's switch, not this
+   page's. Asked for once, while the shopper is still typing. */
+let returnsOpen = false;
+returns.policy().then((p) => { returnsOpen = p.enabled; }).catch(() => {});
 
 /* ---------------- submit ---------------- */
 let busy = false;

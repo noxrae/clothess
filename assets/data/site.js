@@ -41,7 +41,10 @@
         title: 'Client care',
         links: [
           { label: 'Track your order', href: 'track.html' },
-          { label: 'Returns & exchanges', href: 'returns.html' },
+          /* `when` means the link stays hidden until something says
+             otherwise. Returns are an admin switch, and a link to a
+             page that says "returns are closed" is a dead end. */
+          { label: 'Returns & exchanges', href: 'returns.html', when: 'returns' },
           { label: 'Sizing guide', href: 'account.html#sizing' },
           { label: 'Shipping & returns', href: 'account.html#shipping' },
           { label: 'Care instructions', href: 'account.html#care' },
