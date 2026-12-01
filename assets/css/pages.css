@@ -653,3 +653,26 @@
   .rcpt__meta { grid-template-columns: 1fr; gap: 14px; }
 }
 .pdp__rating[hidden] { display: none; }
+
+/* ------------------------------------------------------------------
+   Checkout — how would you like to pay?
+   Only rendered when the admin has switched Cash on Delivery on.
+------------------------------------------------------------------- */
+.co__pay { margin-top: 26px; }
+.co__payopt {
+  display: flex; gap: 12px; align-items: flex-start;
+  padding: 14px 16px; margin-bottom: 10px;
+  border: 1px solid var(--line, #e3dfd8); border-radius: 8px;
+  cursor: pointer; transition: border-color .18s ease, background .18s ease;
+}
+.co__payopt:hover { border-color: var(--ink, #151413); }
+.co__payopt:has(input:checked) { border-color: var(--ink, #151413); background: rgba(21,20,19,.025); }
+.co__payopt:focus-within { outline: 2px solid var(--ink, #151413); outline-offset: 2px; }
+.co__payopt input { margin-top: 3px; flex: none; }
+.co__payopt__text { display: flex; flex-direction: column; gap: 3px; }
+.co__payopt__text b { font-weight: 500; font-size: 14px; }
+.co__payopt__text small { font-size: 12px; line-height: 1.5; color: var(--muted, #6f6a63); }
+
+/* Offered, but not for this basket: the reason is in the small text. */
+.co__payopt.is-off { cursor: not-allowed; opacity: .55; }
+.co__payopt.is-off:hover { border-color: var(--line, #e3dfd8); }

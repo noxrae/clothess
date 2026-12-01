@@ -3,6 +3,8 @@
 
    Deploy:  supabase functions deploy create-order
    Secrets: RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET
+            — needed only for ONLINE orders. Cash on delivery works
+              with this function deployed and no gateway at all.
 
    The browser sends only WHICH variant and HOW MANY. Every price,
    discount and shipping charge is recomputed in Postgres by
@@ -35,14 +37,21 @@ Deno.serve(async (req) => {
   const URL_ = Deno.env.get('SUPABASE_URL')!;
   const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
-  if (!KEY_ID || !KEY_SECRET) {
-    return json({ error: 'Payments are not configured yet.' }, 503);
-  }
-
   let body: any;
   try { body = await req.json(); } catch { return json({ error: 'Invalid JSON body.' }, 400); }
 
   const { items, email, phone, shipping_address, billing_address, coupon_code, customer_note } = body;
+
+  /* Cash on delivery needs no gateway, so the Razorpay keys are only
+     required for an online order. This is what lets the shop take real
+     orders before Razorpay is live. */
+  const method = String(body.payment_method || 'online').toLowerCase();
+  if (method !== 'online' && method !== 'cod') {
+    return json({ error: 'Unknown payment method.' }, 400);
+  }
+  if (method === 'online' && (!KEY_ID || !KEY_SECRET)) {
+    return json({ error: 'Payments are not configured yet.' }, 503);
+  }
 
   if (!Array.isArray(items) || items.length === 0) {
     return json({ error: 'Your bag is empty.' }, 400);
@@ -80,7 +89,8 @@ Deno.serve(async (req) => {
     p_billing_address: billing_address ?? null,
     p_coupon_code: coupon_code ?? null,
     p_user_id: userId,
-    p_customer_note: customer_note ?? null
+    p_customer_note: customer_note ?? null,
+    p_payment_method: method
   });
 
   if (createErr) {
@@ -94,7 +104,50 @@ Deno.serve(async (req) => {
   const order = Array.isArray(created) ? created[0] : created;
   if (!order?.order_id) return json({ error: 'Could not start checkout.' }, 500);
 
-  /* ---- 2. create the matching Razorpay order ---- */
+  /* ---- 2a. cash on delivery: no gateway, confirm it now ---- */
+  if (method === 'cod') {
+    const { data: done, error: codErr } = await admin.rpc('confirm_cod_order', {
+      p_order_id: order.order_id
+    });
+
+    if (codErr) {
+      /* P0002 is "sold out while the order was being placed". Nothing has
+         been taken from the customer, so the order is simply released. */
+      console.error('confirm_cod_order failed', codErr);
+      await admin.rpc('fail_order', {
+        p_order_id: order.order_id,
+        p_reason: 'Could not confirm the cash on delivery order'
+      });
+      const friendly = codErr.code === 'P0001' || codErr.code === 'P0002';
+      return json({ error: friendly ? codErr.message : 'Could not place your order.' },
+                   friendly ? 409 : 500);
+    }
+
+    const row = Array.isArray(done) ? done[0] : done;
+
+    /* Best effort: a confirmation email must never fail the order. */
+    try {
+      await fetch(`${URL_}/functions/v1/send-email`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${SERVICE_KEY}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'order_confirmation', order_id: order.order_id })
+      });
+    } catch (e) {
+      console.error('COD confirmation email failed', e);
+    }
+
+    return json({
+      order_id: order.order_id,
+      order_number: order.order_number,
+      payment_method: 'cod',
+      amount_due: Number(order.grand_total),
+      currency: order.currency || 'INR',
+      placed: true,
+      already: !!row?.already
+    });
+  }
+
+  /* ---- 2b. online: create the matching Razorpay order ---- */
   const amountPaise = Math.round(Number(order.grand_total) * 100);
 
   const rzpRes = await fetch('https://api.razorpay.com/v1/orders', {

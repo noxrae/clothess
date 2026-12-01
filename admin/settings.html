@@ -56,6 +56,7 @@ if (profile) {
       const ship = all.shipping || {};
       const pay = all.payment || {};
       const pricing = all.pricing || {};
+      const pmt = all.payments || {};
 
       const sName = text(store.name), sEmail = text(store.email, { type: 'email' }),
         sPhone = text(store.phone), sGst = text(store.gstin, { placeholder: '15-character GST number' }),
@@ -66,6 +67,14 @@ if (profile) {
       const free = num(ship.free_above), flat = num(ship.flat_rate);
       const bundle = num(pricing.look_bundle_percent ?? 0);
       bundle.min = 0; bundle.max = 90; bundle.step = 1;
+
+      /* Cash on delivery. A checkbox plus three rupee amounts; 0 means
+         "no limit" for the maximum and "no fee" for the fee. */
+      const codOn  = el('input', { type: 'checkbox' });
+      codOn.checked = !!pmt.cod_enabled;
+      const codFee = num(pmt.cod_fee ?? 0);
+      const codMin = num(pmt.cod_min ?? 0);
+      const codMax = num(pmt.cod_max ?? 0);
 
       const provider = el('select', {}, el('option', { value: 'razorpay', selected: true }, 'Razorpay'));
       const mode = el('select', {},
@@ -98,6 +107,30 @@ if (profile) {
           const v = Math.max(0, Math.min(90, Math.round(Number(bundle.value || 0))));
           bundle.value = v;
           return settings.set('pricing', { ...pricing, look_bundle_percent: v });
+        }),
+
+        section('Cash on delivery',
+          'Lets customers pay the courier in cash instead of paying online. Many first-time shoppers in India will only buy this way. ' +
+          'It also means you can take real orders before online payment is switched on. ' +
+          'Cash orders go straight into your Orders list to be packed, and you mark the cash as collected once the courier pays you.', [
+          el('label', { class: 'check' }, codOn, ' Offer cash on delivery at checkout'),
+          el('div', { class: 'row' },
+            field('Handling fee (₹)', codFee, 'Added to the order when the customer chooses cash. Many stores charge a small fee to cover the extra cost. Enter 0 for no fee.'),
+            field('Smallest order allowed (₹)', codMin, 'Cash is not offered below this amount. Enter 0 for no minimum.'),
+            field('Largest order allowed (₹)', codMax, 'Cash is not offered above this amount. A refused delivery costs you the postage both ways, so most stores set a cap. Enter 0 for no limit.')),
+          el('div', { class: 'hint' },
+            'Changes apply to new orders straight away. Orders already placed are not affected.')
+        ], () => {
+          const fee = Math.max(0, Math.round(Number(codFee.value || 0)));
+          const min = Math.max(0, Math.round(Number(codMin.value || 0)));
+          const max = Math.max(0, Math.round(Number(codMax.value || 0)));
+          if (max > 0 && min > max) {
+            throw new Error('The smallest order allowed cannot be more than the largest. Check both amounts.');
+          }
+          codFee.value = fee; codMin.value = min; codMax.value = max;
+          return settings.set('payments', {
+            ...pmt, cod_enabled: codOn.checked, cod_fee: fee, cod_min: min, cod_max: max
+          });
         }),
 
         el('div', { class: 'card' },

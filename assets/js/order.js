@@ -80,7 +80,15 @@ function render(o) {
   );
   const meta = h('div', 'ord__head');
   meta.append(h('span', 'status' + cls, o.status));
-  if (o.payment_status) meta.append(h('span', 'status', `Payment ${String(o.payment_status).replace(/_/g, ' ')}`));
+  /* "Payment pending" on a cash order reads as a problem. It is not:
+     the money is handed over at the door. */
+  const isCod = o.payment_method === 'cod';
+  if (o.payment_status) {
+    meta.append(h('span', 'status',
+      isCod && o.payment_status !== 'paid'
+        ? 'Pay on delivery'
+        : `Payment ${String(o.payment_status).replace(/_/g, ' ')}`));
+  }
   head.append(meta);
 
   const items = h('ul', 'ord__items', null, { role: 'list' });
@@ -110,9 +118,15 @@ function render(o) {
     row(o.coupon_code ? `Discount (${o.coupon_code})` : 'Discount', '-' + money.format(Number(o.discount_total)));
   }
   row('Shipping', Number(o.shipping_total) > 0 ? money.format(Number(o.shipping_total)) : 'Complimentary');
+  if (Number(o.cod_fee) > 0) row('Cash on delivery fee', money.format(Number(o.cod_fee)));
   if (Number(o.tax_total) > 0) row('Tax', money.format(Number(o.tax_total)));
-  row('Total', money.format(Number(o.grand_total) || 0), 'grand');
+  row(isCod && o.payment_status !== 'paid' ? 'To pay on delivery' : 'Total',
+      money.format(Number(o.grand_total) || 0), 'grand');
   totals.append(dl);
+  if (isCod && o.payment_status !== 'paid') {
+    totals.append(h('p', 'bag-note',
+      `Please keep ${money.format(Number(o.grand_total) || 0)} ready for the courier.`));
+  }
 
   const ship = h('section');
   ship.append(h('h2', 'section-title', 'Shipping to'), addressBlock(o.shipping_address));

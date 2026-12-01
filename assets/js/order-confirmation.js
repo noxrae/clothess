@@ -52,9 +52,16 @@ function row(label, value, cls) {
 
 async function render(r, signedIn) {
   title.textContent = 'Thank you';
+  /* A cash order is CONFIRMED even though payment_status is still
+     'pending' — the money simply has not been handed over yet. Telling
+     that customer "we are waiting for payment" would read as a failure
+     and have them pay a second time. */
+  const isCod = r.payment_method === 'cod';
   sub.textContent = r.payment_status === 'paid'
     ? `Order ${r.order_number} is confirmed.`
-    : `Order ${r.order_number} has been received. We are waiting for payment to be confirmed.`;
+    : isCod
+      ? `Order ${r.order_number} is confirmed. You will pay the courier when it arrives.`
+      : `Order ${r.order_number} has been received. We are waiting for payment to be confirmed.`;
   body.textContent = '';
 
   const fmt = (n) => money.format(Number(n) || 0);
@@ -125,11 +132,17 @@ async function render(r, signedIn) {
   totals.appendChild(row('Subtotal', fmt(r.subtotal)));
   if (Number(r.discount_total) > 0) totals.appendChild(row('Discount', '− ' + fmt(r.discount_total)));
   totals.appendChild(row('Shipping', Number(r.shipping_total) === 0 ? 'Complimentary' : fmt(r.shipping_total)));
+  if (Number(r.cod_fee) > 0) totals.appendChild(row('Cash on delivery fee', fmt(r.cod_fee)));
   aside.appendChild(totals);
   const total = el('p', 'cart__total');
-  total.appendChild(el('span', null, 'Total'));
+  total.appendChild(el('span', null, isCod && r.payment_status !== 'paid' ? 'To pay on delivery' : 'Total'));
   total.appendChild(el('strong', null, fmt(r.grand_total)));
   aside.appendChild(total);
+
+  if (isCod && r.payment_status !== 'paid') {
+    aside.appendChild(el('p', 'cart__note',
+      `Please keep ${fmt(r.grand_total)} ready for the courier. Exact change helps.`));
+  }
   wrap.appendChild(aside);
 
   body.appendChild(wrap);

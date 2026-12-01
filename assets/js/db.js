@@ -335,6 +335,13 @@ export const orders = {
     }));
   },
 
+  /* Records the cash a courier handed over for a COD order. The RPC
+     checks is_admin() inside the definer, so a customer calling it on
+     their own order is refused by Postgres, not by this file. */
+  async markCodCollected(id) {
+    return unwrap(await sb.rpc('mark_cod_collected', { p_order_id: id }));
+  },
+
   async addShipment(orderId, { carrier, trackingNumber, trackingUrl }) {
     return unwrap(await sb.from('shipments').insert({
       order_id: orderId, carrier,
@@ -403,6 +410,59 @@ export const inventory = {
 /* ==================================================================
    COUPONS / PAGES / SETTINGS
    ================================================================== */
+/* Whether to offer Cash on Delivery, and on what terms. `settings` is
+   admin-only, so the storefront reads these four public facts through a
+   function rather than the table. A failure here must never stop a
+   customer checking out: it falls back to "no COD offered". */
+/* Prices a bag line the browser's catalog cache can no longer describe.
+   The cache holds a limited number of recently seen products, so a bag
+   that has sat for a while can outlive it. Without this the checkout
+   showed those lines at no price and quoted a total that was only the
+   delivery charge. */
+export const variants = {
+  async byIds(ids) {
+    const list = [...new Set((ids || []).filter(Boolean))];
+    if (!list.length) return {};
+    const rows = unwrap(await sb.from('product_variants')
+      .select(`id, price,
+               products(title, product_images(url, is_primary, position)),
+               variant_option_values(product_option_values(value))`)
+      .in('id', list));
+    const out = {};
+    (rows || []).forEach((r) => {
+      const imgs = [...((r.products && r.products.product_images) || [])].sort(
+        (a, b) => (b.is_primary ? 1 : 0) - (a.is_primary ? 1 : 0) ||
+                  ((a.position ?? 0) - (b.position ?? 0)));
+      const vov = (r.variant_option_values || [])[0];
+      out[r.id] = {
+        price: Number(r.price) || 0,
+        name: (r.products && r.products.title) || 'Piece from your bag',
+        size: (vov && vov.product_option_values && vov.product_option_values.value) || '',
+        image: (imgs[0] && imgs[0].url) || ''
+      };
+    });
+    return out;
+  }
+};
+
+export const payments = {
+  async codTerms() {
+    try {
+      const t = await sb.rpc('cod_terms');
+      const v = t && t.data;
+      if (!v) return { enabled: false, fee: 0, min: 0, max: 0 };
+      return {
+        enabled: !!v.enabled,
+        fee: Number(v.fee) || 0,
+        min: Number(v.min) || 0,
+        max: Number(v.max) || 0
+      };
+    } catch {
+      return { enabled: false, fee: 0, min: 0, max: 0 };
+    }
+  }
+};
+
 export const coupons = {
   async list() {
     return unwrap(await sb.from('coupons').select('*').order('created_at', { ascending: false }));
@@ -545,14 +605,29 @@ export const dashboard = {
      the UI never presents a silently short total as exact. */
   async overview(monthStartIso) {
     const cols = 'id, order_number, email, status, payment_status, grand_total, created_at, placed_at';
+
+    /* This is the first screen the shop owner opens each day, so it is
+       also the first thing to use a cold connection. A single "Failed to
+       fetch" among these three parallel requests used to blank the whole
+       dashboard. A network-class failure is retried once before it is
+       allowed to do that; a real error from Postgres is not retried,
+       because repeating it would only produce the same answer. */
+    const net = (e) => !e?.code && /fetch|network|load failed/i.test(e?.message || '');
+    const once = async (build) => {
+      const first = await build();
+      if (!first.error || !net(first.error)) return first;
+      await new Promise((r) => setTimeout(r, 400));
+      return build();
+    };
+
     const [month, awaiting, recent] = await Promise.all([
-      sb.from('orders').select('id, payment_status, grand_total, created_at')
-        .gte('created_at', monthStartIso).limit(1000),
-      sb.from('orders').select(cols, { count: 'exact' })
+      once(() => sb.from('orders').select('id, payment_status, grand_total, created_at')
+        .gte('created_at', monthStartIso).limit(1000)),
+      once(() => sb.from('orders').select(cols, { count: 'exact' })
         .in('status', ['pending', 'confirmed', 'packed'])
         .neq('payment_status', 'failed')
-        .order('created_at', { ascending: true }).limit(6),
-      sb.from('orders').select(cols).order('created_at', { ascending: false }).limit(8)
+        .order('created_at', { ascending: true }).limit(6)),
+      once(() => sb.from('orders').select(cols).order('created_at', { ascending: false }).limit(8))
     ]);
     for (const r of [month, awaiting, recent]) if (r.error) throw r.error;
     return {

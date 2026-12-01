@@ -83,15 +83,50 @@ Statuses, in the order they normally happen:
 | cancelled | Stopped, or payment failed. | Refund if it was paid. |
 | returned | Customer sent it back. | Refund once checked. |
 
-Payment is shown separately: **pending**, **paid** or **failed**. Only pack an order that shows **paid**.
+Payment is shown separately: **pending**, **paid** or **failed**.
 
-Refunds are made from your Razorpay dashboard. Changing the status here does not send money back.
+**How to tell whether to pack an order.** Look at how it is being paid for, shown next to the payment
+status on the order and in the Orders list:
+
+| Paid by | Payment shows | Pack it? |
+|---|---|---|
+| Online | paid | Yes. |
+| Online | pending | **No.** The customer never finished paying. |
+| Online | failed | **No.** |
+| Cash on delivery | pending | **Yes.** There is cash to collect on arrival. |
+| Cash on delivery | paid | Yes, and the cash is already recorded. |
+
+A cash order says **pending** until the money reaches you. That is normal, not a problem: the status
+that tells you to pack is **confirmed**, which a cash order gets the moment it is placed.
+
+Refunds for online payments are made from your Razorpay dashboard. Changing the status here does not
+send money back.
+
+### Cash on delivery
+
+Switch it on in **Settings → Cash on delivery**. You can set a handling fee, a smallest order and a
+largest order. A cap on the largest order is worth having: if a customer refuses the parcel you pay
+the postage both ways and may get back something you can no longer sell.
+
+When a cash order arrives:
+
+1. It appears in **Orders** as **confirmed**, payment **pending**, marked *Cash on delivery*.
+2. Open it. The Payment box tells you in red exactly how much to collect. **Tell your courier that
+   amount.** They will not know it otherwise.
+3. Pack and ship it as usual.
+4. When the courier hands you the money, open the order and press **Cash collected**. The order then
+   shows **paid**, and the sale counts towards the takings on your dashboard.
+
+Until you press that button the sale is not counted as money received, which is deliberate: the
+dashboard should show cash you actually hold, not cash you are owed.
 
 ## 5. Stock
 
 - Go to **Inventory** to see the stock of every size. Tick **Low stock only** to see what is running out.
 - Change the number there when you get new stock. Every change is logged.
-- **Stock drops by itself when an order is paid.** You do not need to subtract it.
+- **Stock drops by itself when an order is placed.** For an online order that is the moment payment
+  succeeds; for a cash order it is the moment the order is made, because the goods are committed
+  either way. You do not need to subtract it.
 - If an order is cancelled or returned, check the number is right.
 
 ## 6. Coupons, look bundle discount and shipping

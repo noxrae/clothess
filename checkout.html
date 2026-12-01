@@ -56,6 +56,13 @@
 
         <label class="field co__wide co__note"><span>Order note (optional)</span>
           <textarea name="customer_note" rows="3" maxlength="500"></textarea></label>
+
+        <!-- Shown only when the admin has switched Cash on Delivery on.
+             With it off, there is one way to pay and no choice to make. -->
+        <div class="co__pay" data-pay-choice hidden>
+          <h2 class="section-title">How would you like to pay?</h2>
+          <div role="radiogroup" aria-label="Payment method" data-pay-options></div>
+        </div>
       </fieldset>
     </form>
 
@@ -77,9 +84,11 @@
         <dt>Subtotal</dt><dd data-co-subtotal></dd>
         <dt data-co-discount-label hidden>Discount</dt><dd data-co-discount hidden></dd>
         <dt>Shipping (estimate)</dt><dd data-co-shipping></dd>
+        <dt data-co-codfee-label hidden>Cash on delivery fee</dt><dd data-co-codfee hidden></dd>
       </dl>
       <p class="cart__total"><span>Estimated total</span><strong data-co-total></strong></p>
       <p class="cart__note">Shown as an estimate. The final amount is confirmed securely before you pay.</p>
+      <p class="cart__note" data-co-estimate-note hidden role="status" aria-live="polite"></p>
 
       <button class="cart__checkout" type="submit" form="co-form" data-pay>Pay securely</button>
       <p class="form__msg co__msg" role="status" aria-live="polite" data-co-msg></p>

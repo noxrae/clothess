@@ -8,7 +8,7 @@
 ------------------------------------------------------------------- */
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 import { sb, currentProfile } from './sb.js';
-import { settings, coupons } from './db.js';
+import { settings, coupons, payments, variants } from './db.js';
 
 const bag = window.StylingBag;
 const money = bag && bag.money;
@@ -33,6 +33,12 @@ let verifying = false;
 let pending = null;        // the created order, kept so a retry never makes a second one
 let coupon = null;         // { code, discount } once validated
 let subtotal = 0;
+let cod = { enabled: false, fee: 0, min: 0, max: 0 };
+let payMethod = 'online';
+/* Bag lines the local catalog cache could not describe, priced from the
+   database instead. Keyed by variant id. */
+let fetched = {};
+let unpriced = 0;
 
 /* ---------------- small helpers ---------------- */
 function el(tag, cls, text) {
@@ -51,7 +57,9 @@ function say(text, isError = false, node = null) {
 function setBusy(on, label) {
   busy = on;
   payBtn.disabled = on;
-  payBtn.textContent = label || (pending ? 'Continue to payment' : 'Pay securely');
+  payBtn.textContent = label || (payMethod === 'cod'
+    ? 'Place order · pay on delivery'
+    : (pending ? 'Continue to payment' : 'Pay securely'));
 }
 
 const same = () => $('[data-same]');
@@ -145,6 +153,74 @@ function readAddress(kind) {
   return a;
 }
 
+/* ---------------- cash on delivery ----------------
+   The limits are checked against the value of the GOODS after discount,
+   which is the same figure create_pending_order uses. The server is
+   still the authority: this only decides what to offer, so a customer
+   is never shown a choice that will be refused a moment later. */
+function codAvailable() {
+  if (!cod.enabled) return { ok: false, reason: '' };
+  /* The limits are about the order's value. With a line we cannot price,
+     we do not know it, so the decision is left to the server, which
+     always does. */
+  if (unpriced) return { ok: true, reason: '' };
+  const goods = subtotal - (coupon ? Math.min(coupon.discount, subtotal) : 0);
+  if (cod.min > 0 && goods < cod.min) {
+    return { ok: false, reason: `Available on orders over ${money.format(cod.min)}.` };
+  }
+  if (cod.max > 0 && goods > cod.max) {
+    return { ok: false, reason: `Not available above ${money.format(cod.max)}. Please pay online.` };
+  }
+  return { ok: true, reason: '' };
+}
+
+/* One radio. Built by hand rather than written as HTML so the labels can
+   carry the live fee and limit figures. */
+function payOption(value, title, note, disabled) {
+  const wrap = el('label', 'co__payopt' + (disabled ? ' is-off' : ''));
+  const input = el('input');
+  input.type = 'radio';
+  input.name = 'payment_method';
+  input.value = value;
+  input.checked = payMethod === value;
+  input.disabled = !!disabled;
+  input.addEventListener('change', () => {
+    if (!input.checked) return;
+    payMethod = value;
+    renderSummary();
+  });
+  const text = el('span', 'co__payopt__text');
+  text.appendChild(el('b', null, title));
+  if (note) text.appendChild(el('small', null, note));
+  wrap.appendChild(input);
+  wrap.appendChild(text);
+  return wrap;
+}
+
+function renderPayChoice() {
+  const box = $('[data-pay-choice]');
+  const host = $('[data-pay-options]');
+  if (!box || !host) return;
+
+  /* Nothing to choose between until the admin turns COD on. */
+  if (!cod.enabled) { box.hidden = true; payMethod = 'online'; return; }
+
+  const avail = codAvailable();
+  if (!avail.ok && payMethod === 'cod') payMethod = 'online';
+
+  const codNote = avail.ok
+    ? (cod.fee > 0
+        ? `Pay the courier when it arrives. A handling fee of ${money.format(cod.fee)} is added.`
+        : 'Pay the courier in cash when your order arrives.')
+    : avail.reason;
+
+  box.hidden = false;
+  host.replaceChildren(
+    payOption('online', 'Pay now', 'Card, UPI, net banking or wallet, in a secure window.', false),
+    payOption('cod', 'Cash on delivery', codNote, !avail.ok)
+  );
+}
+
 /* ---------------- summary ---------------- */
 function shippingFor(sub) {
   return sub >= Number(shippingCfg.free_above) ? 0 : Number(shippingCfg.flat_rate);
@@ -155,22 +231,43 @@ function renderSummary() {
   host.textContent = '';
   subtotal = 0;
 
+  unpriced = 0;
+
   bag.entries().forEach((entry) => {
     const hit = bag.lookup(entry.id);
+    const alt = fetched[entry.id];
     const row = el('div', 'co__item');
     const info = el('div');
-    if (hit) {
-      const { item, variant } = hit;
-      subtotal += item.price * entry.quantity;
-      const img = el('img');
-      img.src = item.image; img.alt = ''; img.loading = 'lazy'; img.width = 56; img.height = 72;
-      row.appendChild(img);
-      info.appendChild(el('b', null, item.name));
-      info.appendChild(el('small', null, `${item.optionName} ${variant.o[0]} · Qty ${entry.quantity}`));
+
+    /* Prefer the cache (it knows the option's name, e.g. "Size"), then
+       the copy fetched from the database, and only then give up. */
+    const line = hit
+      ? { price: hit.item.price, name: hit.item.name, image: hit.item.image,
+          label: `${hit.item.optionName} ${hit.variant.o[0]}` }
+      : alt
+        ? { price: alt.price, name: alt.name, image: alt.image,
+            label: alt.size ? `Size ${alt.size}` : '' }
+        : null;
+
+    if (line) {
+      subtotal += line.price * entry.quantity;
+      if (line.image) {
+        const img = el('img');
+        img.src = line.image; img.alt = ''; img.loading = 'lazy'; img.width = 56; img.height = 72;
+        row.appendChild(img);
+      } else {
+        row.appendChild(el('span'));
+      }
+      info.appendChild(el('b', null, line.name));
+      info.appendChild(el('small', null,
+        [line.label, `Qty ${entry.quantity}`].filter(Boolean).join(' · ')));
       row.appendChild(info);
-      row.appendChild(el('span', null, money.format(item.price * entry.quantity)));
+      row.appendChild(el('span', null, money.format(line.price * entry.quantity)));
     } else {
-      /* Still sent to the server, which is the authority on whether it exists. */
+      /* Still sent to the server, which is the authority on whether it
+         exists — but the figures below can no longer be an estimate of
+         the whole bag, and must not pretend to be. */
+      unpriced += 1;
       row.appendChild(el('span'));
       info.appendChild(el('b', null, 'Piece from your bag'));
       info.appendChild(el('small', null, `Qty ${entry.quantity}`));
@@ -187,7 +284,31 @@ function renderSummary() {
   const showDisc = discount > 0;
   ['[data-co-discount-label]', '[data-co-discount]'].forEach((s) => { $(s).hidden = !showDisc; });
   $('[data-co-discount]').textContent = showDisc ? '− ' + money.format(discount) : '';
-  $('[data-co-total]').textContent = money.format(subtotal - discount + ship);
+
+  const codFee = payMethod === 'cod' ? cod.fee : 0;
+  const showFee = codFee > 0;
+  ['[data-co-codfee-label]', '[data-co-codfee]'].forEach((sel) => { $(sel).hidden = !showFee; });
+  $('[data-co-codfee]').textContent = showFee ? money.format(codFee) : '';
+
+  $('[data-co-total]').textContent = unpriced
+    ? '—'
+    : money.format(subtotal - discount + ship + codFee);
+
+  const noteEl = $('[data-co-estimate-note]');
+  if (noteEl) {
+    noteEl.hidden = !unpriced;
+    noteEl.textContent = unpriced
+      ? 'One or more pieces could not be priced in your browser. Your exact total is calculated and shown securely before you pay.'
+      : '';
+  }
+
+  /* A COD customer is not about to be sent to a payment window, so the
+     button must not promise one. */
+  if (!busy) {
+    payBtn.textContent = payMethod === 'cod'
+      ? 'Place order · pay on delivery'
+      : (pending ? 'Continue to payment' : 'Pay securely');
+  }
 }
 
 /* ---------------- coupon ---------------- */
@@ -213,6 +334,7 @@ async function applyCoupon() {
     coupon = null;
     couponMsg().textContent = 'We could not check that code just now. Please try again.';
   }
+  renderPayChoice();
   renderSummary();
 }
 
@@ -248,7 +370,11 @@ async function post(path, body) {
 
 function createError(err) {
   if (err.network) return 'We could not reach the server. Please check your connection and try again.';
-  if (err.status === 503) return "Online payment isn't switched on yet. Your bag is saved; please check back soon.";
+  if (err.status === 503) {
+    return cod.enabled
+      ? "Paying online isn't switched on yet. Choose Cash on delivery to place your order now."
+      : "Online payment isn't switched on yet. Your bag is saved; please check back soon.";
+  }
   if (err.status === 400 || err.status === 409) {
     // Messages in this class are written for shoppers ("Only 1 left of one of your pieces.").
     const sold = /left|no longer|sold out|unavailable|on sale/i.test(err.message);
@@ -421,7 +547,8 @@ async function onSubmit(e) {
     shipping_address: ship,
     billing_address: same().checked ? ship : readAddress('bill'),
     coupon_code: coupon ? coupon.code : null,
-    customer_note: form.elements.customer_note.value.trim() || null
+    customer_note: form.elements.customer_note.value.trim() || null,
+    payment_method: payMethod
   };
 
   let order;
@@ -430,6 +557,14 @@ async function onSubmit(e) {
   } catch (err) {
     setBusy(false);
     say(createError(err), true);
+    return;
+  }
+
+  /* A cash order is already placed and confirmed by the server. There is
+     no gateway, no widget and nothing to verify — go straight to the
+     confirmation page. */
+  if (order.payment_method === 'cod' || order.placed) {
+    finish({ ...order, email });
     return;
   }
 
@@ -460,10 +595,28 @@ async function boot() {
 
   renderSummary();
 
+  /* Anything the cache could not describe is looked up once, here. A
+     failure is not fatal: the line simply stays unpriced and the note
+     under the total explains why. */
+  const missing = bag.entries().filter((e) => !bag.lookup(e.id)).map((e) => e.id);
+  if (missing.length) {
+    try {
+      fetched = await variants.byIds(missing);
+      renderSummary();
+    } catch { /* leave them unpriced */ }
+  }
+
   try {
     const cfg = await settings.get('shipping');
     if (cfg) { shippingCfg = { ...shippingCfg, ...cfg }; renderSummary(); }
   } catch { /* unreadable settings: the INR defaults stand */ }
+
+  /* payments.codTerms() never throws; it reports "no COD" if it cannot
+     read the setting, so a fault here can only remove a choice, never
+     offer one the server would refuse. */
+  cod = await payments.codTerms();
+  renderPayChoice();
+  renderSummary();
 
   try {
     const p = await currentProfile();

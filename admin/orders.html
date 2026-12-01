@@ -108,7 +108,14 @@ if (profile) {
         el('td', { class: 'num' }, String(items)),
         el('td', { class: 'num' }, money(o.grand_total)),
         el('td', {}, statusPill(o.status)),
-        el('td', {}, payPill(o.payment_status)));
+        el('td', {},
+          payPill(o.payment_status),
+          /* Cash orders need packing like any other, but the person
+             packing has to know there is money to collect. */
+          o.payment_method === 'cod'
+            ? el('div', { style: 'font-size:11px;color:var(--muted);margin-top:3px' },
+                o.payment_status === 'paid' ? 'Cash collected' : 'Cash on delivery')
+            : ''));
       tr.addEventListener('click', (e) => {
         if (e.target.closest('a')) return;
         location.href = `order-detail.html?id=${encodeURIComponent(o.id)}`;
@@ -127,11 +134,12 @@ if (profile) {
   exportBtn.addEventListener('click', () => {
     // Customer-supplied fields (email, name) go through csvCell, which neutralises formulas.
     downloadCsv(`orders-${new Date().toISOString().slice(0, 10)}.csv`,
-      ['Order', 'Date', 'Customer email', 'Ship-to name', 'Items', 'Subtotal', 'Discount', 'Shipping', 'Tax', 'Total', 'Status', 'Payment'],
+      ['Order', 'Date', 'Customer email', 'Ship-to name', 'Items', 'Subtotal', 'Discount', 'Shipping', 'Tax', 'Total', 'Status', 'Payment', 'Paid by'],
       shownRows.map((o) => [
         o.order_number, o.placed_at || o.created_at, o.email, o.shipping_address?.full_name || o.shipping_address?.name || '',
         (o.order_items || []).reduce((n, i) => n + (i.quantity || 0), 0),
-        o.subtotal, o.discount_total, o.shipping_total, o.tax_total, o.grand_total, o.status, o.payment_status]));
+        o.subtotal, o.discount_total, o.shipping_total, o.tax_total, o.grand_total, o.status, o.payment_status,
+        o.payment_method === 'cod' ? 'Cash on delivery' : 'Online']));
   });
 
   fStatus.addEventListener('change', load);
