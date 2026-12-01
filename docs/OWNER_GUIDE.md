@@ -120,6 +120,41 @@ When a cash order arrives:
 Until you press that button the sale is not counted as money received, which is deliberate: the
 dashboard should show cash you actually hold, not cash you are owed.
 
+## 4b. When a piece comes back
+
+Switch it on first: **Settings → Returns and exchanges**. Until you do, your website tells
+customers that returns are closed, which is the honest answer if you are not ready to handle
+parcels coming back.
+
+A customer asks on your website's **Returns** page, using their order number and the email they
+ordered with. No account needed. The request lands in **Returns** in this admin, and moves in
+four steps:
+
+| Step | What you press | What actually happens |
+|---|---|---|
+| 1 | **Approve** | Nothing moves yet. Tell them where to post the parcel. |
+| 2 | **Parcel received** | The stock goes back on the shelf. Untick the box first if it came back stained, worn or torn — then it is recorded as received but not resold. |
+| 3a | **Refund recorded** (a return) | Writes the refund down and corrects the order. |
+| 3b | **New size posted** (an exchange) | Takes the new size off your stock and closes the request. |
+
+**Nothing in this admin moves money.** Pay the refund first:
+
+- Paid by card or UPI online → refund it in your **Razorpay dashboard**.
+- Paid cash to the courier → send it by **UPI or bank transfer**. There is nothing to reverse.
+
+Then write it down here. That is what stops your Orders list claiming the customer paid in full.
+Put the UTR or refund id in the Reference box so you can find the payment again in six weeks.
+
+You can also refund without a return — **Orders → the order → Payment → Record a refund** — for
+a goodwill discount or a part refund on a damaged piece.
+
+### Stopping returns before they happen
+
+The commonest reason a garment comes back is that it did not fit. **Settings → Size guide shown
+on every product** sets the measurements a shopper sees when they press "Size guide" on any
+product page. A piece that is cut differently can have its own chart on its edit page. Filling
+this in once is the cheapest return you will ever prevent.
+
 ## 5. Stock
 
 - Go to **Inventory** to see the stock of every size. Tick **Low stock only** to see what is running out.
@@ -127,7 +162,9 @@ dashboard should show cash you actually hold, not cash you are owed.
 - **Stock drops by itself when an order is placed.** For an online order that is the moment payment
   succeeds; for a cash order it is the moment the order is made, because the goods are committed
   either way. You do not need to subtract it.
-- If an order is cancelled or returned, check the number is right.
+- **A return puts the stock back by itself** when you press "Parcel received" in the Returns
+  screen, unless you untick the box because it came back unsellable. You do not need to add it.
+- If an order is cancelled, check the number is right.
 
 ## 6. Coupons, look bundle discount and shipping
 

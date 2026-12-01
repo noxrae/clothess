@@ -98,6 +98,29 @@ If step 4 fails, the message tells you what is wrong. Send it to your developer 
 
 ---
 
+## B2. Turn returns on
+
+`db/011_returns_exchanges.sql` has to be run first — Supabase dashboard → **SQL Editor** →
+paste the file → **Run**. It is safe to run twice.
+
+Then: Admin → **Settings** → **Returns and exchanges** → tick it on, set how many days, and
+**Save**. Until you do, the returns page on your website says returns are closed, which is the
+honest answer if you are not ready to take parcels back yet.
+
+While you are in Settings, fill in **Size guide shown on every product**. A size that does not
+fit is the commonest reason a piece comes back, so this is the cheapest return you will ever
+prevent. A product that needs its own measurements has a Size guide box on its own edit page.
+
+A return then runs: the customer asks on `returns.html` → you approve it in Admin → **Returns**
+→ you mark the parcel received, which puts the stock back → you pay the money back and write it
+down, or post the new size for an exchange.
+
+**Nothing on these screens moves money.** A card refund is issued in your Razorpay dashboard; a
+cash-on-delivery refund goes back by UPI or bank transfer. Writing it down is what corrects the
+order, so your Orders list stops saying the customer paid in full.
+
+---
+
 ## C. Order emails (needs Brevo)
 
 ### C1. Get a Brevo API key
@@ -130,6 +153,13 @@ supabase functions deploy send-email
 ```
 
 No flag this time: only your own server may call it, which is what stops it becoming a spam relay.
+
+> **This one is not deployed yet.** `create-order` is live, but `send-email` answers
+> *"Requested function was not found"*. That means a customer who places an order gets no
+> confirmation email, and the order number they need for the tracking and returns pages is only
+> on the screen in front of them. The order itself is placed correctly either way — the function
+> is called best-effort and a failure never loses an order — but until this is deployed, give
+> people their order number some other way.
 
 ---
 
