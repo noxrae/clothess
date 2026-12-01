@@ -73,7 +73,7 @@
 
       <div class="card">
         <h2 class="card__title">Images</h2>
-        <p class="card__sub">The first image (marked Main) is what shoppers see in the shop. Drag images to change the order. Photos upload as soon as you add them; you do not need to press Save.</p>
+        <p class="card__sub" id="media-help">The first image (marked Main) is what shoppers see in the shop. Drag images to change the order. Photos upload as soon as you add them; you do not need to press Save.</p>
         <div class="media-grid" id="media"></div>
         <input type="file" id="file" accept="image/*" multiple hidden>
       </div>
@@ -247,6 +247,88 @@ async function load() {
   variants = (product.variants || []).sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
 
   renderMedia(); renderOptionValues(); renderVariants();
+  warnIfLiveButBroken();
+}
+
+/* A product can already BE Live and unsellable — set that way before
+   this check existed, or by emptying its stock later. Blocking the Save
+   button would not help there, because the damage is already on the
+   website. So say it the moment the page opens, in the same red boxes,
+   and offer the one-click fix. */
+function warnIfLiveButBroken() {
+  if (!product || product.status !== 'active') return;
+  const blockers = liveBlockers();
+  if (!blockers.length) return;
+  clearErrs();
+  blockers.forEach((b) => showErr(b.host, b.text));
+  const note = showErr($('p-status'),
+    'This product is on your website right now, but shoppers cannot buy it. Fix what is marked in red, or hide it while you work on it:');
+  if (note) {
+    const fix = el('button', { class: 'btn btn--sm', type: 'button', style: 'margin-top:7px' }, 'Hide it for now (set to Draft)');
+    fix.addEventListener('click', async () => {
+      $('p-status').value = 'draft';
+      fix.disabled = true;
+      const saved = await save();
+      if (!saved) fix.disabled = false;
+    });
+    note.appendChild(el('div', {}, fix));
+  }
+}
+
+/* ---------------- "ready to go live" check ----------------
+   A product can be Live on the website with no sizes: shoppers see it,
+   open it, and find nothing to add to the bag. That happened with the
+   first product on this store, and nothing on screen said why.
+
+   So the things a shopper needs are now checked at the moment the
+   product is set Live, and anything missing is spelled out UNDER the
+   box it belongs to, where the operator is already looking. Draft and
+   Archived are never blocked — an unfinished product is exactly what
+   Draft is for. */
+
+function clearErrs() {
+  document.querySelectorAll('.field-err').forEach((n) => n.remove());
+  document.querySelectorAll('.is-missing').forEach((n) => n.classList.remove('is-missing'));
+}
+
+/* Put the message under `host`, and mark the field so the box itself
+   turns red. `host` is the element the message should follow. */
+function showErr(host, text) {
+  if (!host) return;
+  const note = el('div', { class: 'field-err', role: 'status' }, text);
+  host.insertAdjacentElement('afterend', note);
+  const field = host.closest('.field') || host.parentElement;
+  if (field) field.classList.add('is-missing');
+  return note;
+}
+
+/* Returns [] when the product is fit to be sold. */
+function liveBlockers() {
+  const out = [];
+  if (!variants.length) {
+    out.push({
+      host: $('variant-help'),
+      text: 'No sizes yet, so nobody can add this to a bag. Add at least one size below — use the XS to XL button, or Add One size for accessories.'
+    });
+  } else if (!variants.some((v) => Number(v.stock_quantity) > 0)) {
+    out.push({
+      host: $('variant-help'),
+      text: 'Every size is out of stock, so nothing can be bought. Put a stock count against at least one size in the table below.'
+    });
+  }
+  if (!images.length) {
+    out.push({
+      host: $('media-help'),
+      text: 'No photo yet. Shoppers will see an empty frame in the shop. Add at least one photo above.'
+    });
+  }
+  if (!(Number($('p-price').value) > 0)) {
+    out.push({
+      host: $('p-price'),
+      text: 'Price is 0, so this would be given away free. Enter what shoppers should pay.'
+    });
+  }
+  return out;
 }
 
 /* ---------------- save ---------------- */
@@ -277,9 +359,38 @@ function collect() {
 
 async function save({ silent = false } = {}) {
   const row = collect();
-  if (!row.title) { toast('Give the product a name before saving.', true); return null; }
+  if (!silent) clearErrs();
+  if (!row.title) {
+    if (!silent) showErr($('p-title'), 'Give the product a name before saving.');
+    toast('Give the product a name before saving.', true);
+    return null;
+  }
   if (!row.slug) { toast('Could not make a web address from that name. Type one in the Web address box, using letters, numbers and hyphens.', true); return null; }
-  if (!(row.base_price >= 0)) { toast('Price cannot be less than 0.', true); return null; }
+  if (!(row.base_price >= 0)) {
+    if (!silent) showErr($('p-price'), 'Price cannot be less than 0.');
+    toast('Price cannot be less than 0.', true);
+    return null;
+  }
+
+  /* `silent` saves run when a photo or a size is being added and the
+     product row does not exist yet, or needs its id. Blocking those
+     would make it impossible to ADD the very things that are missing,
+     so the live check applies only to a save the operator pressed. */
+  if (!silent && row.status === 'active') {
+    const blockers = liveBlockers();
+    if (blockers.length) {
+      blockers.forEach((b) => showErr(b.host, b.text));
+      showErr($('p-status'),
+        blockers.length === 1
+          ? 'One thing is still missing before this can go on the website. It is marked in red below.'
+          : `${blockers.length} things are still missing before this can go on the website. They are marked in red.`);
+      $('p-status').value = product?.status || 'draft';
+      toast('Not saved. Fill in what is marked in red, or leave it as Draft for now.', true);
+      const first = document.querySelector('.field-err');
+      if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return null;
+    }
+  }
 
   $('save').disabled = true;
   try {
