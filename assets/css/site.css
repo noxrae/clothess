@@ -51,15 +51,22 @@
 
 #bag-total { text-align: right; font-size: 15px; padding: 12px 0; margin: 0; }
 
-#export-bag {
-  background: #151413;
-  color: #fff;
-  border: 0;
-  padding: 16px 20px;
-  width: 100%;
-  cursor: pointer;
+/* The bag dialog's two real actions. Checkout is the one being asked
+   for; View bag is for changing quantities first. */
+.bag-actions { display: grid; gap: 9px; margin-top: 4px; }
+.bag-actions[hidden] { display: none; }
+
+.bag-cta, .bag-view {
+  display: block; text-align: center; text-decoration: none;
+  padding: 15px 20px; font-size: 13px; letter-spacing: .06em;
+  text-transform: uppercase; cursor: pointer;
+  transition: background .18s ease, color .18s ease;
 }
-#export-bag:disabled { opacity: .4; cursor: default; }
+.bag-cta { background: #151413; color: #fff; border: 1px solid #151413; }
+.bag-cta:hover { background: #000; }
+.bag-view { background: transparent; color: #151413; border: 1px solid #d8d3cb; }
+.bag-view:hover { border-color: #151413; }
+.bag-cta:focus-visible, .bag-view:focus-visible { outline: 2px solid #151413; outline-offset: 2px; }
 
 #bag-status {
   position: fixed;

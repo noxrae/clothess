@@ -371,9 +371,26 @@ $('pw-change-form').addEventListener('submit', async (e) => {
 });
 
 let meMounted = false;
+/* Where to go once signed in. Checkout sends people here with
+   ?next=checkout.html so they land back on the thing they were doing.
+   Only a same-origin relative page is honoured: an absolute or
+   protocol-relative value would turn this into an open redirect, which
+   is how phishing links are dressed up as a real sign-in. */
+function nextDestination() {
+  const raw = new URLSearchParams(location.search).get('next');
+  if (!raw) return null;
+  if (!/^[a-z0-9._-]+\.html(\?[^#]*)?$/i.test(raw)) return null;
+  return raw;
+}
+
 async function render() {
   let profile = null;
   try { profile = await currentProfile(); } catch { profile = null; }
+
+  if (profile) {
+    const back = nextDestination();
+    if (back) { location.replace(back); return; }
+  }
 
   $('auth-panel').hidden = Boolean(profile);
   /* The 360px sign-in column is too narrow for an address book. */

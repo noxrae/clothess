@@ -19,8 +19,17 @@
   <header class="page-head">
     <p class="page-kicker">Secure checkout</p>
     <h1 class="page-title">Checkout</h1>
-    <p class="page-sub">Guest checkout is welcome. You will confirm payment in a secure window.</p>
+    <p class="page-sub">Check your details, then confirm your order.</p>
   </header>
+
+  <!-- Shown when nobody is signed in. Checkout requires an account. -->
+  <div data-co-signin hidden class="cart__empty">
+    <p>Please sign in to place your order.</p>
+    <p class="bag-note">Your bag is saved. An account lets you track your order,
+      reorder later and keep your addresses — and it is how we confirm the order is yours.</p>
+    <a class="btn btn--solid" href="account.html?next=checkout.html">Sign in or create an account</a>
+    <p class="bag-note"><a href="cart.html">Back to your bag</a></p>
+  </div>
 
   <div data-co-empty hidden class="cart__empty">
     <p>Your bag is empty.</p>

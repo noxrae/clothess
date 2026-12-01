@@ -7,7 +7,7 @@
    here are an estimate for the customer's benefit and are never posted.
 ------------------------------------------------------------------- */
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
-import { sb, currentProfile } from './sb.js';
+import { sb, currentProfile, currentUser } from './sb.js';
 import { settings, coupons, payments, variants } from './db.js';
 
 const bag = window.StylingBag;
@@ -22,6 +22,7 @@ const FN = `${SUPABASE_URL}/functions/v1`;
 
 const root = $('[data-co]');
 const emptyBox = $('[data-co-empty]');
+const signInBox = $('[data-co-signin]');
 const form = $('[data-co-form]');
 const fields = $('[data-co-fields]');
 const payBtn = $('[data-pay]');
@@ -375,6 +376,9 @@ function createError(err) {
       ? "Paying online isn't switched on yet. Choose Cash on delivery to place your order now."
       : "Online payment isn't switched on yet. Your bag is saved; please check back soon.";
   }
+  if (err.status === 401) {
+    return 'Your sign-in has expired. Please sign in again — your bag is saved.';
+  }
   if (err.status === 400 || err.status === 409) {
     // Messages in this class are written for shoppers ("Only 1 left of one of your pieces.").
     const sold = /left|no longer|sold out|unavailable|on sale/i.test(err.message);
@@ -576,6 +580,18 @@ async function onSubmit(e) {
 /* ---------------- boot ---------------- */
 async function boot() {
   if (!bag || !bag.entries().length) { emptyBox.hidden = false; return; }
+
+  /* Checkout requires an account. This is the friendly half of the rule:
+     the enforcing half is the server, which attaches the order to the
+     signed-in user and is the only thing that can create one at all. */
+  let user = null;
+  try { user = await currentUser(); } catch { user = null; }
+  if (!user) {
+    signInBox.hidden = false;
+    document.title = 'Sign in to check out';
+    return;
+  }
+
   root.hidden = false;
 
   buildAddress($('[data-addr="ship"]'), 'ship');

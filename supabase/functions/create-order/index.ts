@@ -71,13 +71,24 @@ Deno.serve(async (req) => {
 
   const admin = createClient(URL_, SERVICE_KEY);
 
-  /* If the shopper is signed in, attach the order to them. Guests are
-     allowed — most first purchases are. */
+  /* Checkout requires an account.
+
+     The sign-in box on checkout.html is only the polite half of this
+     rule — this function is reachable over the open internet, so the
+     rule has to be enforced where it cannot be skipped. Without it,
+     anyone could post straight here and create orders that belong to
+     nobody, with no way to tell a real customer from a script.
+
+     The token is verified by Supabase, not merely parsed: a forged or
+     expired one yields no user and is refused. */
   let userId: string | null = null;
   const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
   if (token && token !== SERVICE_KEY) {
     const { data } = await admin.auth.getUser(token);
     userId = data.user?.id ?? null;
+  }
+  if (!userId) {
+    return json({ error: 'Please sign in to place your order.' }, 401);
   }
 
   /* ---- 1. build the order, priced server-side ---- */

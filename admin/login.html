@@ -35,6 +35,8 @@
 
     <button class="btn btn--solid" type="submit" id="submit" style="width:100%">Sign in</button>
 
+    <button class="login__forgot" type="button" id="forgot">Forgot your password?</button>
+
     <div class="or"><span>or</span></div>
 
     <button class="btn" type="button" id="google" style="width:100%">
@@ -56,7 +58,7 @@
 </div>
 
 <script type="module">
-import { signIn, currentProfile, signInWithGoogle } from '../assets/js/sb.js';
+import { signIn, currentProfile, signInWithGoogle, sendPasswordReset } from '../assets/js/sb.js';
 
 const form = document.getElementById('form');
 const msg = document.getElementById('msg');
@@ -69,6 +71,29 @@ try {
   const p = await currentProfile();
   if (p && (p.role === 'admin' || p.role === 'staff')) location.replace(next);
 } catch { /* not signed in — show the form */ }
+
+/* Password reset, for the owner as well as for shoppers. The same
+   answer is given whether or not the address has an account, so this
+   box cannot be used to find out who the staff are. */
+document.getElementById('forgot').addEventListener('click', async () => {
+  const email = form.email.value.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+    msg.textContent = 'Type your email address above first, then press this again.';
+    form.email.focus();
+    return;
+  }
+  const btn = document.getElementById('forgot');
+  btn.disabled = true;
+  try {
+    await sendPasswordReset(email);
+    msg.textContent = `If an account exists for ${email}, a reset link is on its way. It expires in an hour.`;
+  } catch (err) {
+    msg.textContent = /rate limit/i.test(err.message || '')
+      ? 'Too many emails have just gone out. Please wait a few minutes and try again.'
+      : (err.message || 'Could not send the reset link.');
+  }
+  btn.disabled = false;
+});
 
 document.getElementById('google').addEventListener('click', async () => {
   msg.textContent = '';

@@ -5,12 +5,39 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/+esm';
 import { SUPABASE_URL, SUPABASE_KEY, BUCKETS } from './config.js';
 
+/* A dropped connection should not blank a screen.
+
+   A page that fires several requests at once — the admin dashboard
+   fires eight — only needs one of them to hit a cold DNS lookup, a
+   dozing laptop radio or a flaky phone signal, and that one rejects
+   with a TypeError. The screen it belonged to then shows nothing, for
+   no reason the person can see or act on.
+
+   So a request that fails at the NETWORK level is tried once more.
+   Only GET is retried: a read can be repeated safely, while repeating
+   a POST could place the same order twice when the first one did reach
+   the server and only its reply was lost.
+
+   An HTTP error — 400, 401, 404, 500 — is NOT retried. The server
+   answered, and asking again would get the same answer. */
+async function retryingFetch(input, init) {
+  const method = ((init && init.method) || 'GET').toUpperCase();
+  try {
+    return await fetch(input, init);
+  } catch (err) {
+    if (method !== 'GET' || (init && init.signal && init.signal.aborted)) throw err;
+    await new Promise((r) => setTimeout(r, 400));
+    return fetch(input, init);
+  }
+}
+
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: {
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: true
-  }
+  },
+  global: { fetch: retryingFetch }
 });
 
 /* ---------------- auth ---------------- */

@@ -356,3 +356,14 @@ label.req::after, .field > span.req::after { content: " *"; color: var(--danger)
 }
 .field-err b { font-weight: 500; }
 .is-missing input[type=text], .is-missing input[type=number], .is-missing select { border-color: var(--danger); }
+
+/* Password reset from the sign-in screen, for the owner as well as for
+   shoppers. Quiet, because it is the uncommon path. */
+.login__forgot {
+  display: block; width: 100%; margin-top: 10px;
+  background: none; border: 0; padding: 6px;
+  font: inherit; font-size: 12px; color: var(--muted);
+  text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+.login__forgot:hover { color: var(--ink); }
+.login__forgot:disabled { opacity: .5; cursor: default; }

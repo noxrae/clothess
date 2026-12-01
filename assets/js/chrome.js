@@ -98,16 +98,22 @@
   /* ---------------- bag dialog + toast ---------------- */
   function bagDialog() {
     var dlg = el('dialog', null, { id: 'bag-dialog' });
+    /* This used to be the demo's "outfit shortlist" with a Download
+       button and a note saying no order is collected. It is a real
+       shop now: the two things a shopper wants from here are to see
+       the bag properly and to buy. */
     dlg.innerHTML =
       '<div class="bag-heading">' +
-        '<h2>Your styling bag</h2>' +
-        '<button id="close-bag" type="button" aria-label="Close styling bag">&times;</button>' +
+        '<h2>Your bag</h2>' +
+        '<button id="close-bag" type="button" aria-label="Close bag">&times;</button>' +
       '</div>' +
-      '<p class="bag-note">A local outfit shortlist saved on this device. ' +
-        'No payment or order is collected here.</p>' +
       '<div id="bag-items"></div>' +
       '<p id="bag-total"></p>' +
-      '<button id="export-bag" type="button">Download outfit shortlist</button>';
+      '<div class="bag-actions">' +
+        '<a class="bag-cta" id="bag-checkout" href="checkout.html">Checkout</a>' +
+        '<a class="bag-view" id="bag-view" href="cart.html">View bag</a>' +
+      '</div>' +
+      '<p class="bag-note">Delivery and any discount are shown at checkout.</p>';
     return dlg;
   }
 

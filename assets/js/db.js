@@ -606,28 +606,17 @@ export const dashboard = {
   async overview(monthStartIso) {
     const cols = 'id, order_number, email, status, payment_status, grand_total, created_at, placed_at';
 
-    /* This is the first screen the shop owner opens each day, so it is
-       also the first thing to use a cold connection. A single "Failed to
-       fetch" among these three parallel requests used to blank the whole
-       dashboard. A network-class failure is retried once before it is
-       allowed to do that; a real error from Postgres is not retried,
-       because repeating it would only produce the same answer. */
-    const net = (e) => !e?.code && /fetch|network|load failed/i.test(e?.message || '');
-    const once = async (build) => {
-      const first = await build();
-      if (!first.error || !net(first.error)) return first;
-      await new Promise((r) => setTimeout(r, 400));
-      return build();
-    };
-
+    /* The retry that used to live here now sits in the client's fetch
+       (see assets/js/sb.js), so every read on every page gets it, not
+       just this one. */
     const [month, awaiting, recent] = await Promise.all([
-      once(() => sb.from('orders').select('id, payment_status, grand_total, created_at')
-        .gte('created_at', monthStartIso).limit(1000)),
-      once(() => sb.from('orders').select(cols, { count: 'exact' })
+      sb.from('orders').select('id, payment_status, grand_total, created_at')
+        .gte('created_at', monthStartIso).limit(1000),
+      sb.from('orders').select(cols, { count: 'exact' })
         .in('status', ['pending', 'confirmed', 'packed'])
         .neq('payment_status', 'failed')
-        .order('created_at', { ascending: true }).limit(6)),
-      once(() => sb.from('orders').select(cols).order('created_at', { ascending: false }).limit(8))
+        .order('created_at', { ascending: true }).limit(6),
+      sb.from('orders').select(cols).order('created_at', { ascending: false }).limit(8)
     ]);
     for (const r of [month, awaiting, recent]) if (r.error) throw r.error;
     return {

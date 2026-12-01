@@ -163,7 +163,8 @@
   function renderDialog() {
     var host = d.getElementById('bag-items');
     var total = d.getElementById('bag-total');
-    var exportBtn = d.getElementById('export-bag');
+    var actions = d.getElementById('bag-actions-wrap') ||
+                  d.querySelector('#bag-dialog .bag-actions');
     if (!host) return;
 
     host.textContent = '';
@@ -171,12 +172,14 @@
     if (!entries.length) {
       var p = d.createElement('p');
       p.className = 'bag-note';
-      p.textContent = 'Your styling bag is empty. Choose a size beside a piece to save it.';
+      p.textContent = 'Your bag is empty. Choose a size on any piece to add it.';
       host.appendChild(p);
       if (total) total.textContent = '';
-      if (exportBtn) exportBtn.disabled = true;
+      /* Nothing to check out, so do not offer it. */
+      if (actions) actions.hidden = true;
       return;
     }
+    if (actions) actions.hidden = false;
 
     loadCatalog();
     var sum = 0;
@@ -231,7 +234,6 @@
     });
 
     if (total) total.textContent = 'Subtotal ' + money.format(sum);
-    if (exportBtn) exportBtn.disabled = false;
   }
 
   function exportBag() {
@@ -269,7 +271,6 @@
     var dialog = d.getElementById('bag-dialog');
     var open = d.getElementById('open-bag');
     var close = d.getElementById('close-bag');
-    var exportBtn = d.getElementById('export-bag');
 
     if (open && dialog) {
       open.addEventListener('click', function () {
@@ -278,7 +279,6 @@
       });
     }
     if (close && dialog) close.addEventListener('click', function () { dialog.close(); });
-    if (exportBtn) exportBtn.addEventListener('click', exportBag);
 
     if (dialog) {
       dialog.addEventListener('click', function (ev) {
