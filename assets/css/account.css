@@ -129,3 +129,52 @@
 @media (max-width: 640px) {
   .track__grid { grid-template-columns: 1fr; }
 }
+
+/* ------------------------------------------------------------------
+   Returns and exchanges (returns.html)
+   Built on the tracking page's measurements so the two read as one
+   pair of screens, which is how a shopper meets them.
+------------------------------------------------------------------- */
+.ret__rule {
+  max-width: 760px; margin: 50px auto; border: 0;
+  border-top: 1px solid var(--line, #e7e2da);
+}
+.ret__check { max-width: 760px; margin: 0 auto; }
+.ret__check .section-title { text-align: center; }
+
+.ret__form { max-width: 760px; margin: 24px auto 0; }
+
+.ret__kind { border: 0; padding: 0; margin: 0 0 22px; }
+.ret__kind .section-title { margin-bottom: 10px; }
+.ret__radio {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 14px; margin-bottom: 8px; font-size: 14px;
+  border: 1px solid var(--line, #e7e2da); border-radius: 2px;
+  cursor: pointer;
+}
+.ret__radio:hover { border-color: var(--line-strong, #d8d3cb); }
+.ret__radio input { accent-color: var(--ink, #151413); }
+
+.ret__items { margin-bottom: 24px; }
+.ret__item { align-items: flex-start; }
+.ret__info { flex: 1; min-width: 0; }
+
+.ret__qty {
+  display: flex; align-items: center; gap: 10px;
+  margin-top: 10px; font-size: 13px; color: var(--muted, #6f6a63);
+}
+.ret__qty select {
+  flex: none; min-width: 120px; padding: 7px 10px; font: inherit; font-size: 13px;
+  border: 1px solid var(--line, #e7e2da); border-radius: 2px;
+  background: var(--bg, #fff); color: var(--ink, #151413);
+}
+.ret__why { margin-bottom: 16px; }
+
+.ret__done { max-width: 680px; margin: 40px auto 0; text-align: center; }
+.ret__done .cart__note { margin-top: 14px; }
+
+@media (max-width: 640px) {
+  .ret__qty { flex-wrap: wrap; }
+  .ret__qty select { min-width: 0; flex: 1; }
+}
+.track__after { text-align: center; }

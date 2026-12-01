@@ -28,3 +28,6 @@ npm-debug.log*
 # Screenshots and scratch output
 *.png.tmp
 /tmp/
+
+# Supabase CLI local state (may hold connection strings)
+supabase/.temp/

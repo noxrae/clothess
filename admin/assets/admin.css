@@ -367,3 +367,15 @@ label.req::after, .field > span.req::after { content: " *"; color: var(--danger)
 }
 .login__forgot:hover { color: var(--ink); }
 .login__forgot:disabled { opacity: .5; cursor: default; }
+
+/* Size chart preview, in Settings and on each product. Deliberately
+   drawn like the shopper's table so a mistake is obvious here. */
+.sizechart-prev { width: 100%; border-collapse: collapse; font-size: 13px; }
+.sizechart-prev th, .sizechart-prev td {
+  padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--line);
+}
+.sizechart-prev thead th {
+  font-size: 10px; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--muted); font-weight: 500;
+}
+.sizechart-prev tbody td:first-child { font-weight: 500; }

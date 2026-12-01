@@ -4,6 +4,7 @@
 import { looks } from './db.js';
 import { mountReviews, stars } from './reviews.js';
 import { mountWishlistButton } from './wishlist.js';
+import { mountSizeGuide } from './size-chart.js';
 import {
   products, esc, sortedImages, safeSrc, priceHTML, buildPurchase,
   productCard, showState, showError
@@ -70,6 +71,10 @@ function render(p) {
   pdp.querySelector('[data-buy]').appendChild(buildPurchase(p));
   /* Not awaited: a slow auth/wishlist lookup must never delay the page. */
   mountWishlistButton(pdp.querySelector('[data-buy]'), p.id);
+  /* Nor a size chart. A garment that does not fit is the commonest
+     reason one comes back, so the measurements belong beside the size
+     buttons — but not at the cost of the page appearing. */
+  mountSizeGuide(pdp.querySelector('[data-buy]'), p);
 
   const main = pdp.querySelector('[data-main]');
   const thumbs = pdp.querySelector('.pdp__thumbs');

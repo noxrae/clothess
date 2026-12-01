@@ -28,6 +28,7 @@ const NAV = [
   ]},
   { label: 'Sales', items: [
     { href: 'orders.html',    text: 'Orders' },
+    { href: 'returns.html',   text: 'Returns' },
     { href: 'customers.html', text: 'Customers' },
     { href: 'reviews.html',   text: 'Reviews' },
     { href: 'coupons.html',   text: 'Coupons' },

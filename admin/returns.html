@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Returns — SANJU admin</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Jost:wght@300;400;500&display=swap">
+<link rel="stylesheet" href="assets/admin.css">
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <div>
+      <h1>Returns &amp; exchanges</h1>
+      <p class="purpose">A piece comes back in four steps: approve it, receive the parcel, put the stock back, then pay the money back or post the new size.</p>
+    </div>
+    <div class="field" style="margin:0;min-width:200px"><label for="f-status">Show</label>
+      <select id="f-status">
+        <option value="requested" selected>Waiting for you</option>
+        <option value="approved">Approved — parcel on its way</option>
+        <option value="received">Parcel received</option>
+        <option value="completed">Finished</option>
+        <option value="rejected">Not approved</option>
+        <option value="">All</option>
+      </select></div>
+  </div>
+  <div id="list" class="loading">Loading…</div>
+</main>
+
+<script type="module">
+import { mountShell, toast, reportError, el, money, fmtDate, fmtDateTime, emptyState, helpBox, confirmAction } from './assets/shell.js';
+import { returns } from '../assets/js/db.js';
+
+const profile = await mountShell();
+if (profile) {
+  const listEl = document.getElementById('list');
+  const filter = document.getElementById('f-status');
+
+  const STATUS_WORD = {
+    requested: 'Waiting for you',
+    approved: 'Approved',
+    rejected: 'Not approved',
+    received: 'Parcel received',
+    completed: 'Finished',
+    cancelled: 'Cancelled'
+  };
+  const PILL = {
+    requested: 'pill--draft',
+    approved: 'pill--active',
+    rejected: 'pill--archived',
+    received: 'pill--active',
+    completed: '',
+    cancelled: 'pill--archived'
+  };
+
+  let seq = 0;
+  async function load() {
+    const mine = ++seq;
+    try {
+      const rows = await returns.list({ status: filter.value || undefined });
+      if (mine !== seq) return;
+      render(rows);
+    } catch (err) {
+      reportError(err);
+      listEl.className = 'loading';
+      listEl.textContent = 'Could not load your returns. Reload the page to try again.';
+    }
+  }
+
+  /* Every action shares the same shape: run it, say what happened in
+     plain words, reload. An error is never swallowed. */
+  const run = async (fn, done) => {
+    try { await fn(); toast(done); load(); }
+    catch (e) { reportError(e); }
+  };
+
+  function itemLines(r) {
+    return el('ul', { style: 'margin:0 0 14px;padding-left:18px;font-size:13px;line-height:1.8' },
+      (r.return_items || []).map((it) => el('li', {},
+        `${it.quantity} × ${it.product_title}` +
+        (it.variant_title ? ` (size ${it.variant_title})` : '') +
+        (it.exchange_variant_title ? ` → swap for size ${it.exchange_variant_title}` : '') +
+        ` · ${money(it.line_total)}`)));
+  }
+
+  /* What is owed back. The COD handling fee and the delivery charge
+     are the shop's costs, already spent, so the suggestion is the
+     value of the goods alone — the admin can type over it. */
+  function suggestedRefund(r) {
+    return (r.return_items || [])
+      .reduce((sum, it) => sum + (Number(it.line_total) || 0), 0);
+  }
+
+  function actionsFor(r) {
+    const o = r.order || {};
+
+    if (r.status === 'requested') {
+      const note = el('input', { type: 'text', placeholder: 'A note for yourself (optional)' });
+      const yes = el('button', { class: 'btn btn--sm btn--solid', type: 'button' }, 'Approve');
+      const no = el('button', { class: 'btn btn--sm btn--danger', type: 'button' }, 'Do not approve');
+      yes.addEventListener('click', () => run(
+        () => returns.decide(r.id, true, note.value.trim() || null),
+        'Approved. Tell the customer where to send the parcel.'));
+      no.addEventListener('click', () => {
+        if (!confirmAction('Turn this request down? The customer will not be able to send the piece back.')) return;
+        run(() => returns.decide(r.id, false, note.value.trim() || null),
+          'Turned down. Nothing was taken off the order.');
+      });
+      return el('div', {},
+        el('div', { class: 'field' }, note),
+        el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, yes, no));
+    }
+
+    if (r.status === 'approved') {
+      const sellable = el('label', { style: 'display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:10px' },
+        el('input', { type: 'checkbox', checked: true }),
+        'Put it back on the shelf (untick if it came back stained, worn or torn)');
+      const go = el('button', { class: 'btn btn--sm btn--solid', type: 'button' }, 'Parcel received');
+      go.addEventListener('click', () => {
+        const putBack = sellable.querySelector('input').checked;
+        /* An empty restock list means "received, but nothing goes back
+           on the shelf" — the request is still recorded either way. */
+        const restock = putBack ? null
+          : (r.return_items || []).map((it) => ({ return_item_id: it.id, quantity: 0 }));
+        run(() => returns.receive(r.id, restock),
+          putBack ? 'Received, and the stock is back on the shelf.'
+                  : 'Received. The stock was not put back.');
+      });
+      return el('div', {}, sellable, go);
+    }
+
+    if (r.status === 'received') {
+      if (r.kind === 'exchange') {
+        const go = el('button', { class: 'btn btn--sm btn--solid', type: 'button' }, 'New size posted');
+        go.addEventListener('click', () => run(
+          () => returns.complete(r.id, {}),
+          'Done. The new size has been taken off your stock.'));
+        return el('div', {},
+          el('p', { class: 'hint', style: 'margin:0 0 10px' },
+            'Post the new size first. Pressing this takes it off your stock and closes the request.'),
+          go);
+      }
+
+      const amount = el('input', {
+        type: 'number', min: '0', step: '0.01', value: suggestedRefund(r).toFixed(2)
+      });
+      const method = el('select', {},
+        el('option', { value: 'original' }, 'Back to how they paid (Razorpay)'),
+        el('option', { value: 'upi' }, 'UPI'),
+        el('option', { value: 'bank' }, 'Bank transfer'));
+      if (o.payment_method === 'cod') method.value = 'upi';
+      const ref = el('input', { type: 'text', placeholder: 'UTR or refund id, so you can find it later' });
+
+      const go = el('button', { class: 'btn btn--sm btn--solid', type: 'button' }, 'Refund recorded');
+      go.addEventListener('click', () => {
+        const value = Number(amount.value);
+        if (!(value > 0)) { toast('Type how much you paid back.', true); return; }
+        if (!confirmAction(`Record a refund of ${money(value)}? Pay the money first — this only writes it down.`)) return;
+        run(() => returns.complete(r.id, {
+          amount: value,
+          method: method.value,
+          reference: ref.value.trim() || null
+        }), 'Written down. The order now shows the refund.');
+      });
+
+      return el('div', {},
+        el('p', { class: 'hint', style: 'margin:0 0 10px' },
+          o.payment_method === 'cod'
+            ? 'They paid the courier in cash, so there is nothing to reverse — send the money by UPI or bank transfer, then write it down here.'
+            : 'Pay the refund in your Razorpay dashboard first, then write it down here.'),
+        el('div', { class: 'row' },
+          el('label', { class: 'field' }, el('span', {}, 'How much'), amount),
+          el('label', { class: 'field' }, el('span', {}, 'How you paid it'), method),
+          el('label', { class: 'field' }, el('span', {}, 'Reference'), ref)),
+        go);
+    }
+
+    return null;
+  }
+
+  function render(rows) {
+    if (!rows.length) {
+      listEl.className = 'card empty';
+      listEl.replaceChildren(...emptyState(
+        filter.value === 'requested' ? 'Nothing waiting for you' : 'Nothing here',
+        filter.value === 'requested'
+          ? 'When a customer asks to send a piece back, it appears here for you to approve.'
+          : 'No requests have this status yet.',
+        filter.value
+          ? el('button', { class: 'btn', type: 'button', onclick: () => { filter.value = ''; load(); } }, 'Show everything')
+          : null));
+      return;
+    }
+
+    listEl.className = '';
+    listEl.replaceChildren(...rows.map((r) => {
+      const o = r.order || {};
+      const actions = actionsFor(r);
+      return el('div', { class: 'card' },
+        el('div', { style: 'display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:10px' },
+          el('div', {},
+            el('div', { style: 'font-weight:500' },
+              `${r.rr_number} · ${r.kind === 'exchange' ? 'Exchange' : 'Return'}`),
+            el('div', { style: 'font-size:12px;color:var(--muted)' },
+              r.order_id
+                ? el('a', { href: `order-detail.html?id=${encodeURIComponent(r.order_id)}`,
+                            style: 'text-decoration:underline;text-underline-offset:3px' },
+                     o.order_number || 'View the order')
+                : 'order deleted'),
+            el('div', { style: 'font-size:12px;color:var(--muted)' }, r.email)),
+          el('div', { style: 'text-align:right;font-size:12px;color:var(--muted)' },
+            el('span', { class: 'pill ' + (PILL[r.status] || '') }, STATUS_WORD[r.status] || r.status),
+            el('div', { style: 'margin-top:6px' }, fmtDate(r.created_at)))),
+
+        el('div', { style: 'font-size:13px;margin-bottom:8px' },
+          el('b', {}, 'Why: '), r.reason),
+        r.comment
+          ? el('p', { style: 'margin:0 0 10px;font-size:13px;line-height:1.6;white-space:pre-wrap;color:var(--muted)' }, `“${r.comment}”`)
+          : null,
+        itemLines(r),
+
+        r.status === 'completed' && Number(r.refund_amount) > 0
+          ? el('p', { style: 'font-size:13px;margin:0 0 10px' },
+              `Refunded ${money(r.refund_amount)}` +
+              (r.refund_method ? ` by ${r.refund_method}` : '') +
+              (r.refund_reference ? ` · ${r.refund_reference}` : '') +
+              ` on ${fmtDateTime(r.completed_at)}`)
+          : null,
+
+        r.admin_note
+          ? el('p', { class: 'hint', style: 'margin:0 0 10px' }, `Your note: ${r.admin_note}`)
+          : null,
+
+        actions);
+    }));
+
+    listEl.prepend(helpBox('How a return works', [
+      el('p', {}, 'Approve it → the customer posts the piece → mark the parcel received, which puts the stock back → then pay the money back and write it down, or post the new size for an exchange.'),
+      el('p', {}, 'Nothing here moves money. A card refund is paid in your Razorpay dashboard; a cash-on-delivery refund goes by UPI or bank transfer. Writing it down here is what corrects the order.')
+    ], { open: false }));
+  }
+
+  filter.addEventListener('change', load);
+  load();
+}
+</script>
+</body>
+</html>

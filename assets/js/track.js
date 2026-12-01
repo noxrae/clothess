@@ -189,6 +189,18 @@ function render(r) {
   }
   out.append(foot);
 
+  /* Once it has arrived, the next question is usually "it does not
+     fit". The returns page asks for the same two things this page just
+     took, so they are carried over rather than typed again. */
+  if (r.status === 'delivered') {
+    const go = h('div', 'track__card track__after');
+    go.append(h('a', 'btn', 'Return or exchange a piece', {
+      href: 'returns.html?order=' + encodeURIComponent(r.order_number) +
+            '&email=' + encodeURIComponent(lastEmail)
+    }));
+    out.append(go);
+  }
+
   out.focus();
 }
 
@@ -200,6 +212,8 @@ function notFound() {
 
 /* ---------------- submit ---------------- */
 let busy = false;
+/* Remembered so the returns link can carry it over. */
+let lastEmail = '';
 
 async function onSubmit(e) {
   e.preventDefault();
@@ -211,6 +225,7 @@ async function onSubmit(e) {
   if (!number) { say('Please enter your order number.', true); form.elements.order_number.focus(); return; }
   if (!EMAIL_RE.test(email)) { say('Please enter the email address you used for the order.', true); form.elements.email.focus(); return; }
 
+  lastEmail = email;
   busy = true;
   goBtn.disabled = true;
   goBtn.textContent = 'Looking…';

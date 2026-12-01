@@ -28,6 +28,7 @@
 <script type="module">
 import { mountShell, toast, reportError, el, emptyState } from './assets/shell.js';
 import { settings } from '../assets/js/db.js';
+import { sizeChartEditor } from './assets/size-chart-editor.js';
 
 const profile = await mountShell();
 if (profile) {
@@ -57,6 +58,8 @@ if (profile) {
       const pay = all.payment || {};
       const pricing = all.pricing || {};
       const pmt = all.payments || {};
+      const ret = all.returns || {};
+      const chart = sizeChartEditor(all.size_chart_default || null);
 
       const sName = text(store.name), sEmail = text(store.email, { type: 'email' }),
         sPhone = text(store.phone), sGst = text(store.gstin, { placeholder: '15-character GST number' }),
@@ -75,6 +78,17 @@ if (profile) {
       const codFee = num(pmt.cod_fee ?? 0);
       const codMin = num(pmt.cod_min ?? 0);
       const codMax = num(pmt.cod_max ?? 0);
+
+      /* Returns. Off until the admin says otherwise, because a shop
+         that cannot yet handle a parcel coming back should not be
+         promising one on the website. */
+      const retOn = el('input', { type: 'checkbox' });
+      retOn.checked = !!ret.enabled;
+      const retSwap = el('input', { type: 'checkbox' });
+      retSwap.checked = ret.exchange_enabled !== false;
+      const retDays = num(ret.window_days ?? 7);
+      const retNote = el('textarea', { rows: 2, maxlength: '300' });
+      retNote.value = ret.pickup_note || '';
 
       const provider = el('select', {}, el('option', { value: 'razorpay', selected: true }, 'Razorpay'));
       const mode = el('select', {},
@@ -132,6 +146,41 @@ if (profile) {
             ...pmt, cod_enabled: codOn.checked, cod_fee: fee, cod_min: min, cod_max: max
           });
         }),
+
+        section('Returns and exchanges',
+          'Lets a customer ask to send a piece back, or swap it for another size, from your website. ' +
+          'Requests arrive in the Returns screen for you to approve — nothing is refunded and no stock moves until you say so. ' +
+          'Clothing is bought without being tried on, so a size that does not fit is the normal case, not the exception.', [
+          el('label', { class: 'check' }, retOn, ' Let customers ask for a return'),
+          el('label', { class: 'check' }, retSwap, ' Also let them swap for another size of the same piece'),
+          el('div', { class: 'row' },
+            field('Days to ask, counted from delivery', retDays, 'A customer can ask for this many days after the parcel arrives. Most Indian clothing stores allow 7 to 15.')),
+          field('What to tell them about sending it back', retNote,
+            'Shown under the request form. For example: pack it with the tags on and we will arrange a pickup, or the address to post it to.'),
+          el('div', { class: 'hint' },
+            'Whatever you set here should match what your Refund policy page says, or the page and the website disagree.')
+        ], () => {
+          const days = Math.max(0, Math.round(Number(retDays.value || 0)));
+          if (retOn.checked && days < 1) {
+            throw new Error('Give customers at least one day to ask, or switch returns off.');
+          }
+          retDays.value = days;
+          return settings.set('returns', {
+            ...ret,
+            enabled: retOn.checked,
+            exchange_enabled: retSwap.checked,
+            window_days: days,
+            pickup_note: retNote.value.trim()
+          });
+        }),
+
+        section('Size guide shown on every product',
+          'The measurements a shopper sees when they press “Size guide” on a product page. ' +
+          'A product with its own chart uses that one instead; everything else falls back to this. ' +
+          'A size that does not fit is the commonest reason a piece comes back, so this is the cheapest return you will ever prevent.', [
+          chart.node
+        ], () => settings.set('size_chart_default',
+          chart.read() || { unit: 'in', columns: [], rows: [], note: '' })),
 
         el('div', { class: 'card' },
           el('h2', { class: 'card__title' }, 'Online payments'),

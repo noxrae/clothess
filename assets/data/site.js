@@ -41,6 +41,7 @@
         title: 'Client care',
         links: [
           { label: 'Track your order', href: 'track.html' },
+          { label: 'Returns & exchanges', href: 'returns.html' },
           { label: 'Sizing guide', href: 'account.html#sizing' },
           { label: 'Shipping & returns', href: 'account.html#shipping' },
           { label: 'Care instructions', href: 'account.html#care' },

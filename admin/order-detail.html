@@ -50,7 +50,7 @@
 
 <script type="module">
 import { mountShell, toast, reportError, money, el, qs, fmtDate, fmtDateTime, escapeHtml, emptyState, confirmAction } from './assets/shell.js';
-import { orders, settings } from '../assets/js/db.js';
+import { orders, settings, refunds as refundsApi } from '../assets/js/db.js';
 
 const STATUSES = ['pending','confirmed','packed','shipped','delivered','cancelled','returned'];
 const STATUS_LABEL = { pending: 'Pending', confirmed: 'Confirmed', packed: 'Packed', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled', returned: 'Returned' };
@@ -250,8 +250,88 @@ Only do this once the money has actually reached you. It marks the order as paid
         : el('p', { class: 'card__sub', style: 'margin:0' },
             isCod ? 'Nothing recorded yet. Cash is recorded here once you collect it.'
                   : 'No payment has been attempted yet.'),
-      refunds.length ? el('div', { style: 'font-size:12px' }, el('strong', {}, 'Refunds given'), refunds.map((r) =>
-        el('div', {}, `${money(r.amount)} · ${r.status}${r.reason ? ' · ' + r.reason : ''}`))) : null);
+      refunds.length ? el('div', { style: 'font-size:12px;margin-bottom:14px' },
+        el('strong', {}, 'Refunds given'),
+        refunds.map((r) => el('div', {},
+          `${money(r.amount)} · ${r.status}` +
+          (r.method ? ' · ' + r.method : '') +
+          (r.reference ? ' · ' + r.reference : '') +
+          (r.reason ? ' · ' + r.reason : '')))) : null,
+      refundBox());
+  }
+
+  /* Recording a refund.
+
+     This does NOT move money, and the wording says so, because the
+     worst outcome here is an admin who believes a customer has been
+     paid when nobody has paid them. A card refund is issued in the
+     Razorpay dashboard; a cash-on-delivery refund goes back by UPI or
+     bank transfer. What this box does is write it down and correct the
+     order, so the Orders list stops claiming the customer paid in
+     full. */
+  function refundBox() {
+    const given = (order.refunds || [])
+      .filter((r) => r.status !== 'failed')
+      .reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
+    const left = Math.max(0, Number(order.grand_total || 0) - given);
+
+    if (order.payment_status === 'pending' && order.payment_method === 'cod') {
+      return el('p', { class: 'card__sub', style: 'margin:0' },
+        'Nothing has been paid yet, so there is nothing to refund. Cancel the order instead.');
+    }
+    if (left <= 0.005) {
+      return el('p', { class: 'card__sub', style: 'margin:0' },
+        'The whole order has been refunded.');
+    }
+
+    const amount = el('input', { type: 'number', min: '0', step: '0.01', value: left.toFixed(2) });
+    const method = el('select', {},
+      el('option', { value: 'original' }, 'Back to how they paid (Razorpay)'),
+      el('option', { value: 'upi' }, 'UPI'),
+      el('option', { value: 'bank' }, 'Bank transfer'),
+      el('option', { value: 'cash' }, 'Cash'));
+    if (order.payment_method === 'cod') method.value = 'upi';
+    const reference = el('input', { type: 'text', placeholder: 'UTR or refund id' });
+    const reason = el('input', { type: 'text', placeholder: 'Why (optional)' });
+
+    const btn = el('button', { class: 'btn btn--solid', type: 'button' }, 'Write down this refund');
+    btn.addEventListener('click', async () => {
+      const value = Number(amount.value);
+      if (!(value > 0)) { toast('Type how much you paid back.', true); return; }
+      if (value > left + 0.005) {
+        toast(`That is more than the ${money(left)} left to refund on this order.`, true);
+        return;
+      }
+      if (!confirmAction(`Write down a refund of ${money(value)}?
+
+Pay the money first. This only records it and corrects the order — it does not send anything.`)) return;
+      btn.disabled = true;
+      try {
+        await refundsApi.record(order.id, {
+          amount: value,
+          method: method.value,
+          reference: reference.value.trim() || null,
+          reason: reason.value.trim() || null
+        });
+        toast('Written down. The order now shows the refund.');
+        await load();
+      } catch (e) { reportError(e); btn.disabled = false; }
+    });
+
+    return el('details', { class: 'help' },
+      el('summary', {}, 'Record a refund'),
+      el('div', { class: 'help__body' },
+        el('p', { style: 'margin-top:0' },
+          order.payment_method === 'cod'
+            ? 'They paid the courier in cash, so there is nothing to reverse. Send the money by UPI or bank transfer first, then write it down here.'
+            : 'Issue the refund in your Razorpay dashboard first, then write it down here. This box does not move money.'),
+        el('p', {}, `${money(left)} of this order has not been refunded yet.`),
+        el('div', { class: 'field' }, el('label', {}, 'How much (₹)'), amount),
+        el('div', { class: 'field' }, el('label', {}, 'How you paid it'), method),
+        el('div', { class: 'field' }, el('label', {}, 'Reference'), reference,
+          el('span', { class: 'hint' }, 'The UTR, Razorpay refund id or anything that lets you find this payment again.')),
+        el('div', { class: 'field' }, el('label', {}, 'Reason'), reason),
+        btn));
   }
 
   function buildInvoice() {

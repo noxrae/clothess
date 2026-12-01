@@ -760,3 +760,145 @@ export const myOrders = {
     return order;
   }
 };
+
+/* ==================================================================
+   RETURNS, EXCHANGES AND REFUNDS
+
+   A customer never writes to return_requests directly. Every customer
+   call below is an RPC that proves ownership with the order number and
+   the email the order was placed with, the same pair the tracking page
+   uses. Every admin call checks is_admin() inside the function, so
+   these helpers are convenience, not permission.
+   ================================================================== */
+export const returns = {
+  /** Public facts: may a return be asked for at all, and for how long. */
+  async policy() {
+    try {
+      const { data } = await sb.rpc('returns_policy');
+      if (!data) return { enabled: false, window_days: 0, exchange_enabled: false, pickup_note: '' };
+      return {
+        enabled: !!data.enabled,
+        window_days: Number(data.window_days) || 0,
+        exchange_enabled: !!data.exchange_enabled,
+        pickup_note: String(data.pickup_note || '')
+      };
+    } catch {
+      return { enabled: false, window_days: 0, exchange_enabled: false, pickup_note: '' };
+    }
+  },
+
+  /** What is still returnable on one order. Null if the pair is wrong. */
+  async lookup(orderNumber, email) {
+    return unwrap(await sb.rpc('returnable_order', {
+      p_order_number: orderNumber, p_email: email
+    }));
+  },
+
+  /** items: [{ order_item_id, quantity, exchange_variant_id }] */
+  async request(orderNumber, email, { kind, reason, comment, items }) {
+    return unwrap(await sb.rpc('request_return', {
+      p_order_number: orderNumber,
+      p_email: email,
+      p_kind: kind,
+      p_reason: reason,
+      p_comment: comment || null,
+      p_items: items
+    }));
+  },
+
+  /** "Where has my return got to?" — no account needed. */
+  async status(rrNumber, email) {
+    return unwrap(await sb.rpc('my_return', {
+      p_rr_number: rrNumber, p_email: email
+    }));
+  },
+
+  /* ---------------- admin ---------------- */
+  async list({ status, limit = 100 } = {}) {
+    let q = sb.from('return_requests')
+      .select('*, return_items(*), order:orders(order_number, grand_total, currency, payment_method, payment_status)')
+      .order('created_at', { ascending: false })
+      .limit(limit);
+    if (status) q = q.eq('status', status);
+    return unwrap(await q);
+  },
+
+  async get(id) {
+    return unwrap(await sb.from('return_requests')
+      .select('*, return_items(*), order:orders(*)')
+      .eq('id', id).single());
+  },
+
+  async pendingCount() {
+    const { count, error } = await sb.from('return_requests')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'requested');
+    if (error) throw error;
+    return count ?? 0;
+  },
+
+  async decide(id, approve, note = null) {
+    return unwrap(await sb.rpc('decide_return', {
+      p_request_id: id, p_approve: !!approve, p_note: note
+    }));
+  },
+
+  /** restock: [{ return_item_id, quantity }] or null for "all of it". */
+  async receive(id, restock = null, note = null) {
+    return unwrap(await sb.rpc('receive_return', {
+      p_request_id: id, p_restock: restock, p_note: note
+    }));
+  },
+
+  async complete(id, { amount = null, method = null, reference = null, note = null } = {}) {
+    return unwrap(await sb.rpc('complete_return', {
+      p_request_id: id,
+      p_amount: amount,
+      p_method: method,
+      p_reference: reference,
+      p_note: note
+    }));
+  }
+};
+
+/* Recording a refund does not move money — it writes down that money
+   was moved, and corrects the order's payment status. The payout
+   itself happens in Razorpay, or by UPI for a COD order. */
+export const refunds = {
+  async record(orderId, { amount, reason = null, method = null, reference = null }) {
+    return unwrap(await sb.rpc('record_refund', {
+      p_order_id: orderId,
+      p_amount: amount,
+      p_reason: reason,
+      p_method: method,
+      p_reference: reference,
+      p_request_id: null
+    }));
+  },
+
+  async forOrder(orderId) {
+    return unwrap(await sb.from('refunds')
+      .select('*').eq('order_id', orderId)
+      .order('created_at', { ascending: false }));
+  }
+};
+
+/* Size charts. The product's own chart wins; the shop-wide default
+   covers everything the admin has not filled in yet. */
+export const sizeCharts = {
+  async fallback() {
+    try {
+      const { data } = await sb.rpc('default_size_chart');
+      return data || null;
+    } catch { return null; }
+  },
+  async setDefault(chart) {
+    return unwrap(await sb.from('settings')
+      .upsert({ key: 'size_chart_default', value: chart }, { onConflict: 'key' })
+      .select().single());
+  },
+  async setForProduct(productId, chart) {
+    return unwrap(await sb.from('products')
+      .update({ size_chart: chart }).eq('id', productId).select('id').single());
+  }
+};

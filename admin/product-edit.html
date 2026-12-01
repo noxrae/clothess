@@ -99,6 +99,14 @@
 
         <div id="variants"></div>
       </div>
+
+      <div class="card">
+        <h2 class="card__title">Size guide</h2>
+        <p class="card__sub">The measurements a shopper sees when they press &ldquo;Size guide&rdquo; on this product. A size that does not fit is the commonest reason a piece comes back, so this is the cheapest return you will ever prevent.</p>
+        <label class="check"><input type="checkbox" id="sc-custom"> This piece is measured differently from the rest of the shop</label>
+        <p class="hint" id="sc-default-note">Leave this unticked and the product shows the shop-wide chart from <a href="settings.html">Settings</a>.</p>
+        <div id="sc-host" hidden></div>
+      </div>
     </div>
 
     <!-- ---------- right ---------- -->
@@ -175,6 +183,7 @@
 <script type="module">
 import { mountShell, toast, reportError, money, el, qs, confirmAction, emptyState } from './assets/shell.js';
 import { products, categories } from '../assets/js/db.js';
+import { sizeChartEditor } from './assets/size-chart-editor.js';
 import { slugify, uploadImage, imageSize } from '../assets/js/sb.js';
 
 const profile = await mountShell();
@@ -188,6 +197,32 @@ let images = [];
 let option = null;          // the single option row (Size / Colour / …)
 let optionValues = [];
 let variants = [];
+let chartEditor = null;     // built once, from the product's own chart
+
+/* The size guide card.
+
+   A product with no chart of its own is not a product with no chart:
+   it shows the shop-wide one from Settings. So the editor stays folded
+   away until the admin says this piece is measured differently, and
+   unticking the box puts it back on the shop default rather than
+   leaving the shopper with nothing. */
+function mountChartEditor(chart) {
+  const host = document.getElementById('sc-host');
+  const box = document.getElementById('sc-custom');
+  const note = document.getElementById('sc-default-note');
+  if (!host || chartEditor) return;
+
+  chartEditor = sizeChartEditor(chart);
+  host.replaceChildren(chartEditor.node);
+
+  const sync = () => {
+    host.hidden = !box.checked;
+    note.hidden = box.checked;
+  };
+  box.checked = !!(chart && Array.isArray(chart.rows) && chart.rows.length);
+  box.addEventListener('change', sync);
+  sync();
+}
 
 const $ = (id) => document.getElementById(id);
 
@@ -209,7 +244,11 @@ $('p-slug').addEventListener('input', (e) => {
 const subText = () => `Web address: ${product.slug}. Photos and sizes save as soon as you add them; the other details save when you press Save.`;
 
 async function load() {
-  if (!productId) { renderMedia(); renderOptionValues(); renderVariants(); return; }
+  if (!productId) {
+    mountChartEditor(null);
+    renderMedia(); renderOptionValues(); renderVariants();
+    return;
+  }
 
   try {
     product = await products.get(productId);
@@ -228,6 +267,7 @@ async function load() {
   $('p-material').value = product.material || '';
   $('p-fit').value = product.fit_notes || '';
   $('p-care').value = product.care_instructions || '';
+  mountChartEditor(product.size_chart || null);
   $('p-status').value = product.status || 'draft';
   $('p-featured').checked = !!product.is_featured;
   $('p-price').value = product.base_price ?? 0;
@@ -353,6 +393,9 @@ function collect() {
     hsn_code: $('p-hsn').value.trim() || null,
     seo_title: $('p-seo-title').value.trim() || null,
     seo_description: $('p-seo-desc').value.trim() || null,
+    /* null means "use the shop-wide chart from Settings". An empty
+       editor is the same thing as not having one. */
+    size_chart: $('sc-custom').checked && chartEditor ? chartEditor.read() : null,
     published_at: $('p-status').value === 'active' ? (product?.published_at || new Date().toISOString()) : null
   };
 }
