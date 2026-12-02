@@ -138,11 +138,18 @@ Deno.serve(async (req) => {
 
     /* Best effort: a confirmation email must never fail the order. */
     try {
-      await fetch(`${URL_}/functions/v1/send-email`, {
+      const mail = await fetch(`${URL_}/functions/v1/send-email`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${SERVICE_KEY}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ type: 'order_confirmation', order_id: order.order_id })
       });
+      /* A refusal is a perfectly successful fetch, so it lands here and
+         not in the catch. Without this line a misconfigured mailer is
+         silent on both sides and the only symptom is an empty Brevo log. */
+      if (!mail.ok) {
+        console.error('COD confirmation email refused',
+          mail.status, await mail.text().catch(() => ''));
+      }
     } catch (e) {
       console.error('COD confirmation email failed', e);
     }

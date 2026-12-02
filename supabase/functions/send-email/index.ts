@@ -176,8 +176,41 @@ Deno.serve(async (req) => {
   let body: any;
   try { body = await req.json(); } catch { return json({ error: 'Invalid JSON body.' }, 400); }
 
-  const { type, to, data = {} } = body;
-  if (!type || !to) return json({ error: 'type and to are required.' }, 400);
+  const { type, order_id } = body;
+  let to = body.to;
+  let data = body.data || {};
+  if (!type) return json({ error: 'type is required.' }, 400);
+
+  /* An order email names only the order. The row is looked up here,
+     with the service key, so the caller never has to assemble — or be
+     trusted with — the customer's address and totals. create-order
+     calls exactly this way. */
+  if (order_id && !to) {
+    if (!URL_ || !SERVICE_KEY) return json({ error: 'Email is not configured.' }, 500);
+    const admin = createClient(URL_, SERVICE_KEY);
+    const { data: order, error: lookupErr } = await admin
+      .from('orders')
+      .select(`order_number, email, subtotal, discount_total, shipping_total,
+               tax_total, grand_total, currency, shipping_address,
+               order_items ( product_title, variant_title, quantity, unit_price, line_total )`)
+      .eq('id', order_id)
+      .maybeSingle();
+
+    if (lookupErr || !order) {
+      console.error('send-email: order lookup failed', order_id, lookupErr);
+      return json({ error: 'That order could not be found.' }, 404);
+    }
+
+    to = order.email;
+    data = {
+      ...order,
+      name: (order.shipping_address as any)?.full_name || '',
+      items: order.order_items || [],
+      ...(body.data || {})      // an explicit field still wins
+    };
+  }
+
+  if (!to) return json({ error: 'to (or order_id) is required.' }, 400);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(to))) {
     return json({ error: 'Recipient is not a valid email address.' }, 400);
   }
