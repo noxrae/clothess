@@ -132,6 +132,21 @@ order, so your Orders list stops saying the customer paid in full.
 
 ## C. Order emails (needs Brevo)
 
+### C0. Create the Brevo account
+
+1. Go to **https://www.brevo.com** → **Sign up free**. Use the Gmail address you want your
+   customers to reply to — that same address becomes your sender in C2.
+2. Confirm the email Brevo sends you.
+3. Brevo asks a few setup questions (company name, what you send, roughly how many contacts).
+   Answer honestly: *SANJU*, *transactional emails*, *under 1,000*. Nothing here is binding.
+4. It may ask for a phone number and send an SMS code. This is their anti-spam check, not a
+   paid step — the free plan stays free.
+5. If Brevo asks you to pick a plan, choose **Free**. 300 emails a day, no card.
+6. A brand-new account sometimes needs a short manual review before it can send. If you see
+   *"your account is under validation"*, you can still do every step below; only the actual
+   sending waits. Brevo usually clears it within a day, faster if you reply to their email
+   saying you are sending order confirmations for your own small clothing shop.
+
 ### C1. Get a Brevo API key
 
 Brevo → **SMTP & API** → **API Keys** → **Generate a new API key**. Copy it.
