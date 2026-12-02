@@ -385,7 +385,25 @@ function createError(err) {
     return sold ? `${err.message} Please review your bag and try again.` : err.message;
   }
   if (err.status === 502) return err.message; // already says nothing was charged
-  return 'Something went wrong starting your order. Nothing has been charged. Please try again.';
+
+  if (err.status === 404) {
+    return 'Checkout is temporarily unavailable. Nothing has been charged and your bag is '
+         + 'saved — please try again in a few minutes, or contact us and we will place the '
+         + 'order for you.';
+  }
+  if (err.status === 429) {
+    return 'That was a lot of attempts in a row, so we have paused briefly. Wait a minute and '
+         + 'try once more — nothing has been charged and your bag is saved.';
+  }
+
+  /* 500 and anything unrecognised. This is our fault, not the shopper's,
+     and the old wording ("Something went wrong... please try again") sent
+     people round the same loop re-checking details that were never the
+     problem. Say whose fault it is, say what is safe, and give a way out
+     that does not depend on the thing that just broke. */
+  return 'We could not place your order — the problem is on our side, not with your details '
+       + 'or your payment. Nothing has been charged and your bag is saved. Please try again in '
+       + 'a moment; if it happens again, contact us and we will place the order for you.';
 }
 
 /* ---------------- Razorpay ---------------- */
@@ -560,7 +578,19 @@ async function onSubmit(e) {
     order = await post('create-order', body);
   } catch (err) {
     setBusy(false);
-    say(createError(err), true);
+    /* "Contact us" is only honest advice if it is one tap away. A shopper
+       who has just been told to get in touch should not have to go hunting
+       through the footer for how. */
+    const ours = !err.network && (!err.status || err.status >= 500 || err.status === 404
+                                  || err.status === 429);
+    let help = null;
+    if (ours) {
+      help = document.createElement('a');
+      help.href = 'account.html#contact';
+      help.className = 'co__help';
+      help.textContent = 'Contact us';
+    }
+    say(createError(err), true, help);
     return;
   }
 

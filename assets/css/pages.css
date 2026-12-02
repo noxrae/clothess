@@ -629,6 +629,18 @@
 .co__msg { margin-top: 14px; line-height: 1.5; font-size: 12px; }
 .co__msg.is-error { color: #a1261b; }
 .co__msg .btn { margin-top: 10px; min-height: 40px; }
+/* The way out of an error we caused. Sits on its own line so it reads as
+   an action rather than part of the sentence. */
+.co__help {
+  display: block;
+  width: fit-content;
+  margin-top: 8px;
+  color: #a1261b;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.co__help:hover,
+.co__help:focus-visible { text-decoration-thickness: 2px; }
 
 .co__after { border: 1px solid #151413; padding: 32px; max-width: 640px; }
 .co__after h2 { margin: 0 0 12px; font-family: var(--font-heading--family); font-weight: 400; font-size: 24px; }
