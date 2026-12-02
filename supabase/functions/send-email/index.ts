@@ -1,5 +1,5 @@
 /* ------------------------------------------------------------------
-   send-email — transactional mail for SANJU.
+   send-email — transactional mail for Purestance.
 
    Deployed with:
      supabase functions deploy send-email
@@ -7,7 +7,7 @@
    Secrets it needs (set in the dashboard, never in this repo):
      BREVO_API_KEY     from Brevo → SMTP & API → API Keys
      MAIL_FROM         e.g. orders@yourdomain.com
-     MAIL_FROM_NAME    e.g. SANJU
+     MAIL_FROM_NAME    e.g. Purestance
      SUPABASE_URL                  (provided automatically)
      SUPABASE_SERVICE_ROLE_KEY     (provided automatically)
 
@@ -55,13 +55,13 @@ function shell(title: string, body: string, preheader = '') {
          style="max-width:560px;background:#fff;border:1px solid #e2e0dd;border-radius:10px">
    <tr><td style="padding:30px 32px 10px;text-align:center;
         font-family:Georgia,'Times New Roman',serif;font-size:21px;letter-spacing:.4em;
-        text-transform:uppercase;color:#151413">SANJU</td></tr>
+        text-transform:uppercase;color:#151413">Purestance</td></tr>
    <tr><td style="padding:10px 32px 34px;font-family:Helvetica,Arial,sans-serif;
         font-size:14px;line-height:1.65;color:#151413">${body}</td></tr>
   </table>
   <p style="max-width:560px;margin:18px auto 0;font-family:Helvetica,Arial,sans-serif;
      font-size:11px;line-height:1.6;color:#8a857f;text-align:center">
-    You are receiving this because you placed an order or created an account with SANJU.
+    You are receiving this because you placed an order or created an account with Purestance.
   </p>
  </td></tr>
 </table></body></html>`;
@@ -143,7 +143,7 @@ Deno.serve(async (req) => {
 
   const BREVO_API_KEY = Deno.env.get('BREVO_API_KEY');
   const MAIL_FROM = Deno.env.get('MAIL_FROM');
-  const MAIL_FROM_NAME = Deno.env.get('MAIL_FROM_NAME') || 'SANJU';
+  const MAIL_FROM_NAME = Deno.env.get('MAIL_FROM_NAME') || 'Purestance';
   const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   const URL_ = Deno.env.get('SUPABASE_URL');
 

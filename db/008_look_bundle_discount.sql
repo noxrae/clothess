@@ -1,5 +1,5 @@
 -- ===================================================================
--- SANJU — migration 008
+-- Purestance — migration 008
 -- A real, admin-controlled look bundle discount.
 --
 -- The runway panel advertised "Bundle all 3 and save 10%" and a struck

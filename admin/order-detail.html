@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Order — SANJU admin</title>
+<title>Order — Purestance admin</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -339,7 +339,7 @@ Pay the money first. This only records it and corrects the order — it does not
     const s = store || {};
     const a = (x) => escapeHtml(addrText(x)).replace(/\n/g, '<br>');
     document.getElementById('invoice').innerHTML = `
-      <h1>${escapeHtml(s.name || 'SANJU')}</h1>
+      <h1>${escapeHtml(s.name || 'Purestance')}</h1>
       <div style="font-size:12px;margin-bottom:18px">
         ${s.address ? escapeHtml(s.address) + '<br>' : ''}
         ${s.email ? escapeHtml(s.email) + ' ' : ''}${s.phone ? escapeHtml(s.phone) : ''}

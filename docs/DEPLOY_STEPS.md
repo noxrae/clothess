@@ -42,7 +42,7 @@ you can close the window, go back to PowerShell.
 ### A3. Go to your project folder
 
 ```
-cd "c:\Users\SanjayS\Desktop\sanjuappy\buggy"
+cd "c:\Users\SanjayS\Desktop\purestanceappy\buggy"
 ```
 
 ### A4. Link this folder to your Supabase project
@@ -138,7 +138,7 @@ order, so your Orders list stops saying the customer paid in full.
    customers to reply to — that same address becomes your sender in C2.
 2. Confirm the email Brevo sends you.
 3. Brevo asks a few setup questions (company name, what you send, roughly how many contacts).
-   Answer honestly: *SANJU*, *transactional emails*, *under 1,000*. Nothing here is binding.
+   Answer honestly: *Purestance*, *transactional emails*, *under 1,000*. Nothing here is binding.
 4. It may ask for a phone number and send an SMS code. This is their anti-spam check, not a
    paid step — the free plan stays free.
 5. If Brevo asks you to pick a plan, choose **Free**. 300 emails a day, no card.
@@ -179,7 +179,7 @@ Gmail. Free Gmail allows roughly **500 a day**, far more than you will need befo
 1. Your Google account must have **2-Step Verification** switched on. Google will not issue an
    app password without it.
 2. Google Account → **Security** → **2-Step Verification** → **App passwords** → create one,
-   name it `SANJU`. Google shows a 16-character password **once**. Copy it.
+   name it `Purestance`. Google shows a 16-character password **once**. Copy it.
 3. Supabase dashboard → **Project Settings** → **Authentication** → **SMTP Settings**:
 
    | Field | Value |
@@ -203,7 +203,7 @@ In PowerShell, in the project folder:
 ```
 supabase secrets set BREVO_API_KEY=paste_the_key_here
 supabase secrets set MAIL_FROM=the_verified_address@example.com
-supabase secrets set MAIL_FROM_NAME=SANJU
+supabase secrets set MAIL_FROM_NAME=Purestance
 ```
 
 **Keep these to yourself.** Never paste a key into a chat, a file in this project, or an email.
@@ -290,11 +290,11 @@ Google is free. Two halves: Google's side, then Supabase's side.
 ### E1. Google Cloud Console
 
 1. Go to `console.cloud.google.com` and sign in.
-2. Top bar → project dropdown → **New Project** → name it `SANJU` → **Create**. Wait, then make
+2. Top bar → project dropdown → **New Project** → name it `Purestance` → **Create**. Wait, then make
    sure the new project is selected in that dropdown.
 3. Left menu → **APIs & Services** → **OAuth consent screen**.
    - User type: **External** → **Create**
-   - App name: `SANJU`
+   - App name: `Purestance`
    - User support email: your email
    - Developer contact email: your email
    - **Save and Continue** through Scopes and Test Users. You need no extra scopes: Supabase asks
@@ -303,7 +303,7 @@ Google is free. Two halves: Google's side, then Supabase's side.
    while testing**, including your own. Until the app is published, nobody else can sign in.
 5. Left menu → **Credentials** → **Create Credentials** → **OAuth client ID**.
    - Application type: **Web application**
-   - Name: `SANJU web`
+   - Name: `Purestance web`
    - **Authorised JavaScript origins** — press Add URI for each:
      - `http://127.0.0.1:8173`
      - `https://noxrae.github.io` *(once Pages is on)*

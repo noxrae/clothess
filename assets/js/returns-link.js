@@ -20,7 +20,7 @@
 ------------------------------------------------------------------- */
 import { returns } from './db.js';
 
-const KEY = 'sanju-returns-open';
+const KEY = 'purestance-returns-open';
 
 /* chrome.js builds the footer on DOMContentLoaded, and a module script
    runs before that. On the cached path there is no network wait to

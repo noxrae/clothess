@@ -1,5 +1,5 @@
 -- ===================================================================
--- SANJU — migration 011
+-- Purestance — migration 011
 -- Returns, exchanges, and refunds the admin can record.
 --
 -- Clothing is bought without being tried on, so a size that does not

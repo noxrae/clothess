@@ -53,8 +53,8 @@ import { settings } from './assets/js/db.js';
 try {
   const cfg = await settings.get('shipping');
   if (cfg) {
-    window.SANJU_SHIPPING = cfg;
-    window.SanjuCart?.render();
+    window.PURESTANCE_SHIPPING = cfg;
+    window.PurestanceCart?.render();
   }
 } catch { /* unreadable settings — the INR defaults in cart.js stand */ }
 </script>

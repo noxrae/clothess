@@ -36,7 +36,7 @@
       id: 'alba-court',
       name: 'Alba Court Sneaker',
       type: 'Permanent collection',
-      vendor: 'Sanju · Footwear',
+      vendor: 'Purestance · Footwear',
       category: 'Footwear',
       blurb: 'A low court shoe in cream nubuck, finished with a cocoa suede ' +
              'overlay and a faint rose topline. Unlined, so it softens quickly.',
@@ -52,7 +52,7 @@
       id: 'marchetti-runner',
       name: 'Marchetti Runner',
       type: 'Permanent collection',
-      vendor: 'Sanju · Footwear',
+      vendor: 'Purestance · Footwear',
       category: 'Footwear',
       blurb: 'White calf leather over a textured grey panel, with a black collar ' +
              'and a single red eyelet. Built on a bone rubber midsole.',
@@ -68,7 +68,7 @@
       id: 'noir-leather',
       name: 'Noir Leather Sneaker',
       type: 'Permanent collection',
-      vendor: 'Sanju · Footwear',
+      vendor: 'Purestance · Footwear',
       category: 'Footwear',
       blurb: 'The quietest shoe in the line. Black full-grain leather, tonal ' +
              'stitching, bone midsole. Nothing on it that dates.',
@@ -84,7 +84,7 @@
       id: 'insignia-tee',
       name: 'Insignia Cotton Tee',
       type: 'Permanent collection',
-      vendor: 'Sanju · Ready to wear',
+      vendor: 'Purestance · Ready to wear',
       category: 'Jersey',
       blurb: 'Heavyweight combed cotton in black, with a ribbed contrast collar ' +
              'and a small hand-drawn insignia at the chest.',
@@ -100,7 +100,7 @@
       id: 'dune-crew',
       name: 'Dune Loopback Crew',
       type: 'Permanent collection',
-      vendor: 'Sanju · Ready to wear',
+      vendor: 'Purestance · Ready to wear',
       category: 'Knitwear',
       blurb: 'Brushed-back loopback cotton in warm sand, cut generously through ' +
              'the body with a set-in sleeve and a ribbed hem.',
@@ -116,7 +116,7 @@
       id: 'verde-hood',
       name: 'Verde Collegiate Hood',
       type: 'Seasonal',
-      vendor: 'Sanju · Ready to wear',
+      vendor: 'Purestance · Ready to wear',
       category: 'Knitwear',
       blurb: 'Bottle-green heavyweight fleece with cream felt lettering applied ' +
              'by hand. Double-layer hood, no drawcord.',
@@ -132,7 +132,7 @@
       id: 'ash-marl-hood',
       name: 'Ash Marl Hood',
       type: 'Permanent collection',
-      vendor: 'Sanju · Ready to wear',
+      vendor: 'Purestance · Ready to wear',
       category: 'Knitwear',
       blurb: 'Heather-grey loopback with a dry-handle print across the chest. ' +
              'The one you reach for without thinking.',
@@ -148,7 +148,7 @@
       id: 'astra-hood',
       name: 'Astra Brushed Hood',
       type: 'Seasonal',
-      vendor: 'Sanju · Ready to wear',
+      vendor: 'Purestance · Ready to wear',
       category: 'Knitwear',
       blurb: 'Deep black brushed fleece with a tonal starburst set high on the ' +
              'chest. Reads plain at distance, detailed up close.',
@@ -233,7 +233,7 @@
     localBase: LOCAL,
     remoteBase: REMOTE,
     sectionId: 'runway',
-    idPrefix: 'sanju-runway',
+    idPrefix: 'purestance-runway',
     looks: looks,
     items: items,
     byId: items.reduce(function (m, it) { m[it.id] = it; return m; }, {})

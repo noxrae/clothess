@@ -1,5 +1,5 @@
 -- ===================================================================
--- SANJU — migration 007
+-- Purestance — migration 007
 -- profiles.email is a mirror of auth.users.email. Nobody should write
 -- it directly, including staff.
 --

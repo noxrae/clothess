@@ -1,4 +1,4 @@
-# SANJU — build framework
+# Purestance — build framework
 
 Written for: whoever builds and operates this store.
 

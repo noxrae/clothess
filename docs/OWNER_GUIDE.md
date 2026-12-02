@@ -1,4 +1,4 @@
-# SANJU Owner Guide
+# Purestance Owner Guide
 
 This guide is for running the shop day to day. You do not need to know any code.
 

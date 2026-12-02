@@ -256,7 +256,7 @@ async function onSubmit(e) {
 
 form.addEventListener('submit', onSubmit);
 
-/* Deep link from a confirmation email: track.html?order=SNJ-…&email=… */
+/* Deep link from a confirmation email: track.html?order=PRS-…&email=… */
 const qs = new URLSearchParams(location.search);
 if (qs.get('order')) form.elements.order_number.value = qs.get('order');
 if (qs.get('email')) form.elements.email.value = qs.get('email');

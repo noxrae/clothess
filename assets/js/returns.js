@@ -381,7 +381,7 @@ findForm.addEventListener('submit', onFind);
 statusForm.addEventListener('submit', onStatus);
 
 /* Deep link from the tracking page or a confirmation email:
-   returns.html?order=SNJ-…&email=… */
+   returns.html?order=PRS-…&email=… */
 const qs = new URLSearchParams(location.search);
 if (qs.get('order')) findForm.elements.order_number.value = qs.get('order');
 if (qs.get('email')) {

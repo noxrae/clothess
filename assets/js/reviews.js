@@ -29,7 +29,7 @@ function stars(n) {
    back null. Show a first name when we have one, otherwise a neutral label. */
 function reviewer(r) {
   const first = String(r.author?.full_name || '').trim().split(/\s+/)[0];
-  return first || 'SANJU customer';
+  return first || 'Purestance customer';
 }
 
 const fmtDate = (d) => {

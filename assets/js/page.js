@@ -80,7 +80,7 @@ function renderBody(html) {
 function notFound() {
   head.hidden = true;
   bodyEl.hidden = true;
-  document.title = 'Page not found | SANJU';
+  document.title = 'Page not found | Purestance';
   showState(stateEl, {
     title: 'We could not find that page',
     text: 'It may have moved, or it is not available just yet.',
@@ -100,7 +100,7 @@ async function load() {
     head.hidden = false;
     bodyEl.hidden = false;
     titleEl.textContent = p.title;
-    document.title = `${p.seo_title || p.title} | SANJU`;
+    document.title = `${p.seo_title || p.title} | Purestance`;
     const meta = document.querySelector('meta[name="description"]');
     if (meta && p.seo_description) meta.content = p.seo_description;
     renderBody(p.body_html);

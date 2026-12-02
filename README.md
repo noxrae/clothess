@@ -1,4 +1,4 @@
-# SANJU — premium clothing storefront
+# Purestance — premium clothing storefront
 
 A no-build static storefront. Plain HTML, CSS and vanilla JS, no frameworks.
 Open `index.html` through any static server and it runs.
@@ -37,7 +37,7 @@ prompt.txt                Full written spec the runway section was built from
 Everything brand-facing lives in `assets/data/site.js`:
 
 ```js
-brand: { name: 'SANJU', tagline: '…', tracking: '.42em' }
+brand: { name: 'Purestance', tagline: '…', tracking: '.42em' }
 ```
 
 Change `name` and the wordmark, every page title, the footer and the shortlist
@@ -115,7 +115,7 @@ One entry in `catalog.js` `items[]`:
 ```js
 {
   id: 'slug', name: 'Display Name', category: 'Knitwear',
-  vendor: 'Sanju · Ready to wear', price: 265,
+  vendor: 'Purestance · Ready to wear', price: 265,
   blurb: 'One or two sentences for the detail page.',
   image: A + 'file.webp', imageH: 563, sheetH: 225,
   optionName: 'Size', sizes: ['XS','S','M','L','XL'],

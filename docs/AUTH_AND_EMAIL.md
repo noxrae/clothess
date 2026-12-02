@@ -71,7 +71,7 @@ unavoidable rupee cost in the whole stack.
 | Username | your Brevo SMTP login |
 | Password | your Brevo **SMTP key** (not the API key) |
 | Sender email | `no-reply@yourdomain.com` |
-| Sender name | `SANJU` |
+| Sender name | `Purestance` |
 
 Then **Authentication → Rate Limits** and raise "Emails per hour" from 30 to
 something sensible, e.g. 100.
@@ -85,10 +85,10 @@ through the Edge Function instead, using the **API** key.
 
 ### In Google Cloud Console
 
-1. **console.cloud.google.com** → create a project, call it `sanju`.
+1. **console.cloud.google.com** → create a project, call it `purestance`.
 2. **APIs & Services → OAuth consent screen**
    - User type: **External**, then **Publish app** (otherwise only test users can sign in)
-   - App name: `SANJU`, support email, developer email
+   - App name: `Purestance`, support email, developer email
    - Scopes: the defaults — `email`, `profile`, `openid`. Nothing more.
 3. **APIs & Services → Credentials → Create credentials → OAuth client ID**
    - Type: **Web application**
@@ -154,7 +154,7 @@ supabase link --project-ref muubkbvefrcyromiyrud
 
 supabase secrets set BREVO_API_KEY=xkeysib-...your-api-key
 supabase secrets set MAIL_FROM=orders@yourdomain.com
-supabase secrets set MAIL_FROM_NAME=SANJU
+supabase secrets set MAIL_FROM_NAME=Purestance
 
 supabase functions deploy send-email
 ```

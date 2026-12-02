@@ -1,5 +1,5 @@
 -- ===================================================================
--- SANJU — migration 003: security hardening
+-- Purestance — migration 003: security hardening
 --
 -- Three real defects in my own earlier migrations, plus tightening.
 -- Run this in the Supabase SQL editor. Safe to re-run.

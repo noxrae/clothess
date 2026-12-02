@@ -8,11 +8,14 @@
 
   w.SITE = {
     brand: {
-      name: 'SANJU',
+      name: 'Purestance',
       /* Shown under the wordmark in the footer. */
       tagline: 'Quiet luxury, cut for the way you actually dress.',
-      /* Wordmark letter-spacing, tuned per brand name length. */
-      tracking: '.42em'
+      /* Wordmark letter-spacing, tuned per brand name length. The
+         wordmark is nowrap and uppercase, so a ten-letter name at the
+         .42em that suited a five-letter one pushes the header nav off
+         a phone screen. */
+      tracking: '.24em'
     },
 
     nav: [

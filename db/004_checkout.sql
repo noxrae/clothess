@@ -1,5 +1,5 @@
 -- ===================================================================
--- SANJU — migration 004: checkout
+-- Purestance — migration 004: checkout
 --
 -- Totals and stock are computed in the database, never in the browser
 -- and never from what the client posts. A checkout that trusts the

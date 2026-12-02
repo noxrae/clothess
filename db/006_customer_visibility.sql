@@ -1,5 +1,5 @@
 -- ===================================================================
--- SANJU — migration 006
+-- Purestance — migration 006
 -- Customers could see an order but never its progress.
 --
 -- `orders` and `order_items` carry "own ..." select policies, but

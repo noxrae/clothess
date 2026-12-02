@@ -1,5 +1,5 @@
 -- ===================================================================
--- SANJU — Postgres schema (Supabase)
+-- Purestance — Postgres schema (Supabase)
 -- Run in the Supabase SQL editor. Designed so new product types are a
 -- row in `categories`, never a schema change.
 -- ===================================================================
@@ -284,7 +284,7 @@ create type payment_status as enum
 
 create table orders (
   id                 uuid primary key default uuid_generate_v4(),
-  order_number       text not null unique,          -- SNJ-2026-00001
+  order_number       text not null unique,          -- PRS-2026-00001
   user_id            uuid references profiles on delete set null,
   email              text not null,
   phone              text,
@@ -476,7 +476,7 @@ insert into pages (slug, title) values
   ('size-guide',     'Size Guide');
 
 insert into settings (key, value) values
-  ('store',    '{"name":"SANJU","currency":"INR","email":"","phone":"","gstin":""}'::jsonb),
+  ('store',    '{"name":"Purestance","currency":"INR","email":"","phone":"","gstin":""}'::jsonb),
   ('shipping', '{"free_above":2000,"flat_rate":99}'::jsonb),
   ('payment',  '{"provider":"razorpay","mode":"test"}'::jsonb);
 
@@ -596,12 +596,12 @@ begin
   end loop;
 end $$;
 
--- Sequential, human-readable order numbers: SNJ-2026-00001
+-- Sequential, human-readable order numbers: PRS-2026-00001
 create sequence if not exists order_number_seq start 1;
 
 create or replace function next_order_number()
 returns text language sql as $$
-  select 'SNJ-' || to_char(now(), 'YYYY') || '-' ||
+  select 'PRS-' || to_char(now(), 'YYYY') || '-' ||
          lpad(nextval('order_number_seq')::text, 5, '0');
 $$;
 

@@ -438,7 +438,7 @@ async function openWidget(order) {
     amount: order.amount,
     currency: order.currency,
     order_id: order.razorpay_order_id,
-    name: 'SANJU',
+    name: 'Purestance',
     description: `Order ${order.order_number}`,
     prefill: { name: form.elements.full_name.value.trim(), email: order.email, contact: order.phone },
     theme: { color: '#151413' },

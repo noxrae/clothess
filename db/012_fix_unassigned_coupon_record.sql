@@ -1,5 +1,5 @@
 -- ===================================================================
--- SANJU — migration 012
+-- Purestance — migration 012
 -- Every order failed. This is why.
 --
 -- db/009 decided whether shipping was free like this:

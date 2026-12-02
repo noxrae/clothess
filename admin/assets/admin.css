@@ -1,5 +1,5 @@
 /* ==================================================================
-   SANJU admin — same type and palette as the storefront.
+   Purestance admin — same type and palette as the storefront.
    ================================================================== */
 :root {
   --font-display: 'Bodoni Moda', Didot, Georgia, serif;
@@ -50,7 +50,7 @@ button { cursor: pointer; }
 }
 .sidebar__brand {
   font-family: var(--font-display);
-  font-size: 19px; letter-spacing: .4em; text-transform: uppercase;
+  font-size: 19px; letter-spacing: .18em; text-transform: uppercase;
   padding: 0 24px 4px;
 }
 .sidebar__sub {
@@ -200,7 +200,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 }
 .login__brand {
   font-family: var(--font-display); font-size: 24px;
-  letter-spacing: .4em; text-transform: uppercase; text-align: center;
+  letter-spacing: .2em; text-transform: uppercase; text-align: center;
 }
 .login__sub {
   text-align: center; font-size: 11px; letter-spacing: .16em;

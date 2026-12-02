@@ -25,7 +25,10 @@
     var brand = el('a', 'brand', { href: 'index.html', 'aria-label': S.brand.name + ' home' });
     var mark = el('span', 'brand-mark');
     mark.textContent = S.brand.name;
-    mark.style.letterSpacing = S.brand.tracking;
+    /* A custom property, not an inline letter-spacing: inline styles
+       beat every media query, and a long brand name has to be allowed
+       to tighten on a narrow phone. */
+    mark.style.setProperty('--brand-tracking', S.brand.tracking);
     brand.appendChild(mark);
     h.appendChild(brand);
 
@@ -58,7 +61,7 @@
     var lead = el('div', 'site-footer__lead');
     var mk = el('span', 'brand-mark brand-mark--lg');
     mk.textContent = S.brand.name;
-    mk.style.letterSpacing = S.brand.tracking;
+    mk.style.setProperty('--brand-tracking', S.brand.tracking);
     lead.appendChild(mk);
     var tag = el('p', 'site-footer__tagline');
     tag.textContent = S.brand.tagline;

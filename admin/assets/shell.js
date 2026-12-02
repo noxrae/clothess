@@ -53,7 +53,7 @@ export async function mountShell() {
   const aside = document.createElement('aside');
   aside.className = 'sidebar';
   aside.innerHTML = `
-    <div class="sidebar__brand">SANJU</div>
+    <div class="sidebar__brand">Purestance</div>
     <div class="sidebar__sub">Administration</div>
     ${NAV.map((g) => `
       <div class="sidebar__group">

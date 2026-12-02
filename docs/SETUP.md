@@ -9,7 +9,7 @@ two values at the end.
 
 1. Go to **supabase.com** → sign in with GitHub (free, no card).
 2. **New project**:
-   - **Name:** `sanju`
+   - **Name:** `purestance`
    - **Database password:** click Generate, then **save it somewhere safe** —
      it is shown once and you need it for backups.
    - **Region:** `South Asia (Mumbai)` if you sell in India. Pick the region

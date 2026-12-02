@@ -8,14 +8,14 @@
                         cart page / bag dialog can rebuild them later
    It must load before bag.js (script order in each page).
 ------------------------------------------------------------------- */
-const KEY = 'sanju-catalog-cache-v1';
+const KEY = 'purestance-catalog-cache-v1';
 const MAX = 40;
 
 export function ensureCatalog() {
   if (!window.RUNWAY_CATALOG) {
     window.RUNWAY_CATALOG = {
       source: 'shop.html', assetBase: '', sectionId: 'runway',
-      idPrefix: 'sanju-runway', looks: [], items: [], byId: {}
+      idPrefix: 'purestance-runway', looks: [], items: [], byId: {}
     };
   }
   return window.RUNWAY_CATALOG;

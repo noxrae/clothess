@@ -1,5 +1,5 @@
 -- ===================================================================
--- SANJU — migration 009
+-- Purestance — migration 009
 -- Cash on Delivery.
 --
 -- A large share of first-time Indian shoppers will not pay online at a

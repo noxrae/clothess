@@ -1,5 +1,5 @@
 -- ===================================================================
--- SANJU — migration 010
+-- Purestance — migration 010
 -- "Where is my order?" without an account.
 --
 -- Most first purchases are made as a guest. Those customers have no

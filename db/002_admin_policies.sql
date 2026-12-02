@@ -1,5 +1,5 @@
 -- ===================================================================
--- SANJU — migration 002
+-- Purestance — migration 002
 -- Fixes two problems found by probing the live project:
 --   1. schema.sql wrote only SELECT policies. With RLS on, the admin
 --      panel (a browser app using the publishable key) could not
@@ -191,7 +191,7 @@ insert into pages (slug, title) values
 on conflict (slug) do nothing;
 
 insert into settings (key, value) values
-  ('store',    '{"name":"SANJU","currency":"INR","email":"","phone":"","gstin":"","address":""}'::jsonb),
+  ('store',    '{"name":"Purestance","currency":"INR","email":"","phone":"","gstin":"","address":""}'::jsonb),
   ('shipping', '{"free_above":2000,"flat_rate":99}'::jsonb),
   ('payment',  '{"provider":"razorpay","mode":"test"}'::jsonb)
 on conflict (key) do nothing;

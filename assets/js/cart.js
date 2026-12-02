@@ -135,7 +135,7 @@
         list.appendChild(row);
       });
 
-      var cfg = w.SANJU_SHIPPING || {};
+      var cfg = w.PURESTANCE_SHIPPING || {};
       var freeAbove = Number(cfg.free_above) >= 0 ? Number(cfg.free_above) : FREE_SHIPPING_OVER;
       var flatRate = Number(cfg.flat_rate) >= 0 ? Number(cfg.flat_rate) : SHIPPING;
       var shipping = subtotal >= freeAbove ? 0 : flatRate;
@@ -156,7 +156,7 @@
     bag.watch(render);
 
     /* Let the settings module re-price once the live shipping rule loads. */
-    w.SanjuCart = { render: render };
+    w.PurestanceCart = { render: render };
 
     render();
   }

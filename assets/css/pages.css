@@ -7,6 +7,7 @@
   font-family: var(--font-heading--family);
   font-weight: 500;
   font-size: 18px;
+  letter-spacing: var(--brand-tracking, .24em);
   text-transform: uppercase;
   line-height: 1;
   white-space: nowrap;
@@ -17,6 +18,14 @@
 @media (max-width: 749px) {
   .brand-mark { font-size: 15px; }
   .site-header nav a.hide-phone { display: none; }
+}
+
+/* Small phones, 320px and the like. The wordmark is nowrap, so on a
+   long name it is the thing that pushes the header off the screen;
+   tightening it costs less than losing the nav. */
+@media (max-width: 379px) {
+  .brand-mark { font-size: 13px; letter-spacing: .12em; }
+  .brand-mark--lg { font-size: 20px; }
 }
 
 /* ---------------- page shell ---------------- */

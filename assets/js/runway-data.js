@@ -63,7 +63,7 @@ async function main() {
     source: 'index.html',
     assetBase: '',
     sectionId: 'runway',
-    idPrefix: 'sanju-runway',
+    idPrefix: 'purestance-runway',
     looks: mapped
   });
   cat.byId = Object.assign({}, cat.byId, byId);

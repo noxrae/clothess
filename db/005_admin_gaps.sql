@@ -1,5 +1,5 @@
 -- ===================================================================
--- SANJU — migration 005
+-- Purestance — migration 005
 -- Gaps found while building the admin and storefront.
 -- Safe to re-run.
 -- ===================================================================
