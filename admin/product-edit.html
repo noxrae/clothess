@@ -73,7 +73,7 @@
 
       <div class="card">
         <h2 class="card__title">Images</h2>
-        <p class="card__sub" id="media-help">The first image (marked Main) is what shoppers see in the shop. Drag images to change the order. Photos upload as soon as you add them; you do not need to press Save.</p>
+        <p class="card__sub" id="media-help">Add as many photos as you like — front, back, a detail, the fabric. Select several at once. The first image (marked Main) is what shoppers see in the shop; drag images to change the order. The product page shows every photo you add here, so a shopper can look round the piece. Photos upload as soon as you add them; you do not need to press Save.</p>
         <div class="media-grid" id="media"></div>
         <input type="file" id="file" accept="image/*" multiple hidden>
       </div>
@@ -512,7 +512,7 @@ function renderMedia() {
 
   const drop = el('div', { class: 'dropzone' },
     el('div', {}, '+ Add photos'),
-    el('div', { style: 'font-size:11px' }, 'click here or drop files'));
+    el('div', { style: 'font-size:11px' }, 'click here or drop files — several at once is fine'));
   drop.addEventListener('click', () => $('file').click());
   drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('is-over'); });
   drop.addEventListener('dragleave', () => drop.classList.remove('is-over'));

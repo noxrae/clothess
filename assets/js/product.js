@@ -79,20 +79,67 @@ function render(p) {
   const main = pdp.querySelector('[data-main]');
   const thumbs = pdp.querySelector('.pdp__thumbs');
   if (thumbs) {
+    const buttons = [];
+    let at = 0;
+
+    /* One function changes the picture, so the thumbnails, the arrow
+       keys and a swipe can never disagree about which image is up. */
+    const show = (i) => {
+      at = (i + imgs.length) % imgs.length;      // wraps, so back follows front
+      const im = imgs[at];
+      main.src = safeSrc(im.url);
+      main.alt = im.alt || p.title;
+      buttons.forEach((b, n) => b.setAttribute('aria-pressed', n === at ? 'true' : 'false'));
+      /* Keep the active thumbnail in view: on a phone the strip
+         scrolls, and an arrow key could otherwise select something
+         off the edge of the screen. */
+      try { buttons[at].scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch { /* old browser */ }
+    };
+
     imgs.forEach((im, i) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'pdp__thumb';
-      b.setAttribute('aria-label', `Show image ${i + 1}`);
+      b.setAttribute('aria-label', `Show image ${i + 1} of ${imgs.length}`);
       b.setAttribute('aria-pressed', i === 0 ? 'true' : 'false');
       b.innerHTML = `<img src="${esc(safeSrc(im.url))}" alt="" width="120" height="150" loading="lazy">`;
-      b.addEventListener('click', () => {
-        main.src = safeSrc(im.url);
-        main.alt = im.alt || p.title;
-        Array.from(thumbs.children).forEach((x) => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
-      });
+      b.addEventListener('click', () => show(i));
+      buttons.push(b);
       thumbs.appendChild(b);
     });
+
+    /* Arrow keys. Someone comparing the front with the back should not
+       have to aim at a small thumbnail for every look. */
+    const col = pdp.querySelector('.pdp__media-col');
+    col.tabIndex = 0;
+    col.setAttribute('role', 'group');
+    col.setAttribute('aria-label', `Product images — ${imgs.length} photos, use the arrow keys`);
+    col.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      e.preventDefault();
+      show(at + (e.key === 'ArrowRight' ? 1 : -1));
+    });
+
+    /* Swipe. On a phone the photo is what is under your thumb; the
+       thumbnails are an afterthought. Listeners are passive so the
+       page never stops scrolling while we make up our mind. */
+    let x0 = null, y0 = 0;
+    main.addEventListener('touchstart', (e) => {
+      const t = e.changedTouches[0];
+      x0 = t.clientX; y0 = t.clientY;
+    }, { passive: true });
+    main.addEventListener('touchend', (e) => {
+      if (x0 === null) return;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - x0;
+      const dy = t.clientY - y0;
+      x0 = null;
+      /* Deliberate and horizontal: a mostly-vertical drag is the
+         shopper scrolling the page, not changing the picture. */
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+        show(at + (dx < 0 ? 1 : -1));
+      }
+    }, { passive: true });
   }
 }
 

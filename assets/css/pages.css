@@ -427,6 +427,17 @@
 
 /* pdp gallery + copy */
 .pdp__media-col { min-width: 0; }
+/* The column takes focus so the arrow keys can work. Without a visible
+   ring a keyboard user cannot tell they have landed somewhere useful. */
+.pdp__media-col:focus { outline: none; }
+.pdp__media-col:focus-visible {
+  outline: 2px solid #151413;
+  outline-offset: 6px;
+  border-radius: 2px;
+}
+/* A horizontal swipe changes the photo, so stop the browser claiming
+   the gesture for back/forward navigation first. */
+.pdp__media { touch-action: pan-y; }
 .pdp__thumbs { display: flex; gap: 10px; margin-top: 12px; overflow-x: auto; padding-bottom: 4px; }
 .pdp__thumb {
   flex: 0 0 72px; aspect-ratio: 4 / 5; padding: 0; cursor: pointer;
