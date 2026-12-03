@@ -73,7 +73,16 @@
 
       this.looks = this.cat.looks;
       this.n = this.looks.length;
-      this.N = this.n * Math.ceil(8 / this.n);     /* 12 */
+      /* One slot per model body, and build() makes exactly two per look:
+         n originals plus n clones. They have to match. When they do not,
+         wrapN(a - target) cannot reach every slot, and the slots it
+         misses include 0 -- the front. With 3 looks the old formula gave
+         9 slots for 6 bodies, so for a third of all positions nothing
+         stood at the front at all: the stage went empty, and on the way
+         there the looks bunched up with no clear hero. The ring layout
+         spaces itself by 2*PI/N as well, so a mismatch left a gap in the
+         circle too. */
+      this.N = this.n * 2;
 
       /* data attributes */
       this.autoplay = this.dataset.autoplay === 'true';
