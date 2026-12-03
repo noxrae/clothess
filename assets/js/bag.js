@@ -302,10 +302,40 @@
     }
   }
 
+  /* Put back a bag that came from somewhere else -- the account copy on
+     the server, restored at sign-in or on another device. `silent` skips
+     the watchers so a restore is not mistaken for a shopper's edit and
+     pushed straight back up. */
+  function replaceAll(list, silent) {
+    entries = (Array.isArray(list) ? list : [])
+      .filter(function (e) {
+        return e && isValidId(e.id) &&
+          Number.isSafeInteger(e.quantity) && e.quantity >= 1 && e.quantity <= MAX_QTY;
+      })
+      .slice(0, MAX_ENTRIES);
+    write(entries);
+    renderCount();
+    try { renderDialog(); } catch (e) { /* dialog not on this page */ }
+    if (!silent) notify();
+  }
+
+  /* loadCatalog() memoises its index. Items registered later -- the
+     products fetched for a restored bag, say -- are invisible to it
+     until it is thrown away. */
+  function refreshCatalog() {
+    catalog = null;
+    variantIndex = null;
+    try { renderDialog(); } catch (e) { /* noop */ }
+    renderCount();
+    notify();
+  }
+
   w.StylingBag = {
     init: init,
     add: add,
     remove: remove,
+    replaceAll: replaceAll,
+    refreshCatalog: refreshCatalog,
     toast: toast,
     entries: function () { return entries.slice(); },
     setQuantity: setQuantity,

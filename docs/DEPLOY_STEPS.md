@@ -98,6 +98,30 @@ If step 4 fails, the message tells you what is wrong. Send it to your developer 
 
 ---
 
+## B1b. Let the bag follow the account (run this one)
+
+`db/014_account_cart.sql` — Supabase dashboard → **SQL Editor** → paste the file → **Run**.
+Safe to run twice.
+
+Until you run it, a shopper's bag lives only in the browser they filled it in. Sign out and
+back in, or pick the shop up on a laptop, and it is empty. The `carts` and `cart_items`
+tables have been in the database from the start; nothing was ever writing to them. The
+storefront now does.
+
+The file does two things:
+
+- **Merges duplicate carts.** `carts.user_id` was never unique, so accounts on this database
+  already own more than one cart row each and a bag could end up split across them. The merge
+  keeps the newest cart, moves every piece onto it and **adds the quantities** where the same
+  size appears twice — nothing a shopper put in is thrown away. Then it adds the index that
+  stops it happening again.
+- **Spells out the write rule** on `cart_items`, which previously stated only who may read.
+
+Nothing breaks before you run it — the site copes with the duplicates — but a bag can behave
+oddly across devices until you do.
+
+---
+
 ## B2. Returns (optional — they start switched off)
 
 `db/011_returns_exchanges.sql` has to be run first — Supabase dashboard → **SQL Editor** →

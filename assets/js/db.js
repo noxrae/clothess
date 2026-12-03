@@ -445,6 +445,102 @@ export const variants = {
   }
 };
 
+/* ------------------------------------------------------------------
+   The bag, kept against the account.
+
+   schema.sql has carried `carts` and `cart_items` from the start, but
+   nothing ever wrote to them -- the styling bag lived only in
+   localStorage, which makes it a property of one browser on one phone.
+   These rows are the copy that follows the shopper. RLS ties every row
+   to auth.uid() through the owning cart, so one account can never read
+   or write another's. Needs db/014_account_cart.sql for the one-cart-
+   per-user index.
+------------------------------------------------------------------- */
+export const cart = {
+  /* The caller's own cart row, created on first use. The unique index
+     from 014 means a race between two tabs resolves to one row rather
+     than two half-bags. */
+  async mine(userId) {
+    /* Not .maybeSingle(): accounts that pre-date the unique index in
+       014 can already own more than one cart row, and asking for
+       exactly one throws PGRST116 on them. Take the most recent and
+       let 014 merge the rest. */
+    const rows = unwrap(await sb.from('carts')
+      .select('id').eq('user_id', userId)
+      .order('updated_at', { ascending: false }).limit(1)) || [];
+    if (rows.length) return rows[0].id;
+
+    const { data, error } = await sb.from('carts')
+      .insert({ user_id: userId }).select('id').single();
+    if (!error) return data.id;
+    if (error.code !== '23505') throw error;      /* not a duplicate: real failure */
+
+    const again = unwrap(await sb.from('carts')
+      .select('id').eq('user_id', userId)
+      .order('updated_at', { ascending: false }).limit(1)) || [];
+    if (!again.length) throw error;
+    return again[0].id;
+  },
+
+  async list(userId) {
+    const id = await this.mine(userId);
+    const rows = unwrap(await sb.from('cart_items')
+      .select('variant_id, quantity')
+      .eq('cart_id', id)
+      .order('added_at', { ascending: true })) || [];
+    return rows.map((r) => ({ id: r.variant_id, quantity: r.quantity }));
+  },
+
+  /* Make the stored bag match `entries` exactly. */
+  async save(userId, entries) {
+    const id = await this.mine(userId);
+    const keep = (entries || [])
+      .filter((e) => e && e.id && e.quantity > 0)
+      .map((e) => ({
+        cart_id: id,
+        variant_id: e.id,
+        quantity: Math.max(1, Math.min(20, e.quantity | 0))
+      }));
+
+    if (keep.length) {
+      const { error } = await sb.from('cart_items')
+        .upsert(keep, { onConflict: 'cart_id,variant_id' });
+      if (error) throw error;
+    }
+
+    /* Drop whatever is no longer in the bag. PostgREST needs the id
+       list inline, so pass only ids we just wrote -- they are UUIDs
+       from our own catalog, never free text. */
+    let gone = sb.from('cart_items').delete().eq('cart_id', id);
+    if (keep.length) {
+      gone = gone.not('variant_id', 'in',
+        '(' + keep.map((k) => k.variant_id).join(',') + ')');
+    }
+    const { error: delErr } = await gone;
+    if (delErr) throw delErr;
+  },
+
+  async clear(userId) {
+    const id = await this.mine(userId);
+    const { error } = await sb.from('cart_items').delete().eq('cart_id', id);
+    if (error) throw error;
+  },
+
+  /* The products behind a set of variant ids, in the shape the
+     storefront's productToItem() expects. A bag restored on a device
+     that has never seen these products has nothing cached locally, so
+     the cart page would otherwise count the pieces and list none. */
+  async productsForVariants(ids) {
+    const list = [...new Set((ids || []).filter(Boolean))];
+    if (!list.length) return [];
+    const rows = unwrap(await sb.from('product_variants')
+      .select('product_id').in('id', list)) || [];
+    const pids = [...new Set(rows.map((r) => r.product_id).filter(Boolean))];
+    if (!pids.length) return [];
+    return unwrap(await sb.from('products').select(PRODUCT_FULL).in('id', pids)) || [];
+  }
+};
+
 export const payments = {
   async codTerms() {
     try {

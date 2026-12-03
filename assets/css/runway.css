@@ -991,10 +991,23 @@ runway-section {
   background: rgb(12 10 8 / .38);
   border: 0;
   opacity: 0;
-  transition: opacity .5s var(--rw-ease);
+  /* Closing the sheet only faded this to nothing, and a transparent
+     element still takes every tap. At inset:0 with the highest z-index
+     on the page, one trip through the size sheet left an invisible
+     sheet of glass over the whole site -- the bag icon, the nav, the
+     cards -- and its own handler then swallowed the tap in silence.
+     Take it out of hit testing whenever the sheet is not open. */
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .5s var(--rw-ease), visibility 0s linear .5s;
   cursor: pointer;
 }
-.rw-sheet-host.is-open .rw__pick-scrim { opacity: 1; }
+.rw-sheet-host.is-open .rw__pick-scrim {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity .5s var(--rw-ease), visibility 0s;
+}
 .rw-sheet-host .rw__picker {
   position: fixed;
   left: 0; right: 0; bottom: 0;
