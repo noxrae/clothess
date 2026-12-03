@@ -20,12 +20,27 @@
   .site-header nav a.hide-phone { display: none; }
 }
 
-/* Small phones, 320px and the like. The wordmark is nowrap, so on a
-   long name it is the thing that pushes the header off the screen;
-   tightening it costs less than losing the nav. */
+/* Small phones -- 320px, which is still the narrowest screen in real
+   use. The header is a flex row of wordmark, nav and bag, all nowrap,
+   so at this width their natural widths add up to more than the
+   screen and the whole page scrolls sideways by a couple of pixels.
+   A sideways-scrolling shop feels broken even when nothing is
+   actually cut off.
+
+   Everything here is a narrower version of what runway.css already
+   sets for phones. pages.css loads after runway.css on every page, so
+   these win on source order at equal specificity -- no !important,
+   and the runway's own files stay untouched. */
 @media (max-width: 379px) {
   .brand-mark { font-size: 13px; letter-spacing: .12em; }
   .brand-mark--lg { font-size: 20px; }
+
+  .site-header { padding: 0 14px; gap: 10px; }
+  .site-header nav { gap: 12px; }
+  #open-bag { margin-left: 0; }
+
+  /* The page gutter is the other thing sized for a wider screen. */
+  .page { padding-left: 16px; padding-right: 16px; }
 }
 
 /* ---------------- page shell ---------------- */
