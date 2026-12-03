@@ -895,12 +895,18 @@
         var k = s.x;
         var e = -1;
 
+        var k0 = 0;
         if (s.trip) {
           var span = s.goal - s.from;
           var u = span === 0 ? 1 : Math.abs(s.x - s.from) / Math.abs(span);
           u = clamp(u, 0, 1);
           if (span > 0) {
-            if (u < 0.5) { e = 2 * u * 1.4; }
+            /* The slot this model was actually in when it was retired.
+               Usually 0 -- it had reached the front and its turn was up.
+               A fast swipe can retire one that is still on its way in,
+               and then it is several slots back with the viewer looking
+               straight at it. */
+            if (u < 0.5) { e = 2 * u * 1.4; k0 = s.from > 0 ? s.from : 0; }
             else { k = s.goal + 2 * (1 - u); }
           } else {
             if (u < 0.5) { k = s.from + 2 * u; }
@@ -912,11 +918,21 @@
 
         var x, bottom, scale, op, blur, z;
         if (e >= 0) {
-          x = W * (ax - ex * e);
-          bottom = ay - 22 * e;
-          scale = 1 + 0.14 * e;
-          op = Math.max(0, 1 - 1.05 * e);
-          blur = 4 * Math.min(e, 1);
+          /* Leave from where the model is, not from the front. The exit
+             path below was written for a model standing at slot 0, so
+             using it unchanged on one that is still two slots back snaps
+             it forward to centre stage before it flies out -- measured at
+             141px in a single frame at 89% opacity, which is the stutter
+             during a burst of flicks. Carrying its slot in and fading
+             that carry out across the exit keeps it continuous at both
+             ends. A model retired after it has arrived has k0 near 0,
+             which leaves the unhurried case as it was. */
+          var kf = k0 * Math.max(0, 1 - e / 1.4);
+          x = W * (ax + sx * kf - ex * e);
+          bottom = ay + sy * kf - 22 * e;
+          scale = Math.pow(sr, kf) * (1 + 0.14 * e);
+          op = Math.max(0, 1 - 0.13 * kf - 1.05 * e);
+          blur = Math.max(Math.min(0.9 * kf, 3.2), 4 * Math.min(e, 1));
           z = 1100;
         } else {
           x = W * (ax + sx * k);
