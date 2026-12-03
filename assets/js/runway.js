@@ -93,6 +93,12 @@
       /* state */
       this.index = 0;
       this.target = 0;
+      /* Roughly where the queue has got to, as one number, in either
+         layout. this.cur is only maintained by the ring layout, and
+         stepClassic keeps position per model rather than as a single
+         value, so there was nothing to ask "how far has it got?".
+         Bookkeeping only -- nothing renders from it. */
+      this.seen = 0;
       this.start = reduced() ? 0 : 1.15;
       this.cur = -this.start;
       this.vel = 0;
@@ -945,6 +951,10 @@
       if (this.mode() === 'ring') settled = this.stepRing(dt);
       else settled = this.stepClassic(dt);
 
+      /* Chases target at roughly the pace the models do. */
+      this.seen += (this.target - this.seen) * (1 - Math.exp(-dt / 0.25));
+      if (settled) this.seen = this.target;
+
       if (settled && !this.dragging) {
         this.setStill(true);
         this.renderAll();
@@ -1121,8 +1131,20 @@
       this.setStill(false);
       this.setIndex(((T % this.n) + this.n) % this.n);
     }
-    next() { this.moveTo(Math.round(this.target) + 1); }
-    prev() { this.moveTo(Math.round(this.target) - 1); }
+    /* One followable step. moveTo sets where the queue is heading;
+       this.seen is about where it has got to. A burst of quick flicks
+       used to push the goal several looks past the models, and the
+       catch-up then swept every look in between across the stage at
+       once -- which is what two or three models overlapping looks
+       like. Holding the goal to one look either side of what is on
+       screen makes each flick a single move and absorbs the extras
+       instead of queueing them. Deliberate jumps -- a tick click,
+       go() -- use moveTo and stay unbounded. */
+    stepTo(T) {
+      this.moveTo(clamp(T, Math.floor(this.seen) - 1, Math.ceil(this.seen) + 1));
+    }
+    next() { this.stepTo(Math.round(this.target) + 1); }
+    prev() { this.stepTo(Math.round(this.target) - 1); }
     go(i) {
       var dd = (i - this.index) % this.n;
       if (dd < 0) dd += this.n;
@@ -1227,13 +1249,13 @@
 
         if (self.isMobile()) {
           if (Math.abs(dx) > 30 || Math.abs(vx) > 0.3) {
-            self.moveTo(from + sign * (dx > 0 ? 1 : -1));
-          } else self.moveTo(from);
+            self.stepTo(from + sign * (dx > 0 ? 1 : -1));
+          } else self.stepTo(from);
         } else {
           var i = Math.round(self.target + sign * vx * 160 / self.unit);
           if (i === from && Math.abs(vx) > 0.3) i = from + sign * (vx > 0 ? 1 : -1);
           i = clamp(i, from - 2, from + 2);
-          self.moveTo(i);
+          self.stepTo(i);
         }
       }
 
