@@ -149,6 +149,7 @@ export function buildPurchase(product) {
 
   function select(s, btn) {
     selected = s;
+    host.classList.remove('is-asking');
     if (wrap) Array.from(wrap.children).forEach((x) => x.setAttribute('aria-pressed', x === btn ? 'true' : 'false'));
     stockEl.textContent = s.available && s.stock > 0 && s.stock <= 3 ? `Only ${s.stock} left` : '';
     msg.textContent = '';
@@ -169,7 +170,18 @@ export function buildPurchase(product) {
   if (single && sm.sizes[0].available) select(sm.sizes[0], null);
 
   addBtn.addEventListener('click', () => {
-    if (!selected) { msg.textContent = `Please choose a ${sm.optionName.toLowerCase()}.`; return; }
+    if (!selected) {
+      /* Answer the tap where the eye already is: say it, and point at the
+         sizes. Without this the only reply was a line of small text under
+         the button, and the tap read as broken. */
+      msg.textContent = `Please choose a ${sm.optionName.toLowerCase()}.`;
+      host.classList.remove('is-asking');
+      void host.offsetWidth;            /* restart the nudge on a second tap */
+      host.classList.add('is-asking');
+      const first = wrap && wrap.querySelector('button:not([disabled])');
+      if (first) first.focus({ preventScroll: true });
+      return;
+    }
     const bag = window.StylingBag;
     if (!bag) { msg.textContent = 'The bag is unavailable right now.'; return; }
     try {

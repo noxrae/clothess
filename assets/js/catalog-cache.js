@@ -64,3 +64,11 @@ export function remember(item) {
 /* Runs on import so the cart page has items before bag.js renders. */
 ensureCatalog();
 registerItems(Object.values(read()).filter(valid));
+
+/* bag.js is a classic script and cannot import, so hand it the one thing
+   it needs. Anything that reaches the bag is remembered here, whichever
+   page put it there. Before this only the product page called remember(),
+   so a piece added from the runway sat in the bag with nothing on the
+   cart page able to look it up: the header counted it and the cart
+   showed an empty list. */
+window.PurestanceCatalog = { remember, registerItems, ensureCatalog };

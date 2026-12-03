@@ -127,6 +127,18 @@
       }
     });
 
+    /* Record the product itself, not just the variant id. Other pages
+       (the cart, the bag dialog) have no catalog of their own and rebuild
+       a line from this. Done here so it holds for every way into the bag,
+       not only the product page, which was the one that remembered. */
+    var store = w.PurestanceCatalog;
+    if (store && store.remember) {
+      list.forEach(function (req) {
+        var hit = variantIndex[req.id];
+        if (hit) { try { store.remember(hit.item); } catch (e) { /* private mode */ } }
+      });
+    }
+
     write(entries);
     renderCount();
     renderDialog();

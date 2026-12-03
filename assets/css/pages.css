@@ -231,7 +231,28 @@
 }
 .pdp__add:hover { transform: translateY(-2px); }
 .pdp__add.is-added { background: #0e0e0e; }
-.pdp__msg { margin: 12px 0 0; font-size: 11px; color: #0e0e0e; }
+.pdp__msg:empty { margin: 0; }
+/* This said "Please choose a size" in 11px body-coloured text under the
+   button, which read as part of the page: tapping Add to bag looked like
+   it had done nothing at all. Make it plainly a reply to the tap. */
+.pdp__msg {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 500;
+  color: #a12b20;
+}
+/* and point at what is actually missing */
+.buy.is-asking .pdp__sizes { animation: buy-nudge .32s ease; }
+.buy.is-asking .size { border-color: #a12b20; }
+@keyframes buy-nudge {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .buy.is-asking .pdp__sizes { animation: none; }
+}
 
 .pdp__meta { margin: 40px 0 0; padding-top: 28px; border-top: 1px solid #c8c8c8; font-size: 12px; }
 .pdp__meta dt {

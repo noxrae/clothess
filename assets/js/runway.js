@@ -1630,7 +1630,13 @@
       var card = picker._card || picker.closest('[data-rw-card]');
       if (!card || card.classList.contains('is-added')) return;
       card.dataset.touched = '1';
-      var id = parseInt(card.dataset.selected, 10);
+      /* Variant ids are UUIDs, not numbers. parseInt on one either
+         returns NaN -- so this returned here and the tap did nothing at
+         all, no message, sheet left open -- or, for a UUID that happens
+         to start with digits, a number that matches no variant, so the
+         bag threw "choose an available size" on a size that was chosen.
+         Keep the id as the string it is. */
+      var id = card.dataset.selected;
       if (!id) return;
       this.commit(card, [{ id: id, quantity: 1 }], [card]);
     }
@@ -1701,7 +1707,7 @@
       if (ready.length) {
         cta.classList.add('is-loading');
         var items = ready.map(function (c) {
-          return { id: parseInt(c.dataset.selected, 10), quantity: 1 };
+          return { id: c.dataset.selected, quantity: 1 };   /* UUID, not a number */
         });
         ready.forEach(function (c) { c.classList.add('is-loading'); });
 
