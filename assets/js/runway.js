@@ -93,17 +93,6 @@
       /* state */
       this.index = 0;
       this.target = 0;
-      /* Roughly where the queue has got to, as one number, in either
-         layout. this.cur is only maintained by the ring layout, and
-         stepClassic keeps position per model rather than as a single
-         value, so there was nothing to ask "how far has it got?".
-         Bookkeeping only -- nothing renders from it. */
-      this.seen = 0;
-      /* Flicks that arrived before the previous look had landed, waiting
-         their turn. See step(). */
-      this.pending = 0;
-      this.pendMax = 4;
-      this.drainT = 0;
       this.start = reduced() ? 0 : 1.15;
       this.cur = -this.start;
       this.vel = 0;
@@ -900,18 +889,12 @@
         var k = s.x;
         var e = -1;
 
-        var k0 = 0;
         if (s.trip) {
           var span = s.goal - s.from;
           var u = span === 0 ? 1 : Math.abs(s.x - s.from) / Math.abs(span);
           u = clamp(u, 0, 1);
           if (span > 0) {
-            /* The slot this model was actually in when it was retired.
-               Usually 0 -- it had reached the front and its turn was up.
-               A fast swipe can retire one that is still on its way in,
-               and then it is several slots back with the viewer looking
-               straight at it. */
-            if (u < 0.5) { e = 2 * u * 1.4; k0 = s.from > 0 ? s.from : 0; }
+            if (u < 0.5) { e = 2 * u * 1.4; }
             else { k = s.goal + 2 * (1 - u); }
           } else {
             if (u < 0.5) { k = s.from + 2 * u; }
@@ -923,21 +906,11 @@
 
         var x, bottom, scale, op, blur, z;
         if (e >= 0) {
-          /* Leave from where the model is, not from the front. The exit
-             path below was written for a model standing at slot 0, so
-             using it unchanged on one that is still two slots back snaps
-             it forward to centre stage before it flies out -- measured at
-             141px in a single frame at 89% opacity, which is the stutter
-             during a burst of flicks. Carrying its slot in and fading
-             that carry out across the exit keeps it continuous at both
-             ends. A model retired after it has arrived has k0 near 0,
-             which leaves the unhurried case as it was. */
-          var kf = k0 * Math.max(0, 1 - e / 1.4);
-          x = W * (ax + sx * kf - ex * e);
-          bottom = ay + sy * kf - 22 * e;
-          scale = Math.pow(sr, kf) * (1 + 0.14 * e);
-          op = Math.max(0, 1 - 0.13 * kf - 1.05 * e);
-          blur = Math.max(Math.min(0.9 * kf, 3.2), 4 * Math.min(e, 1));
+          x = W * (ax - ex * e);
+          bottom = ay - 22 * e;
+          scale = 1 + 0.14 * e;
+          op = Math.max(0, 1 - 1.05 * e);
+          blur = 4 * Math.min(e, 1);
           z = 1100;
         } else {
           x = W * (ax + sx * k);
@@ -972,14 +945,7 @@
       if (this.mode() === 'ring') settled = this.stepRing(dt);
       else settled = this.stepClassic(dt);
 
-      /* Chases target at roughly the pace the models do. */
-      this.seen += (this.target - this.seen) * (1 - Math.exp(-dt / 0.25));
-      if (settled) this.seen = this.target;
-
-      /* The look has landed, so let the next held flick out. */
-      if (this.pending && !this.dragging && this.drain(false)) settled = false;
-
-      if (settled && !this.pending && !this.dragging) {
+      if (settled && !this.dragging) {
         this.setStill(true);
         this.renderAll();
         return;
@@ -1155,85 +1121,8 @@
       this.setStill(false);
       this.setIndex(((T % this.n) + this.n) % this.n);
     }
-    /* One followable step. moveTo sets where the queue is heading;
-       this.seen is about where it has got to. A burst of quick flicks
-       used to push the goal several looks past the models, and the
-       catch-up then swept every look in between across the stage at
-       once -- which is what two or three models overlapping looks
-       like. Holding the goal to one look either side of what is on
-       screen makes each flick a single move and absorbs the extras
-       instead of queueing them. Deliberate jumps -- a tick click,
-       go() -- use moveTo and stay unbounded. */
-    stepTo(T) {
-      this.moveTo(clamp(T, Math.floor(this.seen) - 1, Math.ceil(this.seen) + 1));
-    }
-    /* How far the look that is due at the front still has to travel, in
-       slots. 0 means it has arrived.
-       Measured against T, the look being counted from, which is NOT
-       this.target during a drag: dragging moves target continuously, so
-       asking how far the models are from it would call even a single
-       calm swipe "behind" and delay it. */
-    frontLag(T) {
-      if (T == null) T = this.target;
-      if (this.mode() === 'ring') return Math.abs(this.cur - T);
-      var best = null, bestG = Infinity;
-      for (var a = 0; a < this.S.length; a++) {
-        var g = this.wrapN(a - T);
-        if (g < bestG) { bestG = g; best = this.S[a]; }
-      }
-      return best ? Math.abs(best.x - bestG) : 0;
-    }
-
-    /* One flick. Advancing the goal while the incoming look is still on
-       its way retires that look before it ever reaches the front, so a
-       fast burst showed a running pile of half-arrived figures and never
-       a look at centre stage -- which is what "all the models
-       overlapping" was. A flick that lands mid-journey waits here and is
-       let out by frame() once the current look has arrived, so every
-       flick still counts and every look still gets its moment. */
-    step(dir, from) {
-      /* from is the look this flick counts from -- for a drag that is
-         where the drag started, not where it ended, or the drag's own
-         travel would be added to the step. */
-      if (from == null) from = Math.round(this.target);
-      if (!this.pending && this.frontLag(from) <= 0.35) {
-        this.stepTo(from + dir);
-        return;
-      }
-      if (Math.abs(this.pending + dir) <= this.pendMax) this.pending += dir;
-      this.stepTo(from);
-      this.arm();
-    }
-
-    /* A held flick is let out either when the current look lands, from
-       frame(), or by this timer. The timer is what makes holding safe:
-       the animation loop does not always run -- a hidden tab, reduced
-       motion, a throttled rAF -- and without it a flick could be held
-       for ever and the swipe would appear to do nothing at all. */
-    arm() {
-      if (this.drainT || !this.pending) return;
-      var self = this;
-      this.drainT = setTimeout(function () {
-        self.drainT = 0;
-        self.drain(true);
-      }, 620);
-      this.kick();
-    }
-
-    drain(force) {
-      if (!this.pending) return false;
-      /* Never step out from under a finger: the drag is driving target
-         itself, and moveTo here would fight it. Wait and try again. */
-      if (this.dragging) { this.arm(); return false; }
-      if (!force && this.frontLag(Math.round(this.target)) > 0.35) return false;
-      var d = this.pending > 0 ? 1 : -1;
-      this.pending -= d;
-      this.moveTo(Math.round(this.target) + d);
-      if (this.pending) this.arm();
-      return true;
-    }
-    next() { this.step(1); }
-    prev() { this.step(-1); }
+    next() { this.moveTo(Math.round(this.target) + 1); }
+    prev() { this.moveTo(Math.round(this.target) - 1); }
     go(i) {
       var dd = (i - this.index) % this.n;
       if (dd < 0) dd += this.n;
@@ -1338,13 +1227,13 @@
 
         if (self.isMobile()) {
           if (Math.abs(dx) > 30 || Math.abs(vx) > 0.3) {
-            self.step(sign * (dx > 0 ? 1 : -1), from);
-          } else self.stepTo(from);
+            self.moveTo(from + sign * (dx > 0 ? 1 : -1));
+          } else self.moveTo(from);
         } else {
           var i = Math.round(self.target + sign * vx * 160 / self.unit);
           if (i === from && Math.abs(vx) > 0.3) i = from + sign * (vx > 0 ? 1 : -1);
           i = clamp(i, from - 2, from + 2);
-          self.stepTo(i);
+          self.moveTo(i);
         }
       }
 
