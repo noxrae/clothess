@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DEMO — home page banner, three placements</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;0,6..96,600;1,6..96,600&family=Jost:wght@300;400;500;600;700&display=swap">
+<style>
+/* ==================================================================
+   DEMO ONLY. The home page below is a stand-in for index.html -- the
+   real runway is not here -- but the chrome, the type and the colours
+   are the live site's, because the question being answered is whether
+   a Doom banner can sit inside a white premium shop without wrecking
+   it.
+
+   Use the switches, top right, to see each placement on and off. Off
+   is the point: with every switch off this is index.html exactly as
+   it is today. Nothing is reserved, nothing is left behind.
+   ================================================================== */
+:root {
+  --font-display: 'Bodoni Moda', Georgia, serif;
+  --font-ui: 'Jost', system-ui, sans-serif;
+  --ink: #151413;
+  --mute: #66625c;
+  --rule: #e7e2da;
+
+  --d-green: #5fdc96;
+  --d-green-h: #8df5bb;
+  --d-void: #040705;
+  --d-line: rgba(120,214,158,.22);
+  --d-glow: rgba(95,220,150,.40);
+  --d-metal: linear-gradient(177deg,#fff 0%,#d7e2da 18%,#9aa9a0 38%,
+                             #5e6d64 52%,#8c9b92 64%,#e6efe9 86%,#aab8af 100%);
+  --bevel: 14px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff; color: var(--ink);
+  font-family: var(--font-ui); font-weight: 300; -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-decoration: none; }
+.bevel { clip-path: polygon(var(--bevel) 0,100% 0,100% calc(100% - var(--bevel)),
+  calc(100% - var(--bevel)) 100%,0 100%,0 var(--bevel)); }
+.bevel-4 { clip-path: polygon(var(--bevel) 0,calc(100% - var(--bevel)) 0,100% var(--bevel),
+  100% calc(100% - var(--bevel)),calc(100% - var(--bevel)) 100%,var(--bevel) 100%,
+  0 calc(100% - var(--bevel)),0 var(--bevel)); }
+
+/* ---------------- the shop's own chrome, unchanged ---------------- */
+.site-header { height: 88px; padding: 0 40px; display: flex; align-items: center;
+  gap: 32px; border-bottom: 1px solid #e4e4e4; background: #fff;
+  position: relative; z-index: 50; }
+.brand-mark { font-family: var(--font-display); font-size: 21px;
+  letter-spacing: .34em; text-transform: uppercase; }
+.site-header .brand { margin-right: auto; }
+.site-header nav { display: flex; gap: 28px; font-size: 13px; font-weight: 500;
+  letter-spacing: .1em; text-transform: uppercase; }
+.hdr-bag { display: flex; align-items: center; gap: 5px; background: none;
+  border: 0; cursor: pointer; font-family: inherit; }
+
+/* a stand-in for the runway */
+.runway-stub { height: 440px; display: grid; place-items: center; text-align: center;
+  background: linear-gradient(180deg,#faf9f7,#f1efec); border-bottom: 1px solid var(--rule); }
+.runway-stub p { margin: 0; font-size: 11px; letter-spacing: .3em;
+  text-transform: uppercase; color: #b4ada3; }
+.runway-stub h2 { margin: 10px 0 0; font-family: var(--font-display);
+  font-weight: 400; font-size: 34px; }
+
+.page-pad { padding: 72px 40px; }
+.sec-kicker { font-size: 10px; letter-spacing: .3em; text-transform: uppercase;
+  color: var(--mute); margin: 0 0 10px; }
+.sec-title { font-family: var(--font-display); font-weight: 400; font-size: 32px; margin: 0 0 36px; }
+.mini-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 24px; list-style: none;
+  margin: 0; padding: 0; }
+.mini { aspect-ratio: 4/5; background: linear-gradient(180deg,#f3f1ee,#e8e5e0); }
+.mini + span { display: block; margin-top: 12px; font-size: 13px; }
+
+/* =================================================================
+   A — THE BAND.  A full-bleed cinematic strip, placed under the
+   runway. It is the biggest statement and the one that reads as a
+   second hero. Off = the section is not rendered at all.
+   ================================================================= */
+.band { position: relative; overflow: hidden; background: var(--d-void);
+  color: #e9f3ec; padding: 64px 40px; }
+.band[hidden] { display: none; }
+.band__art { position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse 48% 110% at 72% 50%, rgba(120,240,172,.30), transparent 66%),
+    radial-gradient(ellipse 22% 60% at 72% 50%, rgba(180,255,214,.34), transparent 74%),
+    linear-gradient(90deg,#04100a 0%,#0a2014 56%,#040a06 100%); }
+.band__art::before { content: ''; position: absolute; inset: auto 0 0 0; height: 42%;
+  background: repeating-linear-gradient(90deg,
+    transparent 0 26px,#010302 26px 58px,transparent 58px 78px,#020604 78px 126px,
+    transparent 126px 150px,#010302 150px 196px,transparent 196px 228px,#020604 228px 262px);
+  -webkit-mask-image: linear-gradient(180deg,transparent,#000 48%);
+          mask-image: linear-gradient(180deg,transparent,#000 48%); }
+.band__art::after { content: ''; position: absolute; left: 72%; top: 50%;
+  width: 380px; height: 380px; transform: translate(-50%,-50%); border-radius: 50%;
+  border: 2px solid rgba(180,255,214,.40);
+  box-shadow: 0 0 70px 24px rgba(95,220,150,.22) inset, 0 0 120px 18px rgba(95,220,150,.20),
+    0 0 0 14px rgba(95,220,150,.08), 0 0 0 15px rgba(180,255,214,.14); }
+.band__fog { position: absolute; inset: 0;
+  background: linear-gradient(90deg,rgba(4,7,5,.92) 0%,rgba(4,7,5,.5) 46%,transparent 70%); }
+.band__in { position: relative; z-index: 2; max-width: 640px; }
+.band__eyebrow { display: flex; align-items: center; gap: 16px; margin: 0 0 14px;
+  font-size: 10px; letter-spacing: .44em; text-transform: uppercase; color: #8ca896; }
+.band__eyebrow::after { content: ''; height: 1px; flex: 0 0 56px;
+  background: linear-gradient(90deg,rgba(120,214,158,.45),transparent); }
+.band__title { margin: 0; font-family: var(--font-display); font-style: italic;
+  font-weight: 600; font-size: clamp(34px,5vw,62px); line-height: .94;
+  text-transform: uppercase; letter-spacing: -.01em;
+  background: var(--d-metal); -webkit-background-clip: text; background-clip: text;
+  color: transparent; filter: drop-shadow(0 0 22px rgba(95,220,150,.26)); }
+.band__sub { margin: 16px 0 0; font-size: 12px; letter-spacing: .38em;
+  text-transform: uppercase; color: #c9dcd0; }
+.band__foot { display: flex; align-items: center; gap: 22px; margin-top: 30px; flex-wrap: wrap; }
+.band__cd { display: flex; gap: 8px; }
+.band__cd b { display: block; font-size: 22px; font-weight: 500; color: #fff;
+  font-variant-numeric: tabular-nums; text-shadow: 0 0 16px var(--d-glow); }
+.band__cd span { display: block; margin-top: 5px; font-size: 8px; letter-spacing: .24em;
+  text-transform: uppercase; color: #5e7568; }
+.band__cd i { --bevel: 9px; display: block; min-width: 62px; padding: 10px 10px 8px;
+  text-align: center; font-style: normal; background: rgba(10,18,12,.7);
+  border: 1px solid var(--d-line); }
+.btn-doom { display: inline-flex; align-items: center; gap: 12px; padding: 15px 28px;
+  font-family: var(--font-ui); font-size: 11px; font-weight: 500; letter-spacing: .22em;
+  text-transform: uppercase; color: #e9f3ec; cursor: pointer;
+  background: linear-gradient(180deg,rgba(29,92,59,.34),rgba(10,18,12,.6));
+  border: 1px solid rgba(120,214,158,.38);
+  box-shadow: 0 0 34px -8px var(--d-glow) inset; transition: .4s; }
+.btn-doom:hover { color: #fff; border-color: var(--d-green);
+  box-shadow: 0 0 46px -6px var(--d-glow); }
+
+/* =================================================================
+   B — THE RIBBON.  A single line under the header. The quietest
+   option: it announces the sale without taking the page over, and it
+   can run on every page, not only home.
+   ================================================================= */
+.ribbon { position: relative; display: flex; align-items: center; justify-content: center;
+  gap: 18px; padding: 12px 44px; font-size: 11px; letter-spacing: .22em;
+  text-transform: uppercase; color: #dcebe2;
+  background: linear-gradient(90deg,#040705 0%,#0a2014 50%,#040705 100%);
+  border-bottom: 1px solid rgba(120,214,158,.3); }
+.ribbon[hidden] { display: none; }
+.ribbon b { color: var(--d-green); font-weight: 600; text-shadow: 0 0 16px var(--d-glow); }
+.ribbon a { border-bottom: 1px solid rgba(120,214,158,.5); padding-bottom: 2px; }
+.ribbon__x { position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+  background: none; border: 0; color: #5e7568; cursor: pointer; font-size: 17px; padding: 6px; }
+
+/* =================================================================
+   C — THE STRIP.  Pinned to the bottom of the window. Always in
+   view, never in the way of the first impression.
+   ================================================================= */
+.strip { position: fixed; left: 0; right: 0; bottom: 0; z-index: 55;
+  display: flex; align-items: center; justify-content: center; gap: 24px;
+  padding: 14px 44px; color: #e9f3ec;
+  background: linear-gradient(180deg,rgba(6,12,8,.94),rgba(4,7,5,.99));
+  border-top: 1px solid rgba(120,214,158,.38);
+  box-shadow: 0 -20px 60px -30px var(--d-glow); backdrop-filter: blur(14px);
+  font-size: 11px; letter-spacing: .22em; text-transform: uppercase; }
+.strip[hidden] { display: none; }
+.strip__sep { width: 1px; height: 18px; background: rgba(120,214,158,.38); }
+.strip__big { font-weight: 700; font-size: 23px; letter-spacing: .01em;
+  color: var(--d-green); text-shadow: 0 0 24px var(--d-glow); }
+.strip__date { font-weight: 600; font-size: 15px; letter-spacing: .14em; color: #fff; }
+.strip .btn-doom { padding: 11px 20px; font-size: 10px; }
+.strip__x { position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+  background: none; border: 0; color: #5e7568; cursor: pointer; font-size: 18px; padding: 8px; }
+
+/* ---------------- the demo's own switches ---------------- */
+.switches { position: fixed; right: 16px; top: 104px; z-index: 90;
+  background: #fff; border: 1px solid var(--rule); padding: 14px 16px;
+  box-shadow: 0 18px 50px -24px rgba(0,0,0,.4); font-size: 12px; }
+.switches p { margin: 0 0 10px; font-size: 9px; letter-spacing: .22em;
+  text-transform: uppercase; color: var(--mute); }
+.switches label { display: flex; gap: 9px; align-items: center; padding: 4px 0; cursor: pointer; }
+.switches small { color: var(--mute); display: block; font-size: 10px; margin-left: 24px; }
+
+@media (max-width: 900px) {
+  .site-header { height: 68px; padding: 0 16px; gap: 14px; }
+  .site-header nav { display: none; }
+  .page-pad { padding: 48px 20px; }
+  .mini-grid { grid-template-columns: repeat(2,1fr); }
+  .band { padding: 44px 20px; }
+  .band__fog { background: linear-gradient(180deg,rgba(4,7,5,.4),rgba(4,7,5,.9)); }
+  .ribbon { font-size: 9px; letter-spacing: .14em; gap: 10px; padding: 10px 36px; }
+  .strip { gap: 10px; padding: 11px 40px 11px 18px; font-size: 9px; letter-spacing: .14em; }
+  .strip__big { font-size: 16px; letter-spacing: 0; }
+  .strip__date { font-size: 10px; letter-spacing: .08em; }
+  .strip .btn-doom { padding: 8px 12px; font-size: 9px; letter-spacing: .1em; white-space: nowrap; }
+  .switches { right: 8px; top: 76px; padding: 10px 12px; }
+  .hide-phone { display: none; }
+  .ribbon { white-space: nowrap; }
+  .strip { white-space: nowrap; }
+}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <a class="brand" href="#"><span class="brand-mark">Purestance</span></a>
+  <nav><a href="#">Home</a><a href="#">Shop</a><a href="#">Lookbook</a><a href="#">Account</a></nav>
+  <button class="hdr-bag" type="button" aria-label="Open styling bag">
+    <svg width="21" height="23" viewBox="0 0 24 26" fill="none" stroke="currentColor"
+         stroke-width="1.3" aria-hidden="true"><path d="M4 8h16l1 16H3L4 8zM8 8V6a4 4 0 0 1 8 0v2"/></svg>
+    <span>0</span></button>
+</header>
+
+<!-- ============ B — THE RIBBON ============ -->
+<div class="ribbon" data-b>
+  <span class="hide-phone">The drop is live</span>
+  <span class="hide-phone">&middot;</span>
+  <span>Up to <b>40% off</b></span>
+  <span>&middot;</span>
+  <span>Ends 17 Dec</span>
+  <a href="#">See the sale &rarr;</a>
+  <button class="ribbon__x" type="button" aria-label="Dismiss">&times;</button>
+</div>
+
+<main>
+  <div class="runway-stub">
+    <div>
+      <p>The runway, as it is today</p>
+      <h2>Six looks, styled head to toe</h2>
+    </div>
+  </div>
+
+  <!-- ============ A — THE BAND ============ -->
+  <section class="band" data-a>
+    <div class="band__art" aria-hidden="true"></div>
+    <div class="band__fog" aria-hidden="true"></div>
+    <div class="band__in">
+      <p class="band__eyebrow">Limited edition</p>
+      <h2 class="band__title">The Last Chapter</h2>
+      <p class="band__sub">Wear what survives</p>
+      <div class="band__foot">
+        <div class="band__cd" data-cd>
+          <i class="bevel-4"><b data-d>13</b><span>Days</span></i>
+          <i class="bevel-4"><b data-h>08</b><span>Hrs</span></i>
+          <i class="bevel-4"><b data-m>45</b><span>Min</span></i>
+          <i class="bevel-4"><b data-s>27</b><span>Sec</span></i>
+        </div>
+        <button class="btn-doom bevel" type="button">Enter the drop &rarr;</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="page-pad">
+    <p class="sec-kicker">The collection</p>
+    <h2 class="sec-title">New this season</h2>
+    <ul class="mini-grid" role="list">
+      <li><span class="mini"></span><span>Heavyweight Black Sweatshirt</span></li>
+      <li><span class="mini"></span><span>Tapered Utility Trouser</span></li>
+      <li><span class="mini"></span><span>Storm Shell Overcoat</span></li>
+      <li><span class="mini"></span><span>Ribbed Crew Knit</span></li>
+    </ul>
+  </div>
+</main>
+
+<!-- ============ C — THE STRIP ============ -->
+<div class="strip" data-c>
+  <span class="hide-phone">Limited time only</span>
+  <i class="strip__sep hide-phone"></i>
+  <span><span class="hide-phone">Up to </span><b class="strip__big">40% OFF</b></span>
+  <i class="strip__sep"></i>
+  <span class="strip__date">Ends 17 Dec</span>
+  <button class="btn-doom bevel" type="button">Don't miss out &rarr;</button>
+  <button class="strip__x" type="button" aria-label="Dismiss">&times;</button>
+</div>
+
+<aside class="switches">
+  <p>Admin switches</p>
+  <label><input type="checkbox" data-t="a" checked> A &mdash; the band</label>
+  <small>Under the runway</small>
+  <label><input type="checkbox" data-t="b"> B &mdash; the ribbon</label>
+  <small>Under the header</small>
+  <label><input type="checkbox" data-t="c" checked> C &mdash; the strip</label>
+  <small>Pinned to the bottom</small>
+</aside>
+
+<script>
+(function () {
+  /* The switches stand in for the admin's visibility toggle. Off is
+     not "hidden with CSS" in the real thing -- the section is never
+     rendered at all, which is what `hidden` here is standing for. */
+  document.querySelectorAll('[data-t]').forEach(function (cb) {
+    var el = document.querySelector('[data-' + cb.dataset.t + ']');
+    var sync = function () { el.hidden = !cb.checked; };
+    cb.addEventListener('change', sync); sync();
+  });
+  document.querySelectorAll('.ribbon__x, .strip__x').forEach(function (b) {
+    b.addEventListener('click', function () { b.parentElement.hidden = true; });
+  });
+
+  var end = new Date('2026-12-17T23:59:59+05:30').getTime();
+  var box = document.querySelector('[data-cd]');
+  var p = function (n) { return String(n).padStart(2, '0'); };
+  function tick() {
+    var left = Math.max(0, end - Date.now());
+    box.querySelector('[data-d]').textContent = p(Math.floor(left / 864e5));
+    box.querySelector('[data-h]').textContent = p(Math.floor(left / 36e5) % 24);
+    box.querySelector('[data-m]').textContent = p(Math.floor(left / 6e4) % 60);
+    box.querySelector('[data-s]').textContent = p(Math.floor(left / 1e3) % 60);
+  }
+  tick(); setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>

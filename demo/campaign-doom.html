@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="en" class="theme-doom">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#060a07">
+<title>DEMO — Doom theme campaign page</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;0,6..96,600;1,6..96,600&family=Jost:wght@300;400;500;600;700&display=swap">
+<style>
+/* ==================================================================
+   DEMO ONLY — not wired to the database, not loaded by the live site.
+   This is the look for review. Nothing here ships until it is signed
+   off; when it does it becomes assets/css/campaign-doom.css and is
+   loaded by campaign.html alone, so the rest of the shop cannot see it.
+   ================================================================== */
+
+:root {
+  --font-display: 'Bodoni Moda', Georgia, serif;
+  --font-ui: 'Jost', system-ui, sans-serif;
+
+  /* ---- the Doom palette ----------------------------------------
+     Green is the whole identity of this one: the press reporting on
+     the first poster describes the Avengers mark set in several
+     shades of green, green light bleeding through the letterforms,
+     and the armour as silver against a green cloak. So: near-black
+     ground, one green that glows, and brushed metal for the type.
+     Nothing else. A second accent would dilute it. */
+  --d-void:   #040705;
+  --d-ground: #070c08;
+  --d-rise:   #0c140e;
+  --d-panel:  rgba(10, 18, 12, .72);
+  --d-line:   rgba(120, 214, 158, .20);
+  --d-line-2: rgba(120, 214, 158, .38);
+
+  --d-green:  #5fdc96;
+  --d-green-h:#8df5bb;
+  --d-deep:   #1d5c3b;
+  --d-glow:   rgba(95, 220, 150, .40);
+
+  --d-ink:    #e9f3ec;
+  --d-mute:   #8ca896;
+  --d-faint:  #5e7568;
+
+  /* brushed metal, for the display type and the rules */
+  --d-metal: linear-gradient(177deg,
+     #ffffff 0%, #d7e2da 18%, #9aa9a0 38%,
+     #5e6d64 52%, #8c9b92 64%, #e6efe9 86%, #aab8af 100%);
+
+  --bevel: 16px;   /* the corner cut every panel shares */
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--d-void);
+  color: var(--d-ink);
+  font-family: var(--font-ui);
+  font-weight: 300;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+a { color: inherit; text-decoration: none; }
+img { display: block; max-width: 100%; }
+
+/* The shape that holds the whole design together: a panel with two
+   corners cut away. One value, used everywhere, so the page reads as
+   one object rather than a pile of boxes. */
+.bevel {
+  clip-path: polygon(
+    var(--bevel) 0, 100% 0, 100% calc(100% - var(--bevel)),
+    calc(100% - var(--bevel)) 100%, 0 100%, 0 var(--bevel));
+}
+.bevel-4 {
+  clip-path: polygon(
+    var(--bevel) 0, calc(100% - var(--bevel)) 0, 100% var(--bevel),
+    100% calc(100% - var(--bevel)), calc(100% - var(--bevel)) 100%,
+    var(--bevel) 100%, 0 calc(100% - var(--bevel)), 0 var(--bevel));
+}
+
+.kicker {
+  font-size: 11px; letter-spacing: .42em; text-transform: uppercase;
+  color: var(--d-mute); font-weight: 400;
+}
+
+/* =================================================================
+   HEADER — the shop's own header, wearing the campaign's colours.
+   Same height, same nav, same bag. Only the skin changes, and only
+   while a themed campaign is on screen.
+   ================================================================= */
+.site-header {
+  height: 88px; padding: 0 40px;
+  display: flex; align-items: center; gap: 32px;
+  position: sticky; top: 0; z-index: 60;
+  background: linear-gradient(180deg, rgba(4,7,5,.96), rgba(4,7,5,.72));
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--d-line);
+}
+.brand-mark {
+  font-family: var(--font-display);
+  font-size: 22px; letter-spacing: .34em; text-transform: uppercase;
+  color: #fff;
+}
+.site-header .brand { margin-right: auto; }
+.site-header nav { display: flex; gap: 28px; font-size: 13px; font-weight: 500;
+  letter-spacing: .14em; text-transform: uppercase; color: var(--d-mute); }
+.site-header nav a { padding: 12px 0; position: relative; transition: color .3s; }
+.site-header nav a:hover, .site-header nav a[aria-current] { color: var(--d-ink); }
+.site-header nav a[aria-current]::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 6px; height: 1px;
+  background: var(--d-green); box-shadow: 0 0 10px var(--d-glow);
+}
+.hdr-bag { display: flex; align-items: center; gap: 6px; background: none;
+  border: 0; color: var(--d-ink); cursor: pointer; font-family: inherit; }
+.hdr-bag span { font-size: 11px; }
+
+/* =================================================================
+   HERO
+   ================================================================= */
+.cmp { position: relative; }
+
+.cmp__hero {
+  position: relative;
+  min-height: 86vh;
+  display: grid;
+  grid-template-columns: 1fr minmax(320px, 400px);
+  gap: 48px;
+  align-items: center;
+  padding: 56px 40px 72px;
+  overflow: hidden;
+}
+
+/* The banner the admin uploads sits here. Everything layered over it
+   is CSS, so a flat photograph still arrives looking like this. */
+.cmp__art { position: absolute; inset: 0; z-index: 0; }
+.cmp__art img { width: 100%; height: 100%; object-fit: cover; opacity: .55; }
+
+/* Stand-in artwork, drawn in CSS so the demo needs no image. */
+.cmp__art--demo {
+  background:
+    radial-gradient(ellipse 54% 42% at 50% 40%, rgba(120,240,172,.34), transparent 64%),
+    radial-gradient(ellipse 26% 22% at 50% 36%, rgba(180,255,214,.40), transparent 72%),
+    linear-gradient(180deg, #04100a 0%, #0b2416 38%, #040a06 100%);
+}
+/* a ruined skyline, from one repeating gradient */
+.cmp__art--demo::before {
+  content: ''; position: absolute; inset: auto 0 0 0; height: 46%;
+  background:
+    repeating-linear-gradient(90deg,
+      transparent 0 14px, #020604 14px 30px,
+      transparent 30px 40px, #010302 40px 72px,
+      transparent 72px 86px, #020604 86px 104px,
+      transparent 104px 130px, #010302 130px 152px),
+    linear-gradient(180deg, transparent, #020503 70%);
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 35%);
+          mask-image: linear-gradient(180deg, transparent, #000 35%);
+}
+/* the portal ring */
+.cmp__art--demo::after {
+  content: ''; position: absolute; left: 50%; top: 30%;
+  width: 600px; height: 600px; transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 3px solid rgba(180,255,214,.42);
+  box-shadow:
+    0 0 90px 30px rgba(95,220,150,.26) inset,
+    0 0 170px 26px rgba(95,220,150,.22),
+    0 0 0 18px rgba(95,220,150,.10),
+    0 0 0 19px rgba(180,255,214,.18),
+    0 0 0 46px rgba(95,220,150,.06),
+    0 0 0 47px rgba(180,255,214,.10),
+    0 0 0 84px rgba(95,220,150,.04);
+}
+
+/* fog + vignette, over the art, under the copy */
+.cmp__fog {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background:
+    radial-gradient(ellipse 120% 80% at 50% 110%, rgba(95,220,150,.10), transparent 60%),
+    radial-gradient(ellipse 100% 100% at 50% 50%, transparent 30%, rgba(4,7,5,.86) 100%),
+    linear-gradient(180deg, rgba(4,7,5,.7) 0%, transparent 28%, transparent 62%, var(--d-void) 100%);
+}
+/* drifting ash */
+.cmp__ash { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: .5;
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 30%, rgba(180,230,200,.7), transparent),
+    radial-gradient(1px 1px at 38% 62%, rgba(180,230,200,.5), transparent),
+    radial-gradient(1.5px 1.5px at 63% 20%, rgba(180,230,200,.6), transparent),
+    radial-gradient(1px 1px at 81% 55%, rgba(180,230,200,.45), transparent),
+    radial-gradient(1px 1px at 25% 80%, rgba(180,230,200,.4), transparent),
+    radial-gradient(1.5px 1.5px at 92% 76%, rgba(180,230,200,.5), transparent);
+  animation: drift 26s linear infinite;
+}
+@keyframes drift { to { transform: translate3d(-40px, -70px, 0); } }
+
+.cmp__copy { position: relative; z-index: 2; max-width: 760px; }
+
+/* the kicker, with a hairline either side */
+.cmp__eyebrow {
+  display: flex; align-items: center; gap: 18px;
+  font-size: 11px; letter-spacing: .48em; text-transform: uppercase;
+  color: var(--d-mute); margin: 0 0 18px;
+}
+.cmp__eyebrow::before, .cmp__eyebrow::after {
+  content: ''; height: 1px; flex: 0 0 56px;
+  background: linear-gradient(90deg, transparent, var(--d-line-2));
+}
+.cmp__eyebrow::after { background: linear-gradient(270deg, transparent, var(--d-line-2)); }
+
+/* The title. Bodoni Moda, because this is still Purestance -- but
+   filled with brushed metal and lit from behind, because this is the
+   sale page and it is allowed to shout once. */
+.cmp__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 600;
+  font-size: clamp(46px, 8.4vw, 118px);
+  line-height: .9;
+  letter-spacing: -.015em;
+  text-transform: uppercase;
+  background: var(--d-metal);
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 28px rgba(95,220,150,.28))
+          drop-shadow(0 2px 0 rgba(0,0,0,.6));
+}
+.cmp__title span { display: block; }
+
+.cmp__tag {
+  margin: 20px 0 0;
+  font-size: clamp(12px, 1.3vw, 15px);
+  letter-spacing: .44em; text-transform: uppercase;
+  color: var(--d-ink); font-weight: 300;
+}
+
+/* ---- countdown ---- */
+.cmp__cd { display: flex; gap: 10px; margin: 36px 0 0; flex-wrap: wrap; }
+.cmp__cd-cell {
+  position: relative;
+  min-width: 86px; padding: 14px 16px 11px;
+  --bevel: 11px;
+  text-align: center;
+  background: var(--d-panel);
+  border: 1px solid var(--d-line);
+  backdrop-filter: blur(8px);
+}
+.cmp__cd-cell::after {
+  content: ''; position: absolute; left: 14px; right: 14px; bottom: -1px; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--d-green), transparent);
+  opacity: .6;
+}
+.cmp__cd-n {
+  display: block; font-size: 30px; line-height: 1; font-weight: 500;
+  font-variant-numeric: tabular-nums; color: #fff;
+  text-shadow: 0 0 18px var(--d-glow);
+}
+.cmp__cd-l {
+  display: block; margin-top: 7px;
+  font-size: 9px; letter-spacing: .26em; text-transform: uppercase; color: var(--d-faint);
+}
+.cmp__cd-dot { align-self: center; width: 4px; height: 4px; transform: rotate(45deg);
+  background: var(--d-deep); flex: 0 0 4px; }
+
+/* ---- the button that matters ---- */
+.btn-doom {
+  display: inline-flex; align-items: center; gap: 14px;
+  margin-top: 36px; padding: 17px 34px;
+  font-family: var(--font-ui); font-size: 12px; font-weight: 500;
+  letter-spacing: .24em; text-transform: uppercase;
+  color: var(--d-ink); cursor: pointer;
+  background: linear-gradient(180deg, rgba(29,92,59,.34), rgba(10,18,12,.6));
+  border: 1px solid var(--d-line-2);
+  box-shadow: 0 0 0 1px rgba(95,220,150,.06), 0 0 34px -8px var(--d-glow) inset;
+  transition: box-shadow .4s, color .4s, background .4s;
+}
+.btn-doom:hover {
+  color: #fff;
+  background: linear-gradient(180deg, rgba(47,143,92,.5), rgba(10,18,12,.7));
+  box-shadow: 0 0 0 1px var(--d-green), 0 0 46px -6px var(--d-glow);
+}
+.btn-doom--ghost {
+  margin: 0; padding: 12px 22px; font-size: 10px; letter-spacing: .2em;
+  background: transparent; border-color: var(--d-line);
+}
+
+/* =================================================================
+   "IN THIS DROP" — the hero look panel. This is the runway's own
+   bundle panel, which already exists and already works; it only
+   changes colour here.
+   ================================================================= */
+.drop {
+  position: relative; z-index: 2;
+  background: var(--d-panel);
+  border: 1px solid var(--d-line);
+  backdrop-filter: blur(16px);
+  padding: 26px 24px;
+  --bevel: 22px;
+}
+.drop::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--d-green-h), transparent);
+  opacity: .7;
+}
+.drop__head { display: flex; align-items: baseline; justify-content: space-between;
+  padding-bottom: 16px; border-bottom: 1px solid var(--d-line); }
+.drop__head h2 { margin: 0; font-size: 15px; font-weight: 500; letter-spacing: .02em;
+  font-family: var(--font-display); }
+.drop__count { font-size: 9px; letter-spacing: .24em; text-transform: uppercase;
+  color: var(--d-faint); }
+
+.drop__row { display: flex; gap: 14px; align-items: flex-start; padding: 18px 0; }
+.drop__thumb { position: relative; flex: 0 0 86px; }
+.drop__thumb img { width: 86px; height: 108px; object-fit: cover; }
+.drop__badge {
+  position: absolute; top: 5px; right: 5px;
+  padding: 3px 7px; font-size: 8px; letter-spacing: .14em; text-transform: uppercase;
+  background: var(--d-green); color: #04140b; font-weight: 600;
+}
+.drop__type { font-size: 9px; letter-spacing: .24em; text-transform: uppercase;
+  color: var(--d-faint); }
+.drop__name { margin: 6px 0 8px; font-size: 14px; line-height: 1.35; font-weight: 400; }
+.drop__price { font-size: 14px; font-variant-numeric: tabular-nums; }
+.drop__price s { color: var(--d-faint); font-size: .82em; margin-left: 7px; }
+.drop__price b { color: var(--d-green); font-weight: 500; }
+.drop__add {
+  margin-left: auto; width: 34px; height: 34px; flex: 0 0 34px;
+  background: transparent; border: 1px solid var(--d-line); color: var(--d-ink);
+  font-size: 17px; cursor: pointer; transition: .3s;
+}
+.drop__add:hover { border-color: var(--d-green); color: var(--d-green); }
+
+.drop__total { display: flex; align-items: flex-end; justify-content: space-between;
+  padding-top: 16px; border-top: 1px solid var(--d-line); }
+.drop__total small { display: block; font-size: 10px; letter-spacing: .2em;
+  text-transform: uppercase; color: var(--d-faint); margin-bottom: 4px; }
+.drop__total strong { font-size: 19px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.drop__cta { display: block; width: 100%; margin-top: 18px; justify-content: center; }
+
+/* =================================================================
+   SECTION RULE
+   ================================================================= */
+.rule {
+  display: flex; align-items: center; gap: 26px;
+  padding: 0 40px; margin: 0 0 40px;
+  font-size: 10px; letter-spacing: .44em; text-transform: uppercase; color: var(--d-mute);
+}
+.rule::before, .rule::after {
+  content: ''; height: 1px; flex: 1;
+  background: linear-gradient(90deg, transparent, var(--d-line-2), transparent);
+}
+
+/* =================================================================
+   CHAPTERS — optional groupings inside one sale. The admin can leave
+   them empty and get the plain grid instead.
+   ================================================================= */
+.chapters {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;
+  padding: 0 40px 72px;
+}
+.chapter {
+  position: relative; display: flex; gap: 20px; align-items: center;
+  padding: 18px; min-height: 180px;
+  background: linear-gradient(135deg, rgba(12,20,14,.9), rgba(6,10,7,.7));
+  border: 1px solid var(--d-line);
+  transition: border-color .4s, transform .5s cubic-bezier(.16,1,.3,1);
+}
+.chapter:hover { border-color: var(--d-line-2); transform: translateY(-3px); }
+.chapter__img { flex: 0 0 136px; }
+.chapter__img img { width: 136px; height: 150px; object-fit: cover; }
+.chapter h3 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 400;
+  font-size: 15px; letter-spacing: .12em; text-transform: uppercase; line-height: 1.35; }
+.chapter h3 em { display: block; font-style: italic; font-weight: 600; font-size: 22px;
+  letter-spacing: .01em; color: #fff; }
+.chapter p { margin: 0 0 16px; font-size: 12px; color: var(--d-mute); line-height: 1.6; }
+
+/* =================================================================
+   THE PIECES — our ordinary product card, in the campaign's colours.
+   Same markup, same aspect ratio, same class names. When the sale is
+   revoked these cards go on being the shop's cards, unchanged.
+   ================================================================= */
+.grid {
+  list-style: none; margin: 0; padding: 0 40px 90px;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 42px 24px;
+}
+.card__link { display: flex; flex-direction: column; gap: 14px; }
+.card__body { display: flex; flex-direction: column; gap: 5px; }
+.card__media { position: relative; display: block; aspect-ratio: 4/5; overflow: hidden;
+  background: #0b120d; border: 1px solid var(--d-line); }
+.card__media img { width: 100%; height: 100%; object-fit: cover;
+  transition: transform 1.3s cubic-bezier(.16,1,.3,1); }
+.card__link:hover .card__media img { transform: scale(1.05); }
+.card__media::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, transparent 55%, rgba(4,7,5,.6));
+}
+.card__flag {
+  position: absolute; left: 10px; top: 10px; z-index: 2;
+  padding: 5px 9px; font-size: 9px; letter-spacing: .14em; text-transform: uppercase;
+  background: var(--d-green); color: #04140b; font-weight: 600;
+}
+.card__type { font-size: 9px; letter-spacing: .24em; text-transform: uppercase; color: var(--d-faint); }
+.card__name { font-size: 13px; font-weight: 400; line-height: 1.35; margin: 5px 0; }
+.card__price { font-size: 13px; font-variant-numeric: tabular-nums; }
+.card__price b { font-weight: 500; color: var(--d-green); }
+.card__price s { color: var(--d-faint); margin-left: 7px; font-size: .88em; }
+
+/* =================================================================
+   THE STRIP — pinned to the bottom. Dismissible, and gone for good
+   once the sale ends.
+   ================================================================= */
+.strip {
+  position: sticky; bottom: 0; z-index: 55;
+  /* frame for the dismiss button pinned in its corner */
+  display: flex; align-items: center; justify-content: center; gap: 26px;
+  padding: 16px 40px;
+  background: linear-gradient(180deg, rgba(6,12,8,.92), rgba(4,7,5,.98));
+  border-top: 1px solid var(--d-line-2);
+  box-shadow: 0 -20px 60px -30px var(--d-glow);
+  backdrop-filter: blur(14px);
+  font-size: 12px; letter-spacing: .22em; text-transform: uppercase;
+}
+.strip__sep { width: 1px; height: 20px; background: var(--d-line-2); }
+.strip__big { font-weight: 700; font-size: 25px; letter-spacing: .01em;
+  color: var(--d-green); text-shadow: 0 0 24px var(--d-glow); }
+.strip__date { font-weight: 600; font-size: 16px; letter-spacing: .14em; color: #fff; }
+/* Pinned to the corner rather than carried along by the row, so the
+   row stays centred whether or not it is there. */
+.strip__x { position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+  background: none; border: 0; color: var(--d-faint); cursor: pointer;
+  font-size: 19px; line-height: 1; padding: 8px; }
+.strip__x:hover { color: var(--d-ink); }
+
+.note { padding: 0 40px 60px; font-size: 11px; line-height: 1.8; color: var(--d-faint);
+  border-top: 1px solid var(--d-line); margin: 0 40px; padding-top: 24px; }
+
+
+/* ---- demo stand-ins -------------------------------------------
+   No photographs in the repo, so the demo draws a rim-lit garment
+   with gradients. The real page puts the product photograph here;
+   the shape, the ratio and the frame are what is being reviewed. */
+.ph {
+  display: block; width: 100%; height: 100%;
+  background:
+    radial-gradient(ellipse 54% 40% at 50% 22%, rgba(95,220,150,.16), transparent 66%),
+    linear-gradient(103deg, transparent 46%, rgba(141,245,187,.16) 49%, transparent 52%),
+    linear-gradient(255deg, transparent 46%, rgba(141,245,187,.12) 49%, transparent 52%),
+    radial-gradient(ellipse 40% 54% at 50% 62%, #1a2a20, transparent 72%),
+    linear-gradient(180deg, #0e1812, #070d09);
+  position: relative;
+}
+.ph::after {
+  content: ''; position: absolute; left: 50%; top: 18%;
+  width: 46%; height: 62%; transform: translateX(-50%);
+  border-radius: 38% 38% 14% 14% / 22% 22% 8% 8%;
+  background: linear-gradient(180deg, #16241b, #0a110c);
+  box-shadow: inset 0 0 26px rgba(95,220,150,.12), 0 0 22px -8px rgba(95,220,150,.3);
+}
+.drop__thumb .ph { width: 86px; height: 108px; }
+.chapter__img .ph { width: 136px; height: 150px; filter: brightness(1.45); }
+
+/* =================================================================
+   PHONE
+   ================================================================= */
+@media (max-width: 980px) {
+  .cmp__hero { grid-template-columns: 1fr; gap: 32px; padding: 32px 20px 56px; min-height: auto; }
+  .chapters { grid-template-columns: 1fr; padding: 0 20px 56px; }
+  .site-header { padding: 0 18px; gap: 16px; height: 68px; }
+  .site-header nav { display: none; }
+  .rule, .grid, .note, .strip { padding-left: 20px; padding-right: 20px; }
+  .note { margin: 0 20px; }
+  .cmp__cd-cell { min-width: 68px; padding: 11px 10px 9px; }
+  .cmp__cd-n { font-size: 23px; }
+  .strip { gap: 12px; padding: 12px 44px 12px 20px; font-size: 9px; letter-spacing: .16em; }
+  .strip__big { font-size: 17px; letter-spacing: 0; }
+  .strip__date { font-size: 11px; letter-spacing: .1em; }
+  .strip__sep { height: 15px; }
+  .strip .btn-doom { margin-top: 0; padding: 9px 13px; font-size: 9px; letter-spacing: .12em;
+    flex: 0 0 auto; white-space: nowrap; }
+  .site-header { padding: 0 16px; }
+  .hide-phone { display: none; }
+  .strip { white-space: nowrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cmp__ash { animation: none; }
+  .card__link:hover .card__media img, .chapter:hover { transform: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <a class="brand" href="#"><span class="brand-mark">Purestance</span></a>
+  <nav aria-label="Main navigation">
+    <a href="#">Home</a>
+    <a href="#">Shop</a>
+    <a href="#">Lookbook</a>
+    <a href="#" aria-current="page">The Drop</a>
+    <a href="#">Account</a>
+  </nav>
+  <button class="hdr-bag" type="button" aria-label="Open styling bag">
+    <svg width="21" height="23" viewBox="0 0 24 26" fill="none" stroke="currentColor"
+         stroke-width="1.3" aria-hidden="true"><path d="M4 8h16l1 16H3L4 8zM8 8V6a4 4 0 0 1 8 0v2"/></svg>
+    <span>0</span>
+  </button>
+</header>
+
+<main class="cmp">
+
+  <!-- ============== HERO ============== -->
+  <section class="cmp__hero">
+    <div class="cmp__art cmp__art--demo" aria-hidden="true"></div>
+    <div class="cmp__fog" aria-hidden="true"></div>
+    <div class="cmp__ash" aria-hidden="true"></div>
+
+    <div class="cmp__copy">
+      <p class="cmp__eyebrow">Limited Edition</p>
+      <h1 class="cmp__title"><span>The Last</span><span>Chapter</span></h1>
+      <p class="cmp__tag">Wear what survives</p>
+
+      <div class="cmp__cd" data-countdown>
+        <div class="cmp__cd-cell bevel-4"><b class="cmp__cd-n" data-d>13</b><span class="cmp__cd-l">Days</span></div>
+        <i class="cmp__cd-dot"></i>
+        <div class="cmp__cd-cell bevel-4"><b class="cmp__cd-n" data-h>08</b><span class="cmp__cd-l">Hrs</span></div>
+        <i class="cmp__cd-dot"></i>
+        <div class="cmp__cd-cell bevel-4"><b class="cmp__cd-n" data-m>45</b><span class="cmp__cd-l">Min</span></div>
+        <i class="cmp__cd-dot"></i>
+        <div class="cmp__cd-cell bevel-4"><b class="cmp__cd-n" data-s>27</b><span class="cmp__cd-l">Sec</span></div>
+      </div>
+
+      <button class="btn-doom bevel" type="button">Explore the drop <span>&rarr;</span></button>
+    </div>
+
+    <!-- the hero look -->
+    <aside class="drop bevel-4">
+      <div class="drop__head">
+        <h2>In this look</h2>
+        <span class="drop__count">2 pieces</span>
+      </div>
+
+      <div class="drop__row">
+        <div class="drop__thumb">
+          <span class="ph" aria-hidden="true"></span>
+          <span class="drop__badge">Limited</span>
+        </div>
+        <div>
+          <p class="drop__type">Sweatshirt</p>
+          <p class="drop__name">Heavyweight Black Sweatshirt</p>
+          <p class="drop__price"><b>&#8377;2,249.25</b><s>&#8377;2,999.00</s></p>
+        </div>
+        <button class="drop__add" type="button" aria-label="Add">+</button>
+      </div>
+
+      <div class="drop__row" style="border-top:1px solid var(--d-line)">
+        <div class="drop__thumb">
+          <span class="ph" aria-hidden="true"></span>
+        </div>
+        <div>
+          <p class="drop__type">Trousers</p>
+          <p class="drop__name">Tapered Utility Trouser</p>
+          <p class="drop__price"><b>&#8377;2,624.25</b><s>&#8377;3,499.00</s></p>
+        </div>
+        <button class="drop__add" type="button" aria-label="Add">+</button>
+      </div>
+
+      <div class="drop__total">
+        <span><small>Complete the look</small>2 pieces</span>
+        <strong>&#8377;4,873.50</strong>
+      </div>
+      <button class="btn-doom btn-doom--ghost drop__cta bevel" type="button">
+        Add full look to bag <span>&rarr;</span>
+      </button>
+    </aside>
+  </section>
+
+  <!-- ============== CHAPTERS ============== -->
+  <p class="rule">Inside the drop</p>
+  <div class="chapters">
+    <article class="chapter bevel-4">
+      <div class="chapter__img">
+        <span class="ph" aria-hidden="true"></span>
+      </div>
+      <div>
+        <h3>The <em>Vanguard</em></h3>
+        <p>Bold. Fearless. Iconic.</p>
+        <button class="btn-doom btn-doom--ghost bevel" type="button">Shop now &rarr;</button>
+      </div>
+    </article>
+    <article class="chapter bevel-4">
+      <div class="chapter__img">
+        <span class="ph" aria-hidden="true"></span>
+      </div>
+      <div>
+        <h3>The <em>Legacy</em></h3>
+        <p>Timeless. Powerful. Legendary.</p>
+        <button class="btn-doom btn-doom--ghost bevel" type="button">Shop now &rarr;</button>
+      </div>
+    </article>
+    <article class="chapter bevel-4">
+      <div class="chapter__img">
+        <span class="ph" aria-hidden="true"></span>
+      </div>
+      <div>
+        <h3>The <em>Multiverse</em></h3>
+        <p>Infinite styles. Endless you.</p>
+        <button class="btn-doom btn-doom--ghost bevel" type="button">Shop now &rarr;</button>
+      </div>
+    </article>
+  </div>
+
+  <!-- ============== THE PIECES ============== -->
+  <p class="rule">Every piece in this sale</p>
+  <ul class="grid" role="list">
+    <li class="card"><a class="card__link" href="#">
+      <span class="card__media"><span class="card__flag">25% off</span>
+        <span class="ph" aria-hidden="true"></span></span>
+      <span class="card__body">
+        <span class="card__type">Sweatshirt</span>
+        <span class="card__name">Heavyweight Black Sweatshirt</span>
+        <span class="card__price"><b>&#8377;2,249.25</b><s>&#8377;2,999.00</s></span>
+      </span></a></li>
+    <li class="card"><a class="card__link" href="#">
+      <span class="card__media"><span class="card__flag">25% off</span>
+        <span class="ph" aria-hidden="true"></span></span>
+      <span class="card__body">
+        <span class="card__type">Trousers</span>
+        <span class="card__name">Tapered Utility Trouser</span>
+        <span class="card__price"><b>&#8377;2,624.25</b><s>&#8377;3,499.00</s></span>
+      </span></a></li>
+    <li class="card"><a class="card__link" href="#">
+      <span class="card__media"><span class="card__flag">25% off</span>
+        <span class="ph" aria-hidden="true"></span></span>
+      <span class="card__body">
+        <span class="card__type">Outerwear</span>
+        <span class="card__name">Storm Shell Overcoat</span>
+        <span class="card__price"><b>&#8377;6,749.25</b><s>&#8377;8,999.00</s></span>
+      </span></a></li>
+    <li class="card"><a class="card__link" href="#">
+      <span class="card__media"><span class="card__flag">Sold out</span>
+        <span class="ph" aria-hidden="true"></span></span>
+      <span class="card__body">
+        <span class="card__type">Knitwear</span>
+        <span class="card__name">Ribbed Crew Knit</span>
+        <span class="card__price"><b>&#8377;3,374.25</b><s>&#8377;4,499.00</s></span>
+      </span></a></li>
+  </ul>
+
+  <p class="note">
+    The sale price is applied when you check out. Every piece here is in the
+    collection as well, at its usual price, and stays there when the sale ends.
+  </p>
+</main>
+
+<!-- ============== STRIP ============== -->
+<div class="strip">
+  <span class="hide-phone">Limited time only</span>
+  <i class="strip__sep hide-phone"></i>
+  <span><span class="hide-phone">Up to </span><b class="strip__big">40% OFF</b></span>
+  <i class="strip__sep"></i>
+  <span class="strip__date">Ends 17 Dec</span>
+  <button class="btn-doom btn-doom--ghost bevel" type="button">Don't miss out &rarr;</button>
+  <button class="strip__x" type="button" aria-label="Dismiss"
+          onclick="this.parentElement.remove()">&times;</button>
+</div>
+
+<script>
+/* The countdown is the only script here. Everything else is CSS. */
+(function () {
+  var end = new Date('2026-12-17T23:59:59+05:30').getTime();
+  var box = document.querySelector('[data-countdown]');
+  var p = function (n) { return String(n).padStart(2, '0'); };
+  function tick() {
+    var left = Math.max(0, end - Date.now());
+    box.querySelector('[data-d]').textContent = p(Math.floor(left / 864e5));
+    box.querySelector('[data-h]').textContent = p(Math.floor(left / 36e5) % 24);
+    box.querySelector('[data-m]').textContent = p(Math.floor(left / 6e4) % 60);
+    box.querySelector('[data-s]').textContent = p(Math.floor(left / 1e3) % 60);
+  }
+  tick(); setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>
