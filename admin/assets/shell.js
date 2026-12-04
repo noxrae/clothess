@@ -2,7 +2,7 @@
    Admin shell — sidebar, auth guard, toasts, small helpers.
    Every admin page calls mountShell() first.
 ------------------------------------------------------------------- */
-import { requireAdmin, signOut, escapeHtml } from '../../assets/js/sb.js';
+import { sb, requireAdmin, signOut, escapeHtml } from '../../assets/js/sb.js';
 import { money as moneyFmt } from '../../assets/js/config.js';
 
 /* config.money is an Intl.NumberFormat (an object), but most admin screens
@@ -45,10 +45,10 @@ const NAV = [
  * Guards the page and renders the sidebar around existing <main>.
  * Resolves to the admin profile, or null if the guard redirected.
  */
-export async function mountShell() {
-  const profile = await requireAdmin();
-  if (!profile) return null;
-
+/* Draws the sidebar and wraps <main> in the layout. Pure markup: the
+   nav is a constant in this file, and the only thing from the account
+   is the signed-in email. */
+function drawShell(who) {
   const here = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
 
   const aside = document.createElement('aside');
@@ -65,7 +65,8 @@ export async function mountShell() {
           }>${i.text}</a>`).join('')}
       </div>`).join('')}
     <div class="sidebar__foot">
-      <div class="sidebar__who">${escapeHtml(profile.email || '')}<br>${escapeHtml(profile.role)}</div>
+      <div class="sidebar__who" data-who>${escapeHtml(who.email || '')}${
+        who.role ? '<br>' + escapeHtml(who.role) : ''}</div>
       <button class="sidebar__out" type="button" id="sign-out">Sign out</button>
       <br><a class="sidebar__out" href="../index.html" target="_blank" rel="noopener">View store ↗</a>
     </div>`;
@@ -82,6 +83,45 @@ export async function mountShell() {
     await signOut();
     location.href = 'login.html';
   });
+
+  return aside;
+}
+
+export async function mountShell() {
+  /* The admin check is two network round trips, and the sidebar used to
+     wait for both of them. On every single page that meant about two
+     seconds with no navigation on screen -- it looked as though the
+     chrome had fallen off and come back.
+
+     The session is already in storage, so draw the chrome from that at
+     once. It is only nav links (a constant in this public file) and the
+     reader's own email, so nothing is disclosed by drawing it a moment
+     early, and requireAdmin() still runs and still turns the page away.
+     With no stored session nothing is drawn at all, so a signed-out
+     visitor is redirected without a flash of admin furniture. */
+  let aside = null;
+  try {
+    const { data } = await sb.auth.getSession();
+    const user = data && data.session && data.session.user;
+    if (user) aside = drawShell({ email: user.email, role: '' });
+  } catch (e) { /* fall through and wait for the real check */ }
+
+  const profile = await requireAdmin();
+  if (!profile) {
+    /* Redirecting, or the guard has replaced the body. Either way the
+       optimistic chrome must not linger. */
+    if (aside) {
+      const layout = aside.closest('.layout');
+      if (layout && layout.parentNode) layout.remove();
+    }
+    return null;
+  }
+
+  if (!aside) aside = drawShell(profile);
+  else {
+    const who = aside.querySelector('[data-who]');
+    if (who) who.innerHTML = escapeHtml(profile.email || '') + '<br>' + escapeHtml(profile.role);
+  }
 
   return profile;
 }

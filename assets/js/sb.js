@@ -145,8 +145,37 @@ export { baseUrl };
  * user has role admin or staff. The real enforcement is row level
  * security in Postgres — this only avoids showing a broken screen.
  */
+/* Like currentProfile(), but the two reads go out together instead of
+   one behind the other. The user id comes from the stored session so
+   the profile row can be fetched immediately; getUser() still runs and
+   still has to pass, so the token is validated against the server
+   exactly as before -- it just stops being a queue. */
+async function currentProfileFast() {
+  let stored = null;
+  try {
+    const { data } = await sb.auth.getSession();
+    stored = (data && data.session && data.session.user) || null;
+  } catch (e) { stored = null; }
+  if (!stored) return currentProfile();
+
+  const [verified, row] = await Promise.all([
+    sb.auth.getUser(),
+    sb.from('profiles')
+      .select('id, full_name, phone, role, marketing_opt_in')
+      .eq('id', stored.id).maybeSingle()
+  ]);
+
+  const user = verified.error ? null : (verified.data && verified.data.user);
+  if (!user) return null;
+  /* The stored session named someone else than the server did: trust
+     the server and start again rather than use the row we fetched. */
+  if (user.id !== stored.id) return currentProfile();
+  if (row.error) throw row.error;
+  return row.data ? { ...row.data, email: user.email } : null;
+}
+
 export async function requireAdmin(loginUrl = 'login.html') {
-  const profile = await currentProfile();
+  const profile = await currentProfileFast();
   if (!profile) {
     location.replace(`${loginUrl}?next=${encodeURIComponent(location.pathname.split('/').pop())}`);
     return null;
