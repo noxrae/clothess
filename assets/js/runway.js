@@ -12,6 +12,68 @@
      not a module, so the formatter is rebuilt here rather than imported. */
   var money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 });
 
+  /* What a piece costs right now, with any running sale applied. The
+     map is published by sale-sync.js once it has been read from the
+     database; without it this is simply the usual price.
+
+     The look bundle is applied by the database on top of these, from
+     the lines it has already written at the sale price, so summing
+     sale prices and then taking the bundle percentage off is the same
+     arithmetic create_pending_order does -- which is the only reason
+     the figure shown here is one we can keep. */
+  /* sale-sync.js reads the running sale from the database, so it can
+     only land after the runway has already drawn. Repaint the figures
+     in place rather than rebuilding: a carousel that jumps back to the
+     first look a second after the page settles is worse than a price
+     that arrives a moment late. */
+  function repaintSalePrices() {
+    var map = w.PurestanceSale || {};
+    function off(id) {
+      var pct = Number(map[id]) || 0;
+      return (pct > 0 && pct < 100) ? pct : 0;
+    }
+    function cut(base, pct) {
+      return pct ? Math.round(base * (1 - pct / 100) * 100) / 100 : base;
+    }
+
+    d.querySelectorAll('[data-rw-price]').forEach(function (n) {
+      var base = Number(n.getAttribute('data-rw-base')) || 0;
+      n.textContent = money.format(cut(base, off(n.getAttribute('data-rw-price'))));
+    });
+
+    d.querySelectorAll('[data-rw-bundle]').forEach(function (row) {
+      var ids = (row.getAttribute('data-rw-bundle') || '').split(' ').filter(Boolean);
+      var bases = (row.getAttribute('data-rw-bundle-bases') || '').split(' ');
+      var pct = Number(row.getAttribute('data-rw-bundle-pct')) || 0;
+      var full = ids.reduce(function (sum, id, i) {
+        return sum + cut(Number(bases[i]) || 0, off(id));
+      }, 0);
+      var deal = pct ? Math.round(full * (1 - pct / 100) * 100) / 100 : full;
+      var sEl = row.querySelector('[data-rw-bundle-full]');
+      if (sEl) sEl.textContent = money.format(full);
+      var dEl = row.querySelector('[data-rw-bundle-deal]');
+      if (dEl) dEl.textContent = money.format(deal);
+    });
+
+    /* The mobile CTA repeats the bundle figure. The tagged node is a
+       span inside the button, and the button is a sibling of the bundle
+       row -- so the figure is two levels up, not one. */
+    d.querySelectorAll('[data-rw-bundle-cta]').forEach(function (cta) {
+      var bundle = cta.parentElement && cta.parentElement.parentElement;
+      var dEl = bundle && bundle.querySelector('[data-rw-bundle-deal]');
+      if (dEl) cta.textContent = 'Add full look — ' + dEl.textContent;
+    });
+  }
+  w.addEventListener('purestance:sale', repaintSalePrices);
+
+  function salePriceOf(item) {
+    var pct = Number((w.PurestanceSale || {})[item && item.id]) || 0;
+    var base = Number(item && item.price) || 0;
+    if (!(pct > 0) || pct >= 100) return base;
+    return Math.round(base * (1 - pct / 100) * 100) / 100;
+  }
+
+
   function reduced() {
     return w.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
@@ -391,10 +453,16 @@
          is a price promise the checkout would break. 0 = no offer. */
       var pct = Number(this.copy.bundlePercent) || 0;
       if (!(pct > 0 && pct < 100)) pct = 0;
-      var full = lk.products.reduce(function (s, pid) { return s + cat.byId[pid].price; }, 0);
+      var full = lk.products.reduce(function (s, pid) { return s + salePriceOf(cat.byId[pid]); }, 0);
       var deal = pct ? Math.round(full * (1 - pct / 100) * 100) / 100 : full;
 
       var row = el('div', 'rw__bundle-row');
+      /* Enough to recompute the pair if a sale lands after this draw:
+         the pieces' usual prices and the bundle percentage. */
+      row.setAttribute('data-rw-bundle', lk.products.join(' '));
+      row.setAttribute('data-rw-bundle-bases',
+        lk.products.map(function (pid) { return Number(cat.byId[pid].price) || 0; }).join(' '));
+      row.setAttribute('data-rw-bundle-pct', String(pct));
       var copy = el('div', 'rw__bundle-copy');
       var bt = el('span', 'rw__bundle-title');
       bt.textContent = this.copy.bundleTitle || 'Complete the look';
@@ -416,17 +484,23 @@
       /* No strike-through when there is no offer: there is nothing to
          strike through, and a fake "was" price is the oldest dark pattern. */
       if (pct) {
-        var s = d.createElement('s'); s.textContent = money.format(full);
+        var s = d.createElement('s');
+        s.setAttribute('data-rw-bundle-full', '');
+        s.textContent = money.format(full);
         price.appendChild(s);
       }
-      var strong = d.createElement('strong'); strong.textContent = money.format(deal);
+      var strong = d.createElement('strong');
+      strong.setAttribute('data-rw-bundle-deal', '');
+      strong.textContent = money.format(deal);
       price.appendChild(strong);
       row.appendChild(price);
       bundle.appendChild(row);
 
       var cta = el('button', 'rw__cta', { type: 'button', 'data-rw-all': '' });
       var ca = el('span', 'rw__cta-add'); ca.textContent = this.copy.ctaAdd || 'Add full look to bag';
-      var cm = el('span', 'rw__cta-m'); cm.textContent = 'Add full look — ' + money.format(deal);
+      var cm = el('span', 'rw__cta-m');
+      cm.setAttribute('data-rw-bundle-cta', '');
+      cm.textContent = 'Add full look — ' + money.format(deal);
       var cdn = el('span', 'rw__cta-done'); cdn.textContent = this.copy.ctaDone || 'Full look in your bag';
       var arrow = ICON.arrow(); arrow.classList.add('rw__cta-arrow');
       var sp = ICON.spin(16, 1.8); sp.classList.add('rw__ic-spin');
@@ -484,7 +558,11 @@
       name.textContent = item.name;
       var price = el('span', 'rw__price');
       var pv = d.createElement('span');
-      pv.textContent = money.format(item.price);
+      /* Tagged so a sale arriving after this card was drawn can repaint
+         the figure without rebuilding the runway under the shopper. */
+      pv.setAttribute('data-rw-price', item.id);
+      pv.setAttribute('data-rw-base', String(Number(item.price) || 0));
+      pv.textContent = money.format(salePriceOf(item));
       price.appendChild(pv);
       info.appendChild(type); info.appendChild(name); info.appendChild(price);
       li.appendChild(info);
@@ -521,7 +599,9 @@
       var ptitle = el('span', 'rw__picker-title');
       ptitle.textContent = item.name;
       var pprice = el('span', 'rw__picker-price');
-      pprice.textContent = money.format(item.price);
+      pprice.setAttribute('data-rw-price', item.id);
+      pprice.setAttribute('data-rw-base', String(Number(item.price) || 0));
+      pprice.textContent = money.format(salePriceOf(item));
       pmeta.appendChild(ptitle);
       pmeta.appendChild(d.createElement('br'));
       pmeta.appendChild(pprice);

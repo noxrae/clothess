@@ -4,10 +4,10 @@
    everything a customer does once they are in.
    All database and customer text is inserted with textContent.
 ------------------------------------------------------------------- */
-import { addresses, wishlist, newsletterSignup, myOrders } from './db.js';
+import { addresses, wishlist, newsletterSignup, myOrders, campaigns } from './db.js';
 import { currentUser } from './sb.js';
 import { money } from './config.js';
-import { productCard, showState } from './storefront.js';
+import { productCard, showState, setSaleMap } from './storefront.js';
 import { h } from './dom.js';
 
 const $ = (id) => document.getElementById(id);
@@ -280,7 +280,16 @@ async function loadWishlist() {
   const host = $('wish-body');
   host.replaceChildren(h('p', 'bag-note', 'Loading…'));
   let rows;
-  try { rows = await wishlist.list(); }
+  try {
+    /* The saved pieces are the same cards as the shop grid, so they
+       must quote the same prices. The sale read is shared with the rest
+       of the page and never allowed to hold the list up. */
+    const [list] = await Promise.all([
+      wishlist.list(),
+      campaigns.liveDiscounts().then(setSaleMap).catch(() => {})
+    ]);
+    rows = list;
+  }
   catch (err) {
     console.warn('Wishlist failed to load:', err);
     showState(host, { title: 'We could not load your saved pieces', text: 'Please try again.',

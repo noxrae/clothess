@@ -201,7 +201,7 @@
       if (!hit) return;
       var item = hit.item;
       var size = hit.variant.o[0];
-      sum += item.price * entry.quantity;
+      sum += priceOf(item) * entry.quantity;
 
       var url = safeUrl(item.url);
 
@@ -223,7 +223,7 @@
 
       var meta = d.createElement('p');
       meta.textContent = 'Size ' + size + ' · Quantity ' + entry.quantity +
-        ' · ' + money.format(item.price);
+        ' · ' + money.format(priceOf(item));
       det.appendChild(meta);
 
       var link = d.createElement('a');
@@ -319,6 +319,24 @@
     if (!silent) notify();
   }
 
+  /* The price a piece is being sold at right now.
+
+     A running sale is published on the window by sale-sync.js, which
+     reads it from the database; with nothing published -- a page that
+     does not load it, or a read that failed -- every price here is the
+     usual one, which is the safe way round.
+
+     What this returns is a quotation either way. The order is priced
+     inside the database when it is created, so nothing shown here can
+     change what is charged. But quoting the full price for a piece that
+     will be charged less is a confusing way to be right. */
+  function priceOf(item) {
+    var pct = Number((w.PurestanceSale || {})[item && item.id]) || 0;
+    var base = Number(item && item.price) || 0;
+    if (!(pct > 0) || pct >= 100) return base;
+    return Math.round(base * (1 - pct / 100) * 100) / 100;
+  }
+
   /* loadCatalog() memoises its index. Items registered later -- the
      products fetched for a restored bag, say -- are invisible to it
      until it is thrown away. */
@@ -336,6 +354,7 @@
     remove: remove,
     replaceAll: replaceAll,
     refreshCatalog: refreshCatalog,
+    priceOf: priceOf,
     toast: toast,
     entries: function () { return entries.slice(); },
     setQuantity: setQuantity,

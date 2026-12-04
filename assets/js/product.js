@@ -1,13 +1,13 @@
 /* ------------------------------------------------------------------
    Product detail, backed by Supabase (products.bySlug).
 ------------------------------------------------------------------- */
-import { looks } from './db.js';
+import { looks, campaigns } from './db.js';
 import { mountReviews, stars } from './reviews.js';
 import { mountWishlistButton } from './wishlist.js';
 import { mountSizeGuide } from './size-chart.js';
 import {
-  products, esc, sortedImages, safeSrc, priceHTML, buildPurchase,
-  productCard, showState, showError, inStock
+  products, esc, sortedImages, safeSrc, priceHTMLFor, buildPurchase,
+  productCard, showState, showError, inStock, setSaleMap, saleOff
 } from './storefront.js';
 
 const slug = new URLSearchParams(location.search).get('slug');
@@ -65,7 +65,10 @@ function render(p) {
       `<p class="pdp__type">${esc(p.category?.name || '')}</p>` +
       `<h1 class="pdp__name">${esc(p.title)}</h1>` +
       '<a class="pdp__rating" href="#reviews" data-rating hidden></a>' +
-      `<p class="pdp__price">${priceHTML(p.base_price, p.compare_at_price)}</p>` +
+      `<p class="pdp__price">${priceHTMLFor(p)}</p>` +
+      (saleOff(p.id) > 0
+        ? `<p class="pdp__saleline">${Math.round(saleOff(p.id))}% off — the sale price is applied at checkout.</p>`
+        : '') +
       (p.short_description ? `<p class="pdp__blurb">${esc(p.short_description)}</p>` : '') +
       '<div data-buy></div>' +
       (p.description ? `<div class="pdp__desc">${paragraphs(p.description)}</div>` : '') +
@@ -194,8 +197,15 @@ async function showReviews(p) {
 async function main() {
   if (!slug) { notFound(); return; }
   try {
-    const p = await products.bySlug(slug);
+    /* Both at once. A sale that cannot be read is not a reason to
+       withhold the product -- it just shows its usual price, which is
+       the price the database would charge anyway. */
+    const [p, sale] = await Promise.all([
+      products.bySlug(slug),
+      campaigns.liveDiscounts().catch(() => ({}))
+    ]);
     if (!p || p.status !== 'active') { notFound(); return; }
+    setSaleMap(sale);
     render(p);
     completeTheLook(p);
     showReviews(p);

@@ -25,6 +25,7 @@ const NAV = [
   { label: 'Website', items: [
     { href: 'lookbook.html', text: 'Lookbook' },
     { href: 'home.html',     text: 'Home page' },
+    { href: 'campaigns.html', text: 'Sale pages' },
     { href: 'pages.html',    text: 'Policy pages' }
   ]},
   { label: 'Sales', items: [

@@ -46,7 +46,7 @@
         if (!hit) return;
         var item = hit.item;
         var size = hit.variant.o[0];
-        var line = item.price * entry.quantity;
+        var line = bag.priceOf(item) * entry.quantity;
         subtotal += line;
 
         var row = d.createElement('div');

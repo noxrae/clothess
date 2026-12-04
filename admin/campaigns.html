@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sale pages — Purestance admin</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Jost:wght@300;400;500&display=swap">
+<link rel="stylesheet" href="assets/admin.css">
+<style>
+.camp { display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:22px; align-items:start; }
+@media (max-width:1100px){ .camp{ grid-template-columns:1fr; } }
+.camp__row { display:flex; gap:14px; align-items:center; padding:14px 0; border-bottom:1px solid var(--line); }
+.camp__row:last-child { border-bottom:0; }
+.camp__row.is-sel { background:#f2f0ee; }
+.camp__name { font-weight:500; }
+.camp__meta { font-size:12.5px; color:var(--muted); }
+.camp__grow { flex:1; min-width:0; }
+.banner-prev { width:100%; aspect-ratio:3/1; object-fit:cover; border:1px solid var(--line); border-radius:8px; background:#f2f0ee; }
+.picker { max-height:300px; overflow:auto; border:1px solid var(--line); border-radius:8px; padding:6px; }
+.picker label { display:flex; gap:9px; align-items:center; padding:7px 8px; border-radius:6px; cursor:pointer; font-size:13.5px; }
+.picker label:hover { background:#f2f0ee; }
+.picker input { margin:0; }
+.state-live { background:#e6f4ea; color:#1f6f43; }
+.state-draft { background:#f2f0ee; color:#66625c; }
+.state-ended { background:#f6ece9; color:#a12b20; }
+.state-wait { background:#fdf8ec; color:#8a6400; }
+.warnbox { border:1px solid #e0c389; background:#fdf8ec; border-radius:8px; padding:12px 14px; font-size:13px; margin:0 0 14px; }
+</style>
+</head>
+<body>
+<main class="main" id="main">
+  <div class="topbar">
+    <div>
+      <h1>Sale pages</h1>
+      <p class="purpose">A page of its own for a festival or a special sale. The pieces you choose stay in your normal shop the whole time — a sale page only gathers them, gives them a look, and takes a percentage off while it runs.</p>
+    </div>
+    <div class="topbar__actions">
+      <button class="btn btn--solid" type="button" id="new">New sale page</button>
+    </div>
+  </div>
+
+  <div class="camp">
+    <div class="card">
+      <h2 class="card__title">Your sale pages</h2>
+      <p class="card__sub">Only a page that is <strong>live</strong> and inside its dates can be seen by shoppers. Everything else is invisible — a page you are still preparing cannot be found by guessing its address.</p>
+      <div id="list" class="loading">Loading…</div>
+    </div>
+
+    <div class="card" id="editor" hidden>
+      <h2 class="card__title" id="ed-title">New sale page</h2>
+
+      <div id="ed-warn" class="warnbox" hidden></div>
+
+      <div class="field"><label for="f-title">Name</label>
+        <input type="text" id="f-title" maxlength="80" placeholder="Diwali Edit">
+        <p class="hint">Shown as the heading on the page.</p></div>
+
+      <div class="field"><label for="f-slug">Web address</label>
+        <input type="text" id="f-slug" maxlength="80" placeholder="diwali-edit">
+        <p class="hint" id="slug-hint"></p></div>
+
+      <div class="field"><label for="f-headline">Headline</label>
+        <input type="text" id="f-headline" maxlength="120" placeholder="Thirty per cent off, five days only"></div>
+
+      <div class="field"><label for="f-blurb">A line or two</label>
+        <textarea id="f-blurb" rows="3" maxlength="400"></textarea></div>
+
+      <div class="field"><label for="f-banner">Banner image</label>
+        <img id="banner-prev" class="banner-prev" alt="" hidden>
+        <input type="file" id="f-banner" accept="image/*">
+        <p class="hint">Wide and short — about 1800 × 600. Optional.</p></div>
+
+      <div class="field"><label for="f-accent">Accent colour</label>
+        <input type="color" id="f-accent" value="#8a1c1c" style="height:40px;width:80px;padding:3px">
+        <p class="hint">Used for the banner text and the countdown.</p></div>
+
+      <div class="field"><label for="f-pct">Discount</label>
+        <input type="number" id="f-pct" min="0" max="90" step="1" value="0">
+        <p class="hint">Percent off, while the sale runs. Your products' own prices are never changed, so when the sale ends the real price simply returns.</p></div>
+
+      <div class="row">
+        <div class="field"><label for="f-from">Starts</label>
+          <input type="datetime-local" id="f-from">
+          <p class="hint">Leave empty to start as soon as it is live.</p></div>
+        <div class="field"><label for="f-to">Ends</label>
+          <input type="datetime-local" id="f-to">
+          <p class="hint">Leave empty to run until you stop it.</p></div>
+      </div>
+
+      <div class="field"><label for="f-state">Status</label>
+        <select id="f-state">
+          <option value="draft">Draft — nobody can see it</option>
+          <option value="live">Live — visible inside its dates</option>
+          <option value="ended">Ended — stopped, whatever the dates say</option>
+        </select>
+        <p class="hint" id="state-hint"></p></div>
+
+      <div class="field"><label>Pieces in this sale</label>
+        <p class="hint" style="margin-top:0">They stay in your normal shop as well. Nothing is moved, and stock is still managed in one place on <a href="inventory.html" style="text-decoration:underline">Stock levels</a>.</p>
+        <div class="picker" id="picker">Loading…</div>
+      </div>
+
+      <div class="row" style="margin-top:18px">
+        <button class="btn btn--solid" type="button" id="save">Save</button>
+        <button class="btn" type="button" id="view" hidden>View page ↗</button>
+        <button class="btn" type="button" id="del" hidden style="margin-left:auto;color:#a12b20">Delete</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script type="module">
+import { mountShell, reportError, toast, el, fmtDateTime, emptyState } from './assets/shell.js';
+import { campaigns, campaignRunning, products } from '../assets/js/db.js';
+import { uploadImage, slugify } from '../../assets/js/sb.js';
+
+const profile = await mountShell();
+if (profile) {
+  const $ = (id) => document.getElementById(id);
+  let all = [];
+  let allProducts = [];
+  let current = null;        /* the row being edited, or null for a new one */
+  let bannerUrl = '';
+
+  /* What a shopper would see right now. The database decides this for
+     real; this is the same rule, shown so the admin is never guessing. */
+  function statePill(c) {
+    if (c.state === 'draft') return ['state-draft', 'Draft'];
+    if (c.state === 'ended') return ['state-ended', 'Ended'];
+    if (campaignRunning(c)) return ['state-live', 'Live now'];
+    const from = c.starts_at ? Date.parse(c.starts_at) : null;
+    if (from && from > Date.now()) return ['state-wait', 'Starts ' + fmtDateTime(c.starts_at)];
+    return ['state-ended', 'Finished'];
+  }
+
+  function describe(c) {
+    const bits = [];
+    if (Number(c.discount_percent) > 0) bits.push(Math.round(c.discount_percent) + '% off');
+    if (c.starts_at) bits.push('from ' + fmtDateTime(c.starts_at));
+    if (c.ends_at) bits.push('until ' + fmtDateTime(c.ends_at));
+    return bits.join(' · ') || 'No discount, no dates';
+  }
+
+  function renderList() {
+    if (!all.length) {
+      $('list').className = 'empty';
+      $('list').replaceChildren(...emptyState(
+        'No sale pages yet',
+        'Make one for a festival or a special sale. It stays invisible until you set it live, so you can prepare it in your own time.',
+        el('button', { class: 'btn', type: 'button', onclick: () => startNew() }, 'New sale page')));
+      return;
+    }
+    $('list').className = '';
+    $('list').replaceChildren(...all.map((c) => {
+      const [cls, label] = statePill(c);
+      return el('div', {
+        class: 'camp__row' + (current && current.id === c.id ? ' is-sel' : ''),
+        style: 'cursor:pointer', onclick: () => edit(c.id) },
+        el('div', { class: 'camp__grow' },
+          el('div', { class: 'camp__name' }, c.title),
+          el('div', { class: 'camp__meta' }, describe(c))),
+        el('span', { class: 'pill ' + cls }, label));
+    }));
+  }
+
+  function renderPicker(chosen) {
+    const set = new Set(chosen || []);
+    if (!allProducts.length) {
+      $('picker').replaceChildren(el('p', { class: 'hint' }, 'No products yet.'));
+      return;
+    }
+    $('picker').replaceChildren(...allProducts.map((p) => {
+      const cb = el('input', { type: 'checkbox', value: p.id });
+      cb.checked = set.has(p.id);
+      return el('label', {}, cb,
+        el('span', {}, p.title),
+        el('span', { class: 'camp__meta', style: 'margin-left:auto' },
+          p.status === 'active' ? '' : p.status));
+    }));
+  }
+
+  function chosenIds() {
+    return Array.from($('picker').querySelectorAll('input:checked')).map((i) => i.value);
+  }
+
+  function toLocal(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+  const fromLocal = (v) => (v ? new Date(v).toISOString() : null);
+
+  function paintStateHint() {
+    const s = $('f-state').value;
+    $('state-hint').textContent =
+      s === 'draft' ? 'Nobody but you can see this page, whatever the dates say.'
+      : s === 'ended' ? 'Stopped. The page is gone and the normal prices are back, whatever the dates say.'
+      : 'Visible to shoppers, but only between the dates above.';
+  }
+  $('f-state').addEventListener('change', paintStateHint);
+
+  function startNew() {
+    current = null;
+    bannerUrl = '';
+    $('editor').hidden = false;
+    $('ed-title').textContent = 'New sale page';
+    $('f-title').value = ''; $('f-slug').value = '';
+    $('f-headline').value = ''; $('f-blurb').value = '';
+    $('f-accent').value = '#8a1c1c'; $('f-pct').value = '0';
+    $('f-from').value = ''; $('f-to').value = '';
+    $('f-state').value = 'draft';
+    $('banner-prev').hidden = true;
+    $('del').hidden = true; $('view').hidden = true;
+    $('ed-warn').hidden = true;
+    paintStateHint();
+    renderPicker([]);
+    renderList();
+    $('f-title').focus();
+  }
+
+  async function edit(id) {
+    const c = all.find((x) => x.id === id);
+    if (!c) return;
+    current = c;
+    bannerUrl = c.banner_url || '';
+    $('editor').hidden = false;
+    $('ed-title').textContent = c.title;
+    $('f-title').value = c.title || '';
+    $('f-slug').value = c.slug || '';
+    $('f-headline').value = c.headline || '';
+    $('f-blurb').value = c.blurb || '';
+    $('f-accent').value = c.accent_colour || '#8a1c1c';
+    $('f-pct').value = String(Number(c.discount_percent) || 0);
+    $('f-from').value = toLocal(c.starts_at);
+    $('f-to').value = toLocal(c.ends_at);
+    $('f-state').value = c.state;
+    $('banner-prev').hidden = !bannerUrl;
+    if (bannerUrl) $('banner-prev').src = bannerUrl;
+    $('del').hidden = false;
+    $('view').hidden = !campaignRunning(c);
+    $('ed-warn').hidden = true;
+    paintStateHint();
+    renderList();
+
+    $('picker').textContent = 'Loading…';
+    try {
+      const chosen = await campaigns.productsOf(id);
+      renderPicker(chosen.map((p) => p.id));
+    } catch (err) { reportError(err); renderPicker([]); }
+  }
+
+  $('f-title').addEventListener('input', () => {
+    if (current) return;                  /* never silently move a live address */
+    $('f-slug').value = slugify($('f-title').value);
+    paintSlug();
+  });
+  $('f-slug').addEventListener('input', paintSlug);
+  function paintSlug() {
+    const s = $('f-slug').value.trim();
+    $('slug-hint').textContent = s
+      ? 'Your page will be at …/campaign.html?sale=' + s
+      : 'Letters, numbers and dashes.';
+  }
+
+  $('f-banner').addEventListener('change', async () => {
+    const file = $('f-banner').files[0];
+    if (!file) return;
+    try {
+      toast('Uploading…');
+      bannerUrl = await uploadImage('content', file, 'campaigns');
+      $('banner-prev').src = bannerUrl;
+      $('banner-prev').hidden = false;
+      toast('Banner uploaded. Press Save to keep it.');
+    } catch (err) { reportError(err); }
+  });
+
+  $('new').addEventListener('click', startNew);
+
+  $('view').addEventListener('click', () => {
+    const slug = $('f-slug').value.trim();
+    if (slug) window.open('../campaign.html?sale=' + encodeURIComponent(slug), '_blank', 'noopener');
+  });
+
+  $('save').addEventListener('click', async () => {
+    const title = $('f-title').value.trim();
+    const slug = slugify($('f-slug').value.trim() || title);
+    const pct = Math.max(0, Math.min(90, Number($('f-pct').value) || 0));
+    const from = fromLocal($('f-from').value);
+    const to = fromLocal($('f-to').value);
+    const state = $('f-state').value;
+    const ids = chosenIds();
+
+    const warn = $('ed-warn');
+    warn.hidden = true;
+
+    if (!title) { warn.hidden = false; warn.textContent = 'Give the sale a name.'; return; }
+    if (!slug) { warn.hidden = false; warn.textContent = 'Give the sale a web address.'; return; }
+    if (from && to && Date.parse(to) <= Date.parse(from)) {
+      warn.hidden = false; warn.textContent = 'The end has to come after the start.'; return;
+    }
+    /* Setting a page live with nothing in it publishes an empty shop
+       window. Worth stopping, not worth a dialog. */
+    if (state === 'live' && !ids.length) {
+      warn.hidden = false;
+      warn.textContent = 'Choose at least one piece before setting this live — otherwise the page would be empty.';
+      return;
+    }
+
+    const row = {
+      slug, title,
+      headline: $('f-headline').value.trim() || null,
+      blurb: $('f-blurb').value.trim() || null,
+      banner_url: bannerUrl || null,
+      accent_colour: $('f-accent').value || null,
+      discount_percent: pct,
+      starts_at: from, ends_at: to, state
+    };
+
+    $('save').disabled = true;
+    try {
+      const saved = current ? await campaigns.update(current.id, row)
+                            : await campaigns.create(row);
+      await campaigns.setProducts(saved.id, ids);
+      toast('Saved.');
+      all = await campaigns.list();
+      await edit(saved.id);
+    } catch (err) {
+      if (err && err.code === '23505') {
+        warn.hidden = false;
+        warn.textContent = 'Another sale page already uses that web address. Choose a different one.';
+      } else { reportError(err); }
+    } finally { $('save').disabled = false; }
+  });
+
+  $('del').addEventListener('click', async () => {
+    if (!current) return;
+    /* A sale page holds no products of its own, so deleting it takes
+       nothing with it -- say so, so the question is easy to answer. */
+    if (!confirm(`Delete "${current.title}"?\n\nYour products and their stock are not touched; ` +
+                 'they stay in the shop exactly as they are. Only this page goes.')) return;
+    try {
+      await campaigns.remove(current.id);
+      toast('Sale page deleted.');
+      current = null;
+      $('editor').hidden = true;
+      all = await campaigns.list();
+      renderList();
+    } catch (err) { reportError(err); }
+  });
+
+  try {
+    [all, allProducts] = await Promise.all([
+      campaigns.list(),
+      products.list({ limit: 200 })
+    ]);
+    renderList();
+  } catch (err) {
+    reportError(err);
+    $('list').textContent =
+      'Could not load your sale pages. If this is the first time, run db/015_campaigns.sql in Supabase.';
+  }
+}
+</script>
+</body>
+</html>

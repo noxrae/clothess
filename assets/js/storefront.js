@@ -95,6 +95,35 @@ export function priceHTML(price, compare) {
     ? `${base} <s class="price__was">${esc(money.format(Number(compare)))}</s>` : base;
 }
 
+/* ---- a sale that is running right now -------------------------------
+   One read fills this map (product id -> percent off) and every grid on
+   the site then draws the sale price without each page having to know
+   that sales exist.
+
+   What is drawn here is a quotation, never a promise. The price that is
+   actually charged is recomputed inside the database at the moment the
+   order is created, so a tab left open past the end of a sale cannot
+   buy at the old price -- and an empty map, which is also what a failed
+   read leaves behind, simply shows the usual prices. Failing towards
+   full price is the only safe direction for this to fail in.
+--------------------------------------------------------------------- */
+/* Kept on the window, not in a module variable, because bag.js,
+   cart.js and runway.js are classic scripts that cannot import this
+   file and must quote the same prices these cards do. One map, one
+   source, whichever script asks. */
+export function setSaleMap(m) { window.PurestanceSale = m || {}; }
+export const saleOff = (id) => Number((window.PurestanceSale || {})[id]) || 0;
+export const salePriceOf = (base, pct) =>
+  Math.round((Number(base) || 0) * (1 - pct / 100) * 100) / 100;
+
+/* The price pair for a product, with any running sale applied. */
+export function priceHTMLFor(p) {
+  const pct = saleOff(p.id);
+  if (pct <= 0) return priceHTML(p.base_price, p.compare_at_price);
+  return `<span class="price__now is-sale">${esc(money.format(salePriceOf(p.base_price, pct)))}</span> ` +
+    `<s class="price__was">${esc(money.format(Number(p.base_price) || 0))}</s>`;
+}
+
 export function productCard(p, i = 0) {
   const li = document.createElement('li');
   li.className = 'card';
@@ -104,11 +133,14 @@ export function productCard(p, i = 0) {
     `<a class="card__link" href="product.html?slug=${encodeURIComponent(p.slug)}">` +
       `<span class="card__media"><img src="${esc(imageOf(p))}" alt="${esc(p.title)}" ` +
         `loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async" width="400" height="500">` +
-        (sold ? '<span class="card__flag">Sold out</span>' : '') + '</span>' +
+        (sold ? '<span class="card__flag">Sold out</span>'
+              : saleOff(p.id) > 0
+                ? `<span class="card__flag card__flag--sale">${Math.round(saleOff(p.id))}% off</span>`
+                : '') + '</span>' +
       '<span class="card__body">' +
         `<span class="card__type">${esc(p.category?.name || '')}</span>` +
         `<span class="card__name">${esc(p.title)}</span>` +
-        `<span class="card__price">${priceHTML(p.base_price, p.compare_at_price)}</span>` +
+        `<span class="card__price">${priceHTMLFor(p)}</span>` +
       '</span></a>';
   return li;
 }

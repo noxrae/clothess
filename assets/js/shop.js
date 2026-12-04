@@ -3,8 +3,9 @@
    Category + search are server-side filters; in-stock and sort are
    applied client-side on the fetched page.
 ------------------------------------------------------------------- */
-import { categories, products as productsDb } from './db.js';
-import { productCard, inStock, showState, showError } from './storefront.js';
+import { categories, products as productsDb, campaigns } from './db.js';
+import { productCard, inStock, showState, showError,
+         setSaleMap, saleOff, salePriceOf } from './storefront.js';
 
 const grid = document.querySelector('[data-grid]');
 const bar = document.querySelector('[data-filters]');
@@ -76,7 +77,13 @@ function clearFilters() {
 function render() {
   grid.removeAttribute('aria-busy');
   let list = rows.filter((p) => !onlyStock || inStock(p));
-  const price = (p) => Number(p.base_price) || 0;
+  /* Sort on what the shopper is being asked to pay. Sorting a sale by
+     the full price puts a discounted piece in the wrong place in
+     "price, low to high", which reads as a broken sort. */
+  const price = (p) => {
+    const pct = saleOff(p.id);
+    return pct > 0 ? salePriceOf(p.base_price, pct) : (Number(p.base_price) || 0);
+  };
   if (sort === 'price-asc') list.sort((a, b) => price(a) - price(b));
   else if (sort === 'price-desc') list.sort((a, b) => price(b) - price(a));
   else if (sort === 'name') list.sort((a, b) => a.title.localeCompare(b.title));
@@ -138,12 +145,21 @@ searchEl.closest('form')?.addEventListener('submit', (e) => e.preventDefault());
 
 (async function init() {
   renderChips();
-  try {
-    cats = await categories.list();
+  /* Both reads at once, and neither is allowed to stop the shop: no
+     categories still lists everything, and no sale map just shows the
+     usual prices. */
+  const [catRes, saleRes] = await Promise.allSettled([
+    categories.list(),
+    campaigns.liveDiscounts()
+  ]);
+  if (catRes.status === 'fulfilled') {
+    cats = catRes.value;
     if (activeSlug && !cats.some((c) => c.slug === activeSlug)) activeSlug = '';
-  } catch (err) {
-    console.warn('Categories failed:', err);
+  } else {
+    console.warn('Categories failed:', catRes.reason);
   }
+  if (saleRes.status === 'fulfilled') setSaleMap(saleRes.value);
+  else console.warn('Sale prices unavailable:', saleRes.reason);
   renderChips();
   load();
 })();

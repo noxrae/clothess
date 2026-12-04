@@ -39,6 +39,18 @@ let payMethod = 'online';
 /* Bag lines the local catalog cache could not describe, priced from the
    database instead. Keyed by variant id. */
 let fetched = {};
+
+/* A running sale, published by sale-sync.js once it has read it. The
+   totals here are a quotation either way -- every price is recomputed
+   in Postgres when the order is created -- but a summary that quotes
+   more than we are about to charge reads as a mistake. If the sale is
+   never published, these are simply the usual prices. */
+function sale(productId, price) {
+  const pct = Number((window.PurestanceSale || {})[productId]) || 0;
+  const base = Number(price) || 0;
+  if (!(pct > 0) || pct >= 100) return base;
+  return Math.round(base * (1 - pct / 100) * 100) / 100;
+}
 let unpriced = 0;
 
 /* ---------------- small helpers ---------------- */
@@ -243,10 +255,11 @@ function renderSummary() {
     /* Prefer the cache (it knows the option's name, e.g. "Size"), then
        the copy fetched from the database, and only then give up. */
     const line = hit
-      ? { price: hit.item.price, name: hit.item.name, image: hit.item.image,
+      ? { price: sale(hit.item.id, hit.item.price), name: hit.item.name,
+          image: hit.item.image,
           label: `${hit.item.optionName} ${hit.variant.o[0]}` }
       : alt
-        ? { price: alt.price, name: alt.name, image: alt.image,
+        ? { price: sale(alt.productId, alt.price), name: alt.name, image: alt.image,
             label: alt.size ? `Size ${alt.size}` : '' }
         : null;
 
@@ -640,6 +653,9 @@ async function boot() {
   form.addEventListener('submit', onSubmit);
 
   renderSummary();
+
+  /* sale-sync.js may land after this first draw; re-price when it does. */
+  window.addEventListener('purestance:sale', renderSummary);
 
   /* Anything the cache could not describe is looked up once, here. A
      failure is not fatal: the line simply stays unpriced and the note

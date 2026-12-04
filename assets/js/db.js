@@ -441,7 +441,7 @@ export const variants = {
     if (!list.length) return {};
     const rows = unwrap(await sb.from('product_variants')
       .select(`id, price,
-               products(title, product_images(url, is_primary, position)),
+               products(id, title, product_images(url, is_primary, position)),
                variant_option_values(product_option_values(value))`)
       .in('id', list));
     const out = {};
@@ -451,6 +451,9 @@ export const variants = {
                   ((a.position ?? 0) - (b.position ?? 0)));
       const vov = (r.variant_option_values || [])[0];
       out[r.id] = {
+        /* Carried so a running sale can be applied to this line too --
+           the cache's copy knows its product, this one has to be told. */
+        productId: (r.products && r.products.id) || '',
         price: Number(r.price) || 0,
         name: (r.products && r.products.title) || 'Piece from your bag',
         size: (vov && vov.product_option_values && vov.product_option_values.value) || '',
@@ -614,6 +617,139 @@ export const settings = {
   async set(key, value) {
     return unwrap(await sb.from('settings')
       .upsert({ key, value }, { onConflict: 'key' }).select().single());
+  }
+};
+
+/* ==================================================================
+   CAMPAIGNS — festival and special-sale pages
+
+   A campaign references products that stay in the normal shop the
+   whole time. Nothing here ever edits a product or its stock, so
+   ending a campaign moves nothing. Needs db/015_campaigns.sql.
+
+   RLS lets the public read a campaign only while it is running, so the
+   storefront reads here are the same calls the admin makes; the
+   database decides what comes back.
+   ================================================================== */
+const CAMPAIGN_COLS =
+  'id, slug, title, headline, blurb, banner_url, accent_colour, ' +
+  'discount_percent, starts_at, ends_at, state, created_at, updated_at';
+
+/* Both must hold, exactly as campaign_running() in the database says:
+   the admin set it live AND the clock is inside the window. Repeated
+   here only so the admin can show the state without a round trip --
+   the database remains the authority, and the price is computed there. */
+export function campaignRunning(c, now = Date.now()) {
+  if (!c || c.state !== 'live') return false;
+  const from = c.starts_at ? Date.parse(c.starts_at) : null;
+  const to = c.ends_at ? Date.parse(c.ends_at) : null;
+  if (from !== null && !(from <= now)) return false;
+  if (to !== null && !(to > now)) return false;
+  return true;
+}
+
+const NO_CAMPAIGNS = 'purestance-no-campaigns';
+let discountsOnce = null;
+
+export const campaigns = {
+  async list() {
+    return unwrap(await sb.from('campaigns').select(CAMPAIGN_COLS)
+      .order('created_at', { ascending: false })) || [];
+  },
+
+  async get(id) {
+    return unwrap(await sb.from('campaigns').select(CAMPAIGN_COLS)
+      .eq('id', id).maybeSingle());
+  },
+
+  /* The storefront's read. Returns null for a campaign that is not
+     running, because RLS simply does not serve one. */
+  async bySlug(slug) {
+    return unwrap(await sb.from('campaigns').select(CAMPAIGN_COLS)
+      .eq('slug', slug).maybeSingle());
+  },
+
+  async create(row) {
+    return unwrap(await sb.from('campaigns').insert(row).select(CAMPAIGN_COLS).single());
+  },
+
+  async update(id, patch) {
+    return unwrap(await sb.from('campaigns').update(patch).eq('id', id)
+      .select(CAMPAIGN_COLS).single());
+  },
+
+  async remove(id) {
+    return unwrap(await sb.from('campaigns').delete().eq('id', id).select());
+  },
+
+  /* ---- the products a campaign gathers ---- */
+  async productsOf(campaignId) {
+    const rows = unwrap(await sb.from('campaign_products')
+      .select(`position, product:products(
+                 id, slug, title, base_price, compare_at_price, status,
+                 category:categories(name, slug),
+                 images:product_images(url, position, is_primary),
+                 variants:product_variants(id, stock_quantity, price))`)
+      .eq('campaign_id', campaignId)
+      .order('position', { ascending: true })) || [];
+    return rows.map((r) => r.product).filter(Boolean);
+  },
+
+  async setProducts(campaignId, productIds) {
+    const ids = [...new Set((productIds || []).filter(Boolean))];
+    if (ids.length) {
+      const { error } = await sb.from('campaign_products').upsert(
+        ids.map((id, i) => ({ campaign_id: campaignId, product_id: id, position: i })),
+        { onConflict: 'campaign_id,product_id' });
+      if (error) throw error;
+    }
+    let gone = sb.from('campaign_products').delete().eq('campaign_id', campaignId);
+    if (ids.length) gone = gone.not('product_id', 'in', '(' + ids.join(',') + ')');
+    const { error } = await gone;
+    if (error) throw error;
+  },
+
+  /* Which products are on sale right now, and by how much. One read,
+     used by the shop grid and the product page to show a struck-through
+     price. An empty answer means no sale is running, which is also what
+     a failed read looks like -- the shop then simply shows its normal
+     prices, which is the safe way round. */
+  async liveDiscounts() {
+    /* Several places want this on the same page load -- the shop grid,
+       the bag, checkout. Share the one request rather than making the
+       same read three times; deliberately per page load, so a sale that
+       ends is not quoted from a cache on the next view. */
+    /* Until db/015 has been applied the table is not there at all, and
+       asking for it on every page view is a 404 in the console of a
+       live shop. Note the one refusal for the rest of the tab's life
+       and stop asking; a fresh tab tries again, so it heals itself the
+       moment the migration is run. */
+    try { if (sessionStorage.getItem(NO_CAMPAIGNS) === '1') return {}; }
+    catch (e) { /* private mode: just ask again */ }
+
+    if (!discountsOnce) {
+      discountsOnce = this._readDiscounts().catch((err) => {
+        discountsOnce = null;   /* an ordinary failure must not be cached */
+        if (err && (err.code === 'PGRST205' || err.code === '42P01')) {
+          try { sessionStorage.setItem(NO_CAMPAIGNS, '1'); } catch (e) { /* private mode */ }
+        }
+        throw err;
+      });
+    }
+    return discountsOnce;
+  },
+
+  async _readDiscounts() {
+    const rows = unwrap(await sb.from('campaign_products')
+      .select('product_id, campaign:campaigns(discount_percent, state, starts_at, ends_at)')) || [];
+    const out = {};
+    rows.forEach((r) => {
+      const c = r.campaign;
+      if (!campaignRunning(c)) return;
+      const pct = Number(c.discount_percent) || 0;
+      if (pct > (out[r.product_id] || 0)) out[r.product_id] = pct;
+    });
+    return out;
   }
 };
 

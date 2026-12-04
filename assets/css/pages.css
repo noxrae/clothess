@@ -491,6 +491,16 @@
 }
 .price__was { margin-left: 6px; color: #66625c; font-size: .9em; }
 
+/* A price that a running sale has brought down. */
+.price__now.is-sale { color: #8a1c1c; font-weight: 500; }
+.card__flag--sale { background: #8a1c1c; color: #fff; }
+.pdp__saleline {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #8a1c1c;
+}
+
 /* shop tools */
 .shop__tools { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .shop__search input {
@@ -845,4 +855,140 @@
 @media (max-width: 560px) {
   .sizechart__dlg { padding: 20px 16px; }
   .sizechart th, .sizechart td { padding: 9px 8px; font-size: 12px; }
+}
+
+/* ------------------------------------------------------------------
+   Campaign page (campaign.html)
+
+   The accent colour comes from the database, so it can be anything the
+   admin picked -- including something that would be unreadable against
+   white text. It is only ever used behind text that carries its own
+   dark scrim, or as a thin rule, never as a text colour, so no choice
+   of theirs can make the page unreadable.
+------------------------------------------------------------------- */
+.cmp__head {
+  position: relative;
+  margin: 0 0 48px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--cmp-accent, #8a1c1c) 8%, #fff);
+}
+.cmp__head.has-banner { background: #151413; }
+
+.cmp__banner {
+  display: block;
+  width: 100%;
+  height: clamp(200px, 38vw, 420px);
+  object-fit: cover;
+  /* Dimmed so the copy sitting on top keeps its contrast whatever the
+     admin uploaded. */
+  opacity: .62;
+}
+
+.cmp__headtext {
+  padding: 44px 36px;
+  max-width: 62ch;
+}
+.cmp__head.has-banner .cmp__headtext {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 36px;
+  color: #fff;
+  background: linear-gradient(to top, rgb(12 10 8 / .78), rgb(12 10 8 / 0));
+}
+
+.cmp__badge {
+  display: inline-block;
+  margin: 0 0 14px;
+  padding: 7px 13px;
+  border-radius: 30px;
+  background: var(--cmp-accent, #8a1c1c);
+  color: #fff;
+  font-size: 10px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+.cmp__title {
+  margin: 0;
+  font-family: 'Bodoni Moda', Georgia, serif;
+  font-size: clamp(30px, 5vw, 54px);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -.01em;
+}
+.cmp__headline {
+  margin: 14px 0 0;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.cmp__blurb {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #66625c;
+  max-width: 54ch;
+  overflow-wrap: anywhere;
+}
+.cmp__head.has-banner .cmp__blurb { color: rgb(255 255 255 / .82); }
+
+/* ---- countdown ---- */
+.cmp__cd {
+  display: flex;
+  align-items: baseline;
+  gap: 6px 4px;
+  flex-wrap: wrap;
+  margin: 22px 0 0;
+  /* A ticking number must not shuffle the letters beside it every
+     second, so the digits keep a fixed width. */
+  font-variant-numeric: tabular-nums;
+}
+.cmp__cd-n {
+  min-width: 2ch;
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1;
+}
+.cmp__cd-l {
+  margin-right: 14px;
+  font-size: 10px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: #66625c;
+}
+.cmp__cd-l:last-child { margin-right: 0; }
+.cmp__head.has-banner .cmp__cd-l { color: rgb(255 255 255 / .72); }
+
+/* ---- prices on the cards ----
+   Inside a campaign page the sale ink follows the campaign's accent,
+   which has already been darkened to stay readable. Elsewhere it is the
+   house red. */
+[data-campaign] .price__now.is-sale { color: var(--cmp-accent, #8a1c1c); }
+
+.cmp__none {
+  margin: 0;
+  padding: 48px 0;
+  text-align: center;
+  font-size: 13px;
+  color: #66625c;
+}
+.cmp__note {
+  margin: 44px 0 0;
+  padding-top: 20px;
+  border-top: 1px solid #e7e2da;
+  font-size: 12px;
+  line-height: 1.7;
+  color: #66625c;
+}
+
+.cmp__skeleton { margin: 0 0 48px; }
+
+@media (max-width: 640px) {
+  .cmp__headtext { padding: 30px 20px; }
+  .cmp__head.has-banner .cmp__headtext { padding: 24px 20px; }
+  .cmp__cd-n { font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cmp__banner { transition: none; }
 }
