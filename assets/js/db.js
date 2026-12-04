@@ -293,13 +293,17 @@ export const homeSections = {
    ORDERS
    ================================================================== */
 export const orders = {
+  /* `status` takes one value or a list. The admin's order tabs ask for a
+     stage -- new, in progress, completed -- and each stage is several
+     database statuses. */
   async list({ status, paymentStatus, search, limit = 50, offset = 0 } = {}) {
     let q = sb.from('orders')
       .select('*, order_items(id, product_title, quantity)',
               { count: 'exact' })
       .order('created_at', { ascending: false })
       .range(offset, offset + limit - 1);
-    if (status) q = q.eq('status', status);
+    if (Array.isArray(status)) { if (status.length) q = q.in('status', status); }
+    else if (status) q = q.eq('status', status);
     if (paymentStatus) q = q.eq('payment_status', paymentStatus);
     if (search) {
       /* Strip the characters PostgREST treats as syntax in an .or() filter,
@@ -311,6 +315,18 @@ export const orders = {
     if (error) throw error;
     data.totalCount = count ?? data.length;
     return data;
+  },
+
+  /* How many orders sit in each stage, for the tab badges. One count
+     query per stage, head-only, so no rows travel. */
+  async stageCounts(stages) {
+    const names = Object.keys(stages);
+    const got = await Promise.all(names.map((k) =>
+      sb.from('orders').select('id', { count: 'exact', head: true })
+        .in('status', stages[k])));
+    const out = {};
+    names.forEach((k, i) => { out[k] = got[i].error ? null : (got[i].count || 0); });
+    return out;
   },
 
   async get(id) {
@@ -598,6 +614,70 @@ export const settings = {
   async set(key, value) {
     return unwrap(await sb.from('settings')
       .upsert({ key, value }, { onConflict: 'key' }).select().single());
+  }
+};
+
+/* ==================================================================
+   ANALYTICS (admin)
+
+   Everything the analytics page shows is derived in the browser from
+   two reads: the orders in the window, and the line items belonging to
+   them. No new tables, no scheduled jobs, nothing to maintain.
+
+   Revenue counts paid orders only, and never counts a cancelled or
+   refunded one -- a dashboard that flatters the shop is worse than no
+   dashboard. `truncated` is surfaced so a window too large for one
+   PostgREST page is reported as approximate rather than presented as
+   exact.
+   ================================================================== */
+const PAGE = 1000;
+
+export const analytics = {
+  /* Orders created between two ISO instants, newest last. */
+  async range(fromIso, toIso) {
+    const cols = 'id, order_number, status, payment_status, payment_method, ' +
+                 'grand_total, subtotal, discount_total, shipping_total, ' +
+                 'email, user_id, created_at';
+    const res = await sb.from('orders').select(cols)
+      .gte('created_at', fromIso).lt('created_at', toIso)
+      .order('created_at', { ascending: true }).limit(PAGE);
+    if (res.error) throw res.error;
+    const rows = res.data || [];
+    return { rows, truncated: rows.length >= PAGE };
+  },
+
+  /* The line items for a set of orders, for the best-seller table.
+     Chunked: a long `in` list becomes a URL too long to send. */
+  async itemsFor(orderIds) {
+    const ids = [...new Set((orderIds || []).filter(Boolean))];
+    if (!ids.length) return [];
+    const out = [];
+    for (let i = 0; i < ids.length; i += 60) {
+      const res = await sb.from('order_items')
+        .select('order_id, product_title, variant_title, quantity, line_total')
+        .in('order_id', ids.slice(i, i + 60));
+      if (res.error) throw res.error;
+      out.push(...(res.data || []));
+    }
+    return out;
+  },
+
+  /* How many sizes are at or below their own low-stock level, and how
+     many are at zero. Head-only counts cannot express "column vs
+     column", so this reads the two small columns and counts here. */
+  async stockHealth() {
+    const res = await sb.from('product_variants')
+      .select('id, stock_quantity, low_stock_threshold, is_active')
+      .eq('is_active', true).limit(PAGE);
+    if (res.error) throw res.error;
+    const rows = res.data || [];
+    return {
+      total: rows.length,
+      out: rows.filter((v) => (v.stock_quantity || 0) <= 0).length,
+      low: rows.filter((v) => (v.stock_quantity || 0) > 0 &&
+        (v.stock_quantity || 0) <= (v.low_stock_threshold ?? 3)).length,
+      truncated: rows.length >= PAGE
+    };
   }
 };
 

@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Analytics — Purestance admin</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Jost:wght@300;400;500&display=swap">
+<link rel="stylesheet" href="assets/admin.css">
+<style>
+/* Roles, not raw hex, so the whole page re-skins from one block.
+   Palette validated with the dataviz validator against the admin
+   surface: every hard check passes; #f47230 sits under 3:1, so every
+   segment that uses it carries a visible label. */
+.viz {
+  color-scheme: light;
+  --surface-1: #ffffff;
+  --text-1: #151413;
+  --text-2: #66625c;
+  --grid:    #ececea;
+  --series-1: #257de0;   /* the measure in view */
+  --series-2: #f47230;   /* the second half of a two-part split */
+  --quiet:   #c9c6c2;    /* context, never a series */
+}
+
+.an-range { display:flex; gap:4px; flex-wrap:wrap; margin:0 0 18px; }
+.an-range button {
+  appearance:none; background:none; font:inherit; font-size:13px;
+  border:1px solid var(--line); border-radius:999px;
+  padding:6px 14px; cursor:pointer; color:var(--muted);
+}
+.an-range button.is-on { background:var(--ink); border-color:var(--ink); color:#fff; }
+.an-range button:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+
+.an-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:18px; }
+.an-wide { grid-column:1/-1; }
+
+/* ---- stat tiles: a headline number is not a one-bar chart ---- */
+.tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:14px; margin:0 0 20px; }
+.tile { background:var(--surface-1); border:1px solid var(--line); border-radius:10px; padding:16px 18px; }
+.tile__k { margin:0; font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--text-2); }
+.tile__v { margin:6px 0 0; font-size:30px; line-height:1.1; font-variant-numeric:tabular-nums; color:var(--text-1); }
+.tile__d { margin:6px 0 0; font-size:12px; color:var(--text-2); font-variant-numeric:tabular-nums; }
+.tile__d.up   { color:#1f6f43; }
+.tile__d.down { color:#a12b20; }
+
+.chart__t { margin:0 0 2px; font-size:15px; font-weight:500; color:var(--text-1); }
+.chart__s { margin:0 0 14px; font-size:12.5px; color:var(--text-2); }
+.chart__empty { color:var(--text-2); font-size:13px; padding:26px 0; text-align:center; }
+
+svg { display:block; width:100%; height:auto; overflow:visible; }
+.ax { font-size:10.5px; fill:var(--text-2); font-variant-numeric:tabular-nums; }
+.gridline { stroke:var(--grid); stroke-width:1; }
+
+/* ---- ranked bars: one hue, magnitude only ---- */
+.rank { display:grid; gap:9px; }
+.rank__row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; align-items:center; }
+.rank__name { font-size:13px; color:var(--text-1); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.rank__n { font-size:12.5px; color:var(--text-2); font-variant-numeric:tabular-nums; }
+.rank__track { grid-column:1/-1; height:8px; background:var(--grid); border-radius:4px; overflow:hidden; }
+.rank__fill { height:100%; background:var(--series-1); border-radius:4px; }
+
+/* ---- two-part split: labels printed on it, per the contrast rule ---- */
+.split { display:flex; height:34px; border-radius:6px; overflow:hidden; gap:2px; background:var(--surface-1); }
+.split__seg { display:flex; align-items:center; justify-content:center; font-size:12px; color:#fff; min-width:2px; }
+.split__legend { display:flex; gap:16px; flex-wrap:wrap; margin:10px 0 0; font-size:12.5px; color:var(--text-2); }
+.split__legend span.dot { display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:6px; vertical-align:middle; }
+
+.note { font-size:12px; color:var(--text-2); margin:10px 0 0; }
+details.table-view summary { cursor:pointer; font-size:12.5px; color:var(--text-2); margin-top:12px; }
+details.table-view table { margin-top:10px; }
+</style>
+</head>
+<body>
+<main class="main viz" id="main">
+  <div class="topbar">
+    <div>
+      <h1>Analytics</h1>
+      <p class="purpose">How the shop is actually doing. Revenue counts paid orders only, and never counts one that was cancelled or refunded.</p>
+    </div>
+    <div class="topbar__actions">
+      <button class="btn" type="button" id="export" disabled>Download (CSV)</button>
+    </div>
+  </div>
+
+  <div class="an-range" role="group" aria-label="Period">
+    <button type="button" data-days="7">Last 7 days</button>
+    <button type="button" data-days="30" class="is-on">Last 30 days</button>
+    <button type="button" data-days="90">Last 90 days</button>
+    <button type="button" data-days="365">Last year</button>
+  </div>
+
+  <div id="warn" hidden class="card" style="border-color:#e0c389;background:#fdf8ec"></div>
+
+  <div class="tiles" id="tiles"></div>
+
+  <div class="an-grid">
+    <div class="card an-wide">
+      <p class="chart__t">Revenue</p>
+      <p class="chart__s" id="rev-sub">Paid orders only.</p>
+      <div id="rev"></div>
+    </div>
+
+    <div class="card an-wide">
+      <p class="chart__t">Orders placed</p>
+      <p class="chart__s">Every order, whatever became of it.</p>
+      <div id="ord"></div>
+    </div>
+
+    <div class="card">
+      <p class="chart__t">Best sellers</p>
+      <p class="chart__s">By units sold in this period.</p>
+      <div id="best"></div>
+    </div>
+
+    <div class="card">
+      <p class="chart__t">Where the orders are</p>
+      <p class="chart__s">Every order in this period, by stage.</p>
+      <div id="stages"></div>
+    </div>
+
+    <div class="card">
+      <p class="chart__t">How people pay</p>
+      <p class="chart__s">Cash on delivery against paid online.</p>
+      <div id="pay"></div>
+    </div>
+
+    <div class="card">
+      <p class="chart__t">Stock health</p>
+      <p class="chart__s">Across every size you sell, right now.</p>
+      <div id="stock"></div>
+    </div>
+  </div>
+</main>
+
+<script type="module">
+import { mountShell, reportError, money, el, downloadCsv } from './assets/shell.js';
+import { analytics } from '../assets/js/db.js';
+
+const profile = await mountShell();
+if (profile) {
+  const $ = (id) => document.getElementById(id);
+  const INR = (n) => money(n);
+  const num = (n) => new Intl.NumberFormat('en-IN').format(Math.round(n));
+
+  /* Revenue is money actually taken: paid, and not undone. */
+  const earned = (o) => o.payment_status === 'paid' &&
+    o.status !== 'cancelled' && o.status !== 'returned';
+
+  const STAGES = {
+    'New orders':  ['pending', 'confirmed'],
+    'In progress': ['packed', 'shipped'],
+    'Delivered':   ['delivered'],
+    'Cancelled':   ['cancelled', 'returned']
+  };
+
+  let days = 30;
+  let shown = [];
+
+  /* ---------------- drawing ---------------- */
+
+  /* A line for a single series: the title names it, so no legend.
+     Crosshair + tooltip on hover, because an SVG chart on a page is
+     interactive whether or not anyone planned for it. */
+  function lineChart(host, points, fmt, label) {
+    host.replaceChildren();
+    if (!points.length || points.every((p) => !p.v)) {
+      host.appendChild(el('p', { class: 'chart__empty' }, 'Nothing in this period yet.'));
+      return;
+    }
+    const W = 820, H = 210, L = 54, R = 10, T = 12, B = 26;
+    const max = Math.max(...points.map((p) => p.v), 1);
+    const nice = Math.pow(10, Math.floor(Math.log10(max)));
+    const top = Math.ceil(max / nice) * nice || 1;
+    const x = (i) => L + (points.length === 1 ? (W - L - R) / 2
+      : i * (W - L - R) / (points.length - 1));
+    const y = (v) => T + (H - T - B) * (1 - v / top);
+
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', `${label}: ${points.length} days, highest ${fmt(max)}`);
+    const add = (t, a) => { const n = document.createElementNS(ns, t);
+      Object.entries(a).forEach(([k, v]) => n.setAttribute(k, v)); svg.appendChild(n); return n; };
+
+    /* Recessive grid. Four steps over a small whole-number range gives
+       ticks like 0.75 that round to the same label twice, so a count
+       axis steps by whole numbers instead. */
+    const steps = top <= 4 ? Math.max(1, Math.round(top)) : 4;
+    for (let i = 0; i <= steps; i++) {
+      const v = top * i / steps;
+      add('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: 'gridline' });
+      const t = add('text', { x: L - 8, y: y(v) + 3.5, class: 'ax', 'text-anchor': 'end' });
+      t.textContent = fmt(v, true);
+    }
+
+    const d = points.map((p, i) => `${i ? 'L' : 'M'}${x(i)},${y(p.v)}`).join(' ');
+    add('path', { d: `${d} L${x(points.length - 1)},${y(0)} L${x(0)},${y(0)} Z`,
+      fill: 'var(--series-1)', 'fill-opacity': '.10', stroke: 'none' });
+    add('path', { d, fill: 'none', stroke: 'var(--series-1)', 'stroke-width': '2',
+      'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
+
+    /* first, last and the peak get a point; not every day gets a number */
+    const peak = points.reduce((b, p, i) => p.v > points[b].v ? i : b, 0);
+    [0, peak, points.length - 1].forEach((i) => {
+      add('circle', { cx: x(i), cy: y(points[i].v), r: 4,
+        fill: 'var(--series-1)', stroke: 'var(--surface-1)', 'stroke-width': '2' });
+    });
+
+    const everyN = Math.ceil(points.length / 6);
+    points.forEach((p, i) => {
+      if (i % everyN && i !== points.length - 1) return;
+      const t = add('text', { x: x(i), y: H - 6, class: 'ax', 'text-anchor': 'middle' });
+      t.textContent = p.label;
+    });
+
+    /* hover layer */
+    const cross = add('line', { x1: 0, x2: 0, y1: T, y2: H - B,
+      stroke: 'var(--quiet)', 'stroke-width': '1', opacity: '0' });
+    const dot = add('circle', { r: 5, fill: 'var(--series-1)',
+      stroke: 'var(--surface-1)', 'stroke-width': '2', opacity: '0' });
+    host.appendChild(svg);
+
+    const tip = el('div', { class: 'tip', hidden: true,
+      style: 'position:absolute;pointer-events:none;background:#151413;color:#fff;' +
+             'font-size:12px;padding:6px 9px;border-radius:6px;white-space:nowrap;z-index:5' });
+    host.style.position = 'relative';
+    host.appendChild(tip);
+
+    svg.addEventListener('pointermove', (e) => {
+      const box = svg.getBoundingClientRect();
+      const px = (e.clientX - box.left) / box.width * W;
+      let i = 0, best = Infinity;
+      points.forEach((p, k) => { const d2 = Math.abs(x(k) - px); if (d2 < best) { best = d2; i = k; } });
+      cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('opacity', '1');
+      dot.setAttribute('cx', x(i)); dot.setAttribute('cy', y(points[i].v)); dot.setAttribute('opacity', '1');
+      tip.hidden = false;
+      tip.textContent = `${points[i].full} · ${fmt(points[i].v)}`;
+      tip.style.left = Math.min(box.width - 140, Math.max(0, x(i) / W * box.width - 50)) + 'px';
+      tip.style.top = Math.max(0, y(points[i].v) / H * box.height - 34) + 'px';
+    });
+    svg.addEventListener('pointerleave', () => {
+      cross.setAttribute('opacity', '0'); dot.setAttribute('opacity', '0'); tip.hidden = true;
+    });
+
+    /* a table view, so identity never rests on the picture alone */
+    const det = el('details', { class: 'table-view' }, el('summary', {}, 'Show these numbers as a table'));
+    const tbl = el('table', {}, el('thead', {}, el('tr', {},
+      el('th', {}, 'Day'), el('th', {}, label))),
+      el('tbody', {}, ...points.map((p) => el('tr', {},
+        el('td', {}, p.full), el('td', {}, fmt(p.v))))));
+    det.appendChild(tbl);
+    host.appendChild(det);
+  }
+
+  /* Ranked bars: comparing parts on one baseline, one hue. */
+  function ranked(host, rows, fmt) {
+    host.replaceChildren();
+    if (!rows.length) {
+      host.appendChild(el('p', { class: 'chart__empty' }, 'Nothing in this period yet.'));
+      return;
+    }
+    const max = Math.max(...rows.map((r) => r.v), 1);
+    const wrap = el('div', { class: 'rank' });
+    rows.forEach((r) => {
+      wrap.appendChild(el('div', { class: 'rank__row' },
+        el('span', { class: 'rank__name', title: r.name }, r.name),
+        el('span', { class: 'rank__n' }, fmt(r.v)),
+        el('div', { class: 'rank__track' },
+          /* A zero draws nothing. A 2% stub for "none" reads as "a few". */
+          el('div', { class: 'rank__fill',
+            style: `width:${r.v ? Math.max(2, r.v / max * 100) : 0}%` }))));
+    });
+    host.appendChild(wrap);
+  }
+
+  /* Two parts of one whole, each labelled on the bar. */
+  function split(host, parts, fmt) {
+    host.replaceChildren();
+    const total = parts.reduce((s, p) => s + p.v, 0);
+    if (!total) {
+      host.appendChild(el('p', { class: 'chart__empty' }, 'Nothing in this period yet.'));
+      return;
+    }
+    const bar = el('div', { class: 'split' });
+    parts.forEach((p, i) => {
+      if (!p.v) return;
+      const pct = p.v / total * 100;
+      const seg = el('div', { class: 'split__seg',
+        style: `width:${pct}%;background:var(--series-${i + 1})` },
+        pct > 14 ? `${Math.round(pct)}%` : '');
+      seg.title = `${p.name}: ${fmt(p.v)}`;
+      bar.appendChild(seg);
+    });
+    const legend = el('div', { class: 'split__legend' });
+    parts.forEach((p, i) => {
+      const dot = el('span', { class: 'dot', style: `background:var(--series-${i + 1})` });
+      legend.appendChild(el('span', {}, dot, `${p.name} — ${fmt(p.v)}`));
+    });
+    host.append(bar, legend);
+  }
+
+  function tile(k, v, delta) {
+    const t = el('div', { class: 'tile' }, el('p', { class: 'tile__k' }, k),
+      el('p', { class: 'tile__v' }, v));
+    if (delta !== null && delta !== undefined && isFinite(delta)) {
+      const up = delta >= 0;
+      t.appendChild(el('p', { class: 'tile__d ' + (up ? 'up' : 'down') },
+        `${up ? '▲' : '▼'} ${Math.abs(Math.round(delta))}% vs the period before`));
+    } else {
+      t.appendChild(el('p', { class: 'tile__d' }, 'No earlier period to compare'));
+    }
+    return t;
+  }
+
+  /* ---------------- load ---------------- */
+  function dayKey(d) { return d.toISOString().slice(0, 10); }
+
+  async function load() {
+    $('tiles').replaceChildren(el('p', { class: 'chart__empty' }, 'Loading…'));
+    const now = new Date();
+    const from = new Date(now.getTime() - days * 864e5);
+    const prevFrom = new Date(now.getTime() - days * 2 * 864e5);
+
+    let cur, prev, stock;
+    try {
+      [cur, prev, stock] = await Promise.all([
+        analytics.range(from.toISOString(), now.toISOString()),
+        analytics.range(prevFrom.toISOString(), from.toISOString()),
+        analytics.stockHealth().catch(() => null)
+      ]);
+    } catch (err) {
+      reportError(err);
+      $('tiles').replaceChildren(el('p', { class: 'chart__empty' },
+        'Could not load your analytics. Reload the page to try again.'));
+      return;
+    }
+
+    const warn = $('warn');
+    if (cur.truncated || prev.truncated) {
+      warn.hidden = false;
+      warn.textContent = 'This period has more orders than one read returns, so these ' +
+        'figures are a close approximation rather than an exact total. Choose a shorter period for exact numbers.';
+    } else { warn.hidden = true; }
+
+    const rows = cur.rows;
+    shown = rows;
+    $('export').disabled = !rows.length;
+
+    const paid = rows.filter(earned);
+    const paidPrev = prev.rows.filter(earned);
+    const rev = paid.reduce((s, o) => s + Number(o.grand_total || 0), 0);
+    const revPrev = paidPrev.reduce((s, o) => s + Number(o.grand_total || 0), 0);
+    const pct = (a, b) => (b > 0 ? (a - b) / b * 100 : null);
+
+    /* units need the line items; only fetch them when there is something */
+    let items = [];
+    try { items = await analytics.itemsFor(rows.map((o) => o.id)); }
+    catch (err) { /* best sellers simply stay empty */ }
+    const units = items.reduce((s, i) => s + (i.quantity || 0), 0);
+
+    $('tiles').replaceChildren(
+      tile('Revenue', INR(rev), pct(rev, revPrev)),
+      tile('Paid orders', num(paid.length), pct(paid.length, paidPrev.length)),
+      tile('Average order', paid.length ? INR(rev / paid.length) : INR(0),
+        pct(paid.length ? rev / paid.length : 0, paidPrev.length ? revPrev / paidPrev.length : 0)),
+      tile('Items sold', num(units), null),
+      tile('All orders placed', num(rows.length), pct(rows.length, prev.rows.length)));
+
+    /* per-day series */
+    const byDay = new Map();
+    for (let i = 0; i < days; i++) {
+      const d = new Date(from.getTime() + i * 864e5);
+      byDay.set(dayKey(d), { rev: 0, ord: 0, d });
+    }
+    rows.forEach((o) => {
+      const k = dayKey(new Date(o.created_at));
+      const slot = byDay.get(k);
+      if (!slot) return;
+      slot.ord += 1;
+      if (earned(o)) slot.rev += Number(o.grand_total || 0);
+    });
+
+    const series = [...byDay.values()].map((s) => ({
+      d: s.d, rev: s.rev, ord: s.ord,
+      label: s.d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }),
+      full: s.d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
+    }));
+
+    const short = (n, axis) => axis
+      ? (n >= 1e5 ? (n / 1e5).toFixed(1) + 'L' : n >= 1000 ? Math.round(n / 1000) + 'k' : String(Math.round(n)))
+      : INR(n);
+    lineChart($('rev'), series.map((s) => ({ ...s, v: s.rev })), short, 'Revenue');
+    lineChart($('ord'), series.map((s) => ({ ...s, v: s.ord })),
+      (n) => String(Math.round(n)), 'Orders');
+
+    /* best sellers */
+    const byProduct = new Map();
+    items.forEach((i) => {
+      const k = i.product_title || 'Unnamed';
+      byProduct.set(k, (byProduct.get(k) || 0) + (i.quantity || 0));
+    });
+    ranked($('best'), [...byProduct].map(([name, v]) => ({ name, v }))
+      .sort((a, b) => b.v - a.v).slice(0, 8), (n) => num(n) + (n === 1 ? ' unit' : ' units'));
+
+    /* stages */
+    ranked($('stages'), Object.entries(STAGES).map(([name, list]) => ({
+      name, v: rows.filter((o) => list.includes(o.status)).length
+    })).filter((r) => r.v), num);
+
+    /* payment split */
+    split($('pay'), [
+      { name: 'Online', v: rows.filter((o) => o.payment_method !== 'cod').length },
+      { name: 'Cash on delivery', v: rows.filter((o) => o.payment_method === 'cod').length }
+    ], num);
+
+    /* stock health */
+    const sh = $('stock');
+    if (!stock) {
+      sh.replaceChildren(el('p', { class: 'chart__empty' }, 'Stock could not be read.'));
+    } else {
+      ranked(sh, [
+        { name: 'Sizes in good stock', v: stock.total - stock.low - stock.out },
+        { name: 'Running low', v: stock.low },
+        { name: 'Sold out', v: stock.out }
+      ].filter((r) => r.v >= 0), num);
+      sh.appendChild(el('p', { class: 'note' },
+        `${num(stock.total)} sizes on sale. `,
+        el('a', { href: 'inventory.html', style: 'text-decoration:underline' }, 'Top up stock')));
+    }
+  }
+
+  document.querySelectorAll('.an-range button').forEach((b) => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.an-range button').forEach((x) => x.classList.remove('is-on'));
+      b.classList.add('is-on');
+      days = Number(b.dataset.days) || 30;
+      $('rev-sub').textContent = `Paid orders only, over the last ${days} days.`;
+      load();
+    });
+  });
+
+  $('export').addEventListener('click', () => {
+    downloadCsv(`purestance-analytics-${days}d.csv`,
+      ['Order', 'Placed', 'Status', 'Payment', 'Method', 'Total'],
+      shown.map((o) => [o.order_number, o.created_at, o.status,
+        o.payment_status, o.payment_method, o.grand_total]));
+  });
+
+  load();
+}
+</script>
+</body>
+</html>

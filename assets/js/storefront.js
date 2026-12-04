@@ -159,12 +159,19 @@ export function buildPurchase(product) {
     if (!wrap) return;
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'size';
+    b.className = 'size' + (s.available ? '' : ' size--out');
     b.textContent = s.value;
+    /* Frozen until the stock comes back. disabled stops the click, and
+       aria-disabled plus the label say why to anyone not looking at the
+       colour. */
     b.disabled = !s.available;
     b.setAttribute('aria-pressed', 'false');
-    if (!s.available) b.title = 'Sold out';
-    b.addEventListener('click', () => select(s, b));
+    if (!s.available) {
+      b.setAttribute('aria-disabled', 'true');
+      b.title = 'Sold out — ' + s.value;
+      b.setAttribute('aria-label', s.value + ', sold out');
+    }
+    b.addEventListener('click', () => { if (!s.available) return; select(s, b); });
     wrap.appendChild(b);
   });
   if (single && sm.sizes[0].available) select(sm.sizes[0], null);
@@ -180,6 +187,12 @@ export function buildPurchase(product) {
       host.classList.add('is-asking');
       const first = wrap && wrap.querySelector('button:not([disabled])');
       if (first) first.focus({ preventScroll: true });
+      return;
+    }
+    /* Belt and braces: the button is disabled and the sold-out sizes
+       cannot be picked, but a sale must never rest on markup alone. */
+    if (!selected.available || !(selected.stock > 0)) {
+      msg.textContent = `${selected.value} is sold out.`;
       return;
     }
     const bag = window.StylingBag;

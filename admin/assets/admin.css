@@ -379,3 +379,55 @@ label.req::after, .field > span.req::after { content: " *"; color: var(--danger)
   color: var(--muted); font-weight: 500;
 }
 .sizechart-prev tbody td:first-child { font-weight: 500; }
+
+/* ---------- order stage tabs ----------
+   An order is in one of three places as far as the work goes: just
+   arrived, being dealt with, or finished. */
+.ordertabs {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 10px;
+  border-bottom: 1px solid var(--line, #d9d6d2);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ordertabs::-webkit-scrollbar { display: none; }
+
+.ordertab {
+  appearance: none;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  padding: 10px 14px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--muted, #6b6560);
+  white-space: nowrap;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.ordertab:hover { color: var(--ink, #1a1a1a); }
+.ordertab.is-on {
+  color: var(--ink, #1a1a1a);
+  border-bottom-color: var(--ink, #1a1a1a);
+  font-weight: 500;
+}
+.ordertab:focus-visible { outline: 2px solid var(--ink, #1a1a1a); outline-offset: -2px; }
+
+/* The count. Empty until it is known, so a failed read shows nothing
+   rather than a confident zero. */
+.ordertab__n {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted, #6b6560);
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  border-radius: 999px;
+  padding: 1px 7px;
+  min-width: 10px;
+  text-align: center;
+}
+.ordertab__n:empty { display: none; }
+.ordertab.is-on .ordertab__n { color: var(--ink, #1a1a1a); }

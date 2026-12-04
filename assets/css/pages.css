@@ -217,7 +217,35 @@
 .size:hover:not(:disabled) { border-color: #151413; }
 .size[aria-pressed="true"] { background: #151413; color: #fff; border-color: #151413; }
 .size:active:not(:disabled) { transform: scale(.94); }
-.size:disabled { opacity: .4; cursor: default; }
+/* A size with no stock is frozen until the admin restocks it. Faint
+   alone read as "not chosen yet"; the rule says "gone". */
+.size:disabled, .size--out {
+  opacity: .45;
+  cursor: not-allowed;
+  background: repeating-linear-gradient(
+    -45deg, transparent 0 5px, rgb(0 0 0 / .05) 5px 10px);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+.size--out:hover { border-color: #c8c8c8; }
+
+/* Sold out in every size: say it on the photograph. */
+.pdp__media { position: relative; }
+.pdp__media.is-soldout img { filter: grayscale(.55) contrast(.95); }
+.pdp__soldout {
+  position: absolute;
+  left: 0; right: 0; top: 50%;
+  transform: translateY(-50%);
+  margin: 0;
+  padding: 10px 0;
+  background: rgb(20 19 18 / .82);
+  color: #fff;
+  text-align: center;
+  font-size: 13px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
 
 .pdp__add {
   width: 100%;
@@ -354,6 +382,14 @@
 
 /* ---------------- account ---------------- */
 .account { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 72px; align-items: start; }
+/* Shown only while the stored session is read -- a fraction of a
+   second -- so it must not shift the layout when it goes. */
+.account__checking {
+  margin: 0;
+  font-size: 13px;
+  color: #6b6560;
+}
+
 .account__auth { border: 1px solid #c8c8c8; padding: 32px; }
 .form { display: flex; flex-direction: column; gap: 18px; }
 .field { display: flex; flex-direction: column; gap: 8px; }

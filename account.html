@@ -46,8 +46,14 @@
   </header>
 
   <div class="account">
+    <!-- Which of the two panels belongs here is not known until the
+         stored session has been read. Showing the sign-in form while
+         that is in flight told a signed-in shopper to sign in, for the
+         three seconds it took three network round trips to finish. -->
+    <p class="account__checking" id="auth-checking">Checking your session&hellip;</p>
+
     <!-- ---------- signed out ---------- -->
-    <section class="account__auth" id="auth-panel" aria-labelledby="signin-title">
+    <section class="account__auth" id="auth-panel" aria-labelledby="signin-title" hidden>
       <h2 class="section-title" id="signin-title">Sign in</h2>
 
       <button class="btn btn--google" type="button" id="google">
@@ -217,6 +223,11 @@
 
 <script src="assets/data/site.js" defer></script>
 <script src="assets/js/chrome.js" defer></script>
+<!-- The header chrome.js draws carries a bag counter. Without these it
+     stayed on the literal 0 it is written with, so a shopper with a full
+     bag saw an empty one on every page that was not the shop. -->
+<script src="assets/js/bag.js" defer></script>
+<script type="module" src="assets/js/cart-sync.js"></script>
 <script type="module" src="assets/js/returns-link.js"></script>
 
 <script type="module">
@@ -393,6 +404,7 @@ async function render() {
     if (back) { location.replace(back); return; }
   }
 
+  $('auth-checking').hidden = true;
   $('auth-panel').hidden = Boolean(profile);
   /* The 360px sign-in column is too narrow for an address book. */
   document.querySelector('.account').classList.toggle('account--me', Boolean(profile));
@@ -412,16 +424,37 @@ async function render() {
   if (!meMounted) { meMounted = true; mountMe(); }
 }
 
-/* Store contact details, once the admin has filled them in. */
-try {
-  const store = await settings.get('store');
+/* Store contact details, once the admin has filled them in. Deliberately
+   not awaited: this is a line of copy in a side panel, and awaiting it
+   put a whole network round trip in front of deciding whether the
+   shopper is signed in. */
+settings.get('store').then((store) => {
   if (store?.email || store?.phone) {
     $('contact-body').textContent =
       `Client care is available weekdays. ${[store.email, store.phone].filter(Boolean).join(' · ')}`;
   }
-} catch { /* settings unreadable — keep the default copy */ }
+}).catch(() => { /* settings unreadable — keep the default copy */ });
 
 mountNewsletter($('news-form'));
+
+/* Decide what to show from the session already in storage. That is a
+   local read, so the right panel is up almost at once; render() then
+   confirms it against the server and fills in the details. Nothing is
+   revealed by guessing: every row on the page comes from a query RLS
+   polices regardless of what the markup is showing. */
+async function gateFromStoredSession() {
+  let signedIn = false;
+  try {
+    const { data } = await sb.auth.getSession();
+    signedIn = Boolean(data && data.session);
+  } catch { signedIn = false; }
+  $('auth-checking').hidden = true;
+  $('auth-panel').hidden = signedIn;
+  document.querySelector('.account').classList.toggle('account--me', signedIn);
+  $('me-panel').hidden = !signedIn;
+}
+
+await gateFromStoredSession();
 await render();
 /* Deferred and not returned: auth-js awaits this callback while holding its
    session lock, and render() needs that same lock (getUser), which would

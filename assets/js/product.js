@@ -7,7 +7,7 @@ import { mountWishlistButton } from './wishlist.js';
 import { mountSizeGuide } from './size-chart.js';
 import {
   products, esc, sortedImages, safeSrc, priceHTML, buildPurchase,
-  productCard, showState, showError
+  productCard, showState, showError, inStock
 } from './storefront.js';
 
 const slug = new URLSearchParams(location.search).get('slug');
@@ -48,10 +48,16 @@ function render(p) {
 
   pdp.classList.remove('pdp--loading');
   pdp.removeAttribute('aria-busy');
+  /* Out of stock in every size. Say so on the photograph, where the eye
+     lands, not only on a button further down -- and buildPurchase()
+     refuses the sale regardless of what anyone clicks. */
+  const soldOut = (p.variants || []).length > 0 && !inStock(p);
+
   pdp.innerHTML =
     '<div class="pdp__media-col">' +
-      '<div class="pdp__media">' +
+      `<div class="pdp__media${soldOut ? ' is-soldout' : ''}">` +
         `<img data-main alt="${esc(first?.alt || p.title)}" src="${esc(safeSrc(first?.url))}" width="800" height="1000">` +
+        (soldOut ? '<p class="pdp__soldout" data-soldout>Sold out</p>' : '') +
       '</div>' +
       (imgs.length > 1 ? '<div class="pdp__thumbs" role="group" aria-label="Product images"></div>' : '') +
     '</div>' +

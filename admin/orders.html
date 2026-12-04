@@ -22,12 +22,30 @@
     </div>
   </div>
 
+  <!-- An order is only ever in one of three places as far as the work
+       goes: it has just come in, someone is doing something about it, or
+       it is finished. The tabs are that. The dropdown underneath still
+       narrows to a single exact status when you need it. -->
+  <div class="ordertabs" role="tablist" aria-label="Order stage">
+    <button class="ordertab is-on" role="tab" type="button" id="stage-new"
+            data-stage="new" aria-selected="true">
+      New orders <span class="ordertab__n" data-n></span>
+    </button>
+    <button class="ordertab" role="tab" type="button" id="stage-progress"
+            data-stage="progress" aria-selected="false" tabindex="-1">
+      In progress <span class="ordertab__n" data-n></span>
+    </button>
+    <button class="ordertab" role="tab" type="button" id="stage-done"
+            data-stage="done" aria-selected="false" tabindex="-1">
+      Completed <span class="ordertab__n" data-n></span>
+    </button>
+  </div>
+  <p class="purpose" id="stage-hint" style="margin:-6px 0 14px"></p>
+
   <div class="card">
     <div class="row" style="align-items:end">
       <div class="field" style="margin:0"><label for="f-status">Order progress</label>
-        <select id="f-status"><option value="">All</option>
-          <option value="pending">Pending</option><option value="confirmed">Confirmed</option><option value="packed">Packed</option>
-          <option value="shipped">Shipped</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option><option value="returned">Returned</option>
+        <select id="f-status"><option value="">All in this tab</option>
         </select></div>
       <div class="field" style="margin:0"><label for="f-pay">Payment</label>
         <select id="f-pay"><option value="">All</option>
@@ -53,10 +71,89 @@ if (profile) {
   const fPay = document.getElementById('f-pay');
   const fSearch = document.getElementById('f-search');
 
+  /* ---- stages ----
+     Every order_status value belongs to exactly one stage, so nothing
+     can fall between the tabs and go unseen. cancelled and returned are
+     finished work, so they sit in Completed rather than needing a
+     fourth tab nobody asked for. */
+  const STAGES = {
+    new:      { label: 'New orders',  statuses: ['pending', 'confirmed'],
+                hint: 'Just placed. Confirm payment, then start packing.' },
+    progress: { label: 'In progress', statuses: ['packed', 'shipped'],
+                hint: 'Being packed or already on its way.' },
+    done:     { label: 'Completed',   statuses: ['delivered', 'cancelled', 'returned'],
+                hint: 'Delivered, cancelled or returned — nothing left to do.' }
+  };
+  const NICE = { pending: 'Pending', confirmed: 'Confirmed', packed: 'Packed',
+    shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled', returned: 'Returned' };
+
+  const KEY = 'purestance-admin-order-stage';
+  let stage = 'new';
+  try { const k = localStorage.getItem(KEY); if (STAGES[k]) stage = k; } catch (e) { /* noop */ }
+
+  const tabs = Array.from(document.querySelectorAll('.ordertab'));
+
+  /* The dropdown narrows within the stage, so it only ever offers the
+     statuses this tab actually contains. */
+  function fillStatusOptions() {
+    const keep = fStatus.value;
+    fStatus.replaceChildren(el('option', { value: '' }, 'All in this tab'));
+    STAGES[stage].statuses.forEach((v) =>
+      fStatus.appendChild(el('option', { value: v }, NICE[v] || v)));
+    fStatus.value = STAGES[stage].statuses.includes(keep) ? keep : '';
+  }
+
+  function paintStage() {
+    tabs.forEach((t) => {
+      const on = t.dataset.stage === stage;
+      t.classList.toggle('is-on', on);
+      t.setAttribute('aria-selected', String(on));
+      t.tabIndex = on ? 0 : -1;
+    });
+    document.getElementById('stage-hint').textContent = STAGES[stage].hint;
+    fillStatusOptions();
+  }
+
+  function setStage(next, focus) {
+    if (!STAGES[next]) return;
+    stage = next;
+    try { localStorage.setItem(KEY, stage); } catch (e) { /* noop */ }
+    paintStage();
+    if (focus) tabs.find((t) => t.dataset.stage === stage)?.focus();
+    load();
+  }
+
+  tabs.forEach((t) => {
+    t.addEventListener('click', () => setStage(t.dataset.stage));
+    t.addEventListener('keydown', (e) => {
+      const names = Object.keys(STAGES);
+      const i = names.indexOf(stage);
+      const to = e.key === 'ArrowRight' ? (i + 1) % names.length
+               : e.key === 'ArrowLeft' ? (i + names.length - 1) % names.length : -1;
+      if (to >= 0) { e.preventDefault(); setStage(names[to], true); }
+    });
+  });
+
+  /* Counts come from head-only queries, so the badges cost no rows. A
+     failed count shows nothing rather than a confident wrong number. */
+  async function paintCounts() {
+    const want = Object.fromEntries(
+      Object.entries(STAGES).map(([k, v]) => [k, v.statuses]));
+    let counts = {};
+    try { counts = await orders.stageCounts(want); } catch (e) { return; }
+    tabs.forEach((t) => {
+      const n = counts[t.dataset.stage];
+      t.querySelector('[data-n]').textContent = (n === null || n === undefined) ? '' : String(n);
+    });
+  }
+
   const statusPill = (s) => {
     const cls = { delivered: 'pill--active', confirmed: 'pill--active', cancelled: 'pill--archived',
       returned: 'pill--archived', pending: 'pill--draft' }[s] || '';
-    return el('span', { class: `pill ${cls}` }, String(s).replace('_', ' '));
+    /* Tagged so the progress pill can be told from the payment one:
+       `pending` is a value in both enums. */
+    return el('span', { class: `pill ${cls}`, 'data-progress': s },
+      String(s).replace('_', ' '));
   };
   const payPill = (s) => {
     const cls = { paid: 'pill--active', failed: 'pill--archived', pending: 'pill--draft',
@@ -73,10 +170,12 @@ if (profile) {
     listEl.textContent = 'Loading…';
     try {
       const search = fSearch.value.trim().replace(/[,()%]/g, '');
-      let rows = await orders.list({ status: fStatus.value || undefined, search: search || undefined, limit: 200 });
+      const want = fStatus.value ? [fStatus.value] : STAGES[stage].statuses;
+      let rows = await orders.list({ status: want, search: search || undefined, limit: 200 });
       if (mine !== seq) return;
       if (fPay.value) rows = rows.filter((o) => o.payment_status === fPay.value);
       render(rows, !!(fStatus.value || fPay.value || search));
+      paintCounts();
     } catch (err) {
       reportError(err);
       listEl.textContent = 'Could not load your orders. Reload the page to try again.';
@@ -90,10 +189,14 @@ if (profile) {
     if (!rows.length) {
       listEl.className = 'empty';
       listEl.replaceChildren(...emptyState(
-        filtered ? 'No orders match' : 'No orders yet',
+        filtered ? 'No orders match' : 'Nothing in ' + STAGES[stage].label.toLowerCase(),
         filtered
           ? 'Nothing matches the filters or search you chose. Clear them to see every order.'
-          : 'Orders appear here the moment a customer checks out on your website. None have been placed yet.',
+          : (stage === 'new'
+              ? 'Nothing new to deal with. Orders land here the moment a customer checks out.'
+              : stage === 'progress'
+                ? 'Nothing is being packed or on its way. Orders move here once you mark them packed.'
+                : 'Nothing finished yet. Orders move here once they are delivered, cancelled or returned.'),
         filtered
           ? el('button', { class: 'btn', type: 'button', onclick: () => { fStatus.value = ''; fPay.value = ''; fSearch.value = ''; load(); } }, 'Clear filters')
           : el('a', { class: 'btn', href: '../index.html', target: '_blank', rel: 'noopener' }, 'Open your store')));
@@ -145,6 +248,8 @@ if (profile) {
   fStatus.addEventListener('change', load);
   fPay.addEventListener('change', load);
   fSearch.addEventListener('input', debounce(load, 350));
+
+  paintStage();
   load();
 }
 </script>

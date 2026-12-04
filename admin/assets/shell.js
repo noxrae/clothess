@@ -14,7 +14,8 @@ export { money, escapeHtml };
 
 const NAV = [
   { label: 'Overview', items: [
-    { href: 'index.html',      text: 'Dashboard' }
+    { href: 'index.html',      text: 'Dashboard' },
+    { href: 'analytics.html',  text: 'Analytics' }
   ]},
   { label: 'Products', items: [
     { href: 'products.html',   text: 'Products' },
