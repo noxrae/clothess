@@ -12,6 +12,27 @@
 <link rel="stylesheet" href="assets/css/runway.css">
 <link rel="stylesheet" href="assets/css/site.css">
 <link rel="stylesheet" href="assets/css/pages.css">
+<link rel="stylesheet" href="assets/css/campaign-doom.css">
+<script>
+/* The theme is a column in the database, so it is not known until the
+   campaign has been read -- by which time the page has already painted.
+   A white flash followed by a black page is a poor way to open a sale,
+   so the theme this sale wore last time is remembered and applied here,
+   before the first paint. campaign.js is the one that writes it, and it
+   corrects this if the admin has changed the theme since.
+
+   First visit still flashes. There is no way around that without
+   putting the theme in the address, and an address that lies about the
+   theme is worse than one flash. */
+(function () {
+  try {
+    var slug = new URLSearchParams(location.search).get('sale');
+    if (!slug) return;
+    var t = localStorage.getItem('purestance-cmp-theme:' + slug);
+    if (t === 'doom') document.documentElement.className += ' theme-doom';
+  } catch (e) { /* private mode: one flash, nothing worse */ }
+})();
+</script>
 </head>
 <body>
 

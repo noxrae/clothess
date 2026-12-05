@@ -633,7 +633,8 @@ export const settings = {
    ================================================================== */
 const CAMPAIGN_COLS =
   'id, slug, title, headline, blurb, banner_url, accent_colour, ' +
-  'discount_percent, starts_at, ends_at, state, created_at, updated_at';
+  'discount_percent, starts_at, ends_at, state, theme, show_on_home, ' +
+  'home_banner_url, created_at, updated_at';
 
 /* Both must hold, exactly as campaign_running() in the database says:
    the admin set it live AND the clock is inside the window. Repeated
@@ -737,6 +738,73 @@ export const campaigns = {
       });
     }
     return discountsOnce;
+  },
+
+  /* ---- chapters: how a sale is presented, never what is in it ----
+     A sale with no chapters is the ordinary case and must cost nothing
+     to read, so this is only ever called by the campaign page itself
+     and by the editor. */
+  async chaptersOf(campaignId) {
+    return unwrap(await sb.from('campaign_chapters')
+      .select('id, position, title, tagline, image_url')
+      .eq('campaign_id', campaignId)
+      .order('position', { ascending: true })) || [];
+  },
+
+  async saveChapters(campaignId, rows) {
+    const keep = (rows || []).filter((r) => r.title && r.title.trim());
+
+    /* Anything the admin removed goes first, so a product filed under
+       it is unfiled (the foreign key is ON DELETE SET NULL) rather
+       than dropped out of the sale. */
+    const ids = keep.map((r) => r.id).filter(Boolean);
+    let gone = sb.from('campaign_chapters').delete().eq('campaign_id', campaignId);
+    if (ids.length) gone = gone.not('id', 'in', '(' + ids.join(',') + ')');
+    const { error: delErr } = await gone;
+    if (delErr) throw delErr;
+
+    if (!keep.length) return [];
+    const payload = keep.map((r, i) => ({
+      ...(r.id ? { id: r.id } : {}),
+      campaign_id: campaignId,
+      position: i,
+      title: r.title.trim(),
+      tagline: r.tagline || null,
+      image_url: r.image_url || null
+    }));
+    return unwrap(await sb.from('campaign_chapters').upsert(payload)
+      .select('id, position, title, tagline, image_url')) || [];
+  },
+
+  /* Which chapter each product is filed under. Returned as a map so
+     the page can group without a second read. */
+  async productChapters(campaignId) {
+    const rows = unwrap(await sb.from('campaign_products')
+      .select('product_id, chapter_id').eq('campaign_id', campaignId)) || [];
+    const out = {};
+    rows.forEach((r) => { out[r.product_id] = r.chapter_id || ''; });
+    return out;
+  },
+
+  async fileProducts(campaignId, byProduct) {
+    const rows = Object.keys(byProduct || {}).map((pid) => ({
+      campaign_id: campaignId, product_id: pid,
+      chapter_id: byProduct[pid] || null
+    }));
+    if (!rows.length) return;
+    const { error } = await sb.from('campaign_products')
+      .upsert(rows, { onConflict: 'campaign_id,product_id' });
+    if (error) throw error;
+  },
+
+  /* ---- the home band ----
+     One row or none. The home page asks this and nothing else; it does
+     not need to know what a campaign is, and when the answer is empty
+     it draws nothing rather than drawing an empty thing. */
+  async homeBand() {
+    const { data, error } = await sb.rpc('home_campaign_band');
+    if (error) throw error;
+    return (data && data[0]) || null;
   },
 
   async _readDiscounts() {

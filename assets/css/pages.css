@@ -982,6 +982,68 @@
   color: #66625c;
 }
 
+/* ---- campaign: the parts a theme may restyle ----------------------
+   The markup is the same whichever theme a sale wears. These are the
+   plain-clothes versions, used by the "minimal" theme -- the default,
+   and what every sale made before themes existed still looks like. */
+
+/* Atmosphere layers exist for themed pages to draw into. Minimal draws
+   nothing, so they take up no space and catch no clicks. */
+.cmp__art, .cmp__fog { display: none; }
+
+.cmp__cd-cell { display: inline; font-style: normal; }
+.cmp__cd-cell + .cmp__cd-cell { margin-left: 14px; }
+
+.cmp__cta {
+  display: inline-flex; align-items: center; gap: 10px;
+  margin-top: 24px; padding: 14px 26px;
+  font-size: 11px; letter-spacing: .14em; text-transform: uppercase;
+  background: #151413; color: #fff;
+  transition: background .3s;
+}
+.cmp__cta:hover { background: #2c2927; }
+.cmp__head.has-banner .cmp__cta { background: #fff; color: #151413; }
+
+.cmp__rule {
+  display: flex; align-items: center; gap: 20px;
+  margin: 0 0 28px;
+  font-size: 10px; letter-spacing: .3em; text-transform: uppercase; color: #66625c;
+}
+.cmp__rule::before, .cmp__rule::after {
+  content: ''; height: 1px; flex: 1; background: #e7e2da;
+}
+
+.cmp__chapters {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;
+  margin: 0 0 56px;
+}
+.cmp__chapter {
+  display: flex; gap: 18px; align-items: center;
+  padding: 16px; border: 1px solid #e7e2da;
+  transition: border-color .3s;
+}
+.cmp__chapter:hover { border-color: #151413; }
+.cmp__chapter-img { flex: 0 0 120px; }
+.cmp__chapter-img img { display: block; width: 120px; height: 132px; object-fit: cover; }
+.cmp__chapter-img.is-empty {
+  display: block; width: 120px; height: 132px;
+  background: color-mix(in srgb, #151413 5%, #fff);
+}
+.cmp__chapter-body { display: flex; flex-direction: column; gap: 6px; }
+.cmp__chapter-title { font-size: 15px; font-weight: 500; line-height: 1.3; }
+.cmp__chapter-tag { font-size: 12px; color: #66625c; line-height: 1.6; }
+.cmp__chapter-n {
+  font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: #66625c;
+}
+.cmp__chapter-cta {
+  margin-top: 4px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--cmp-accent, #8a1c1c);
+}
+
+@media (max-width: 860px) {
+  .cmp__chapters { grid-template-columns: 1fr; }
+}
+
 .cmp__skeleton { margin: 0 0 48px; }
 
 @media (max-width: 640px) {

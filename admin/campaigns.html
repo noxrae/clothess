@@ -98,6 +98,33 @@
         </select>
         <p class="hint" id="state-hint"></p></div>
 
+      <div class="field"><label for="f-theme">Look of the page</label>
+        <select id="f-theme">
+          <option value="minimal">Minimal — the shop's own look</option>
+          <option value="doom">Doom — dark, green, cinematic</option>
+        </select>
+        <p class="hint">Only changes this sale's page. Your shop is untouched.</p></div>
+
+      <div class="field"><label>On the home page</label>
+        <label style="display:flex;gap:9px;align-items:flex-start;font-weight:400">
+          <input type="checkbox" id="f-home" style="margin-top:3px">
+          <span>Show a band for this sale under the runway on the home page.</span>
+        </label>
+        <p class="hint">Switch it off and the home page goes back to exactly what it is now — nothing is left behind, and no space is kept for it. It also disappears by itself the moment the sale ends.</p>
+        <div id="home-extra" hidden style="margin-top:12px">
+          <label for="f-homebanner" style="font-weight:400;font-size:12px">Band artwork (optional)</label>
+          <img id="homebanner-prev" class="banner-prev" alt="" hidden style="margin:8px 0">
+          <input type="file" id="f-homebanner" accept="image/*">
+          <p class="hint">A wide crop, around 1800×700. Leave it empty and the band draws its own background.</p>
+        </div>
+      </div>
+
+      <div class="field"><label>Chapters <span class="camp__meta">(optional)</span></label>
+        <p class="hint" style="margin-top:0">Group the sale into named sections. Leave this empty and the page simply lists every piece. Removing a chapter never removes a piece from the sale — it only unfiles it.</p>
+        <div id="chapters"></div>
+        <button class="btn" type="button" id="add-chapter" style="margin-top:10px">Add a chapter</button>
+      </div>
+
       <div class="field"><label>Pieces in this sale</label>
         <p class="hint" style="margin-top:0">They stay in your normal shop as well. Nothing is moved, and stock is still managed in one place on <a href="inventory.html" style="text-decoration:underline">Stock levels</a>.</p>
         <div class="picker" id="picker">Loading…</div>
@@ -124,6 +151,7 @@ if (profile) {
   let allProducts = [];
   let current = null;        /* the row being edited, or null for a new one */
   let bannerUrl = '';
+  let homeBannerUrl = '';
 
   /* What a shopper would see right now. The database decides this for
      real; this is the same rule, shown so the admin is never guessing. */
@@ -175,11 +203,106 @@ if (profile) {
     $('picker').replaceChildren(...allProducts.map((p) => {
       const cb = el('input', { type: 'checkbox', value: p.id });
       cb.checked = set.has(p.id);
+
+      /* Which chapter this piece is filed under. The options are
+         rebuilt whenever the chapter list changes, so a chapter the
+         admin has only just typed can be chosen before it is saved. */
+      const sel = el('select', {
+        'data-chapter-for': p.id,
+        style: 'margin-left:auto;max-width:180px;font-size:12px'
+      });
+      sel.addEventListener('click', (e) => e.stopPropagation());
+      fillChapterOptions(sel, filed[p.id] || '');
+
       return el('label', {}, cb,
         el('span', {}, p.title),
-        el('span', { class: 'camp__meta', style: 'margin-left:auto' },
-          p.status === 'active' ? '' : p.status));
+        el('span', { class: 'camp__meta' }, p.status === 'active' ? '' : p.status),
+        sel);
     }));
+    repaintChapterOptions();
+  }
+
+  /* ---- chapters -----------------------------------------------------
+     Each row carries a key: the real id for a chapter that exists, or
+     a temporary one for a chapter being typed. The picker files pieces
+     against the key, and the temporary keys are swapped for real ids
+     once the save comes back -- so a piece can be filed under a
+     chapter that does not exist yet, which is the order an admin
+     actually works in. */
+  let chapterRows = [];
+  let filed = {};
+  let tmpSeq = 0;
+
+  function fillChapterOptions(sel, value) {
+    const opts = [el('option', { value: '' }, 'No chapter')];
+    chapterRows.forEach((r) => {
+      opts.push(el('option', { value: r.key }, r.title || 'Untitled chapter'));
+    });
+    sel.replaceChildren(...opts);
+    sel.value = chapterRows.some((r) => r.key === value) ? value : '';
+  }
+
+  function repaintChapterOptions() {
+    $('picker').querySelectorAll('[data-chapter-for]').forEach((sel) => {
+      fillChapterOptions(sel, sel.value);
+    });
+  }
+
+  function renderChapters() {
+    const host = $('chapters');
+    if (!chapterRows.length) {
+      host.replaceChildren(el('p', { class: 'hint', style: 'margin:0' },
+        'No chapters. Every piece will appear in one grid.'));
+      $('add-chapter').disabled = false;
+      return;
+    }
+    host.replaceChildren(...chapterRows.map((r, i) => {
+      const title = el('input', { type: 'text', value: r.title || '',
+        placeholder: 'The Vanguard', style: 'flex:1 1 170px' });
+      title.addEventListener('input', () => {
+        r.title = title.value; repaintChapterOptions();
+      });
+
+      const tag = el('input', { type: 'text', value: r.tagline || '',
+        placeholder: 'Bold. Fearless. Iconic.', style: 'flex:1 1 170px' });
+      tag.addEventListener('input', () => { r.tagline = tag.value; });
+
+      const prev = el('img', { alt: '', style:
+        'width:46px;height:50px;object-fit:cover;border:1px solid var(--line)' });
+      prev.hidden = !r.image_url;
+      if (r.image_url) prev.src = r.image_url;
+
+      const pic = el('input', { type: 'file', accept: 'image/*',
+        style: 'flex:1 1 140px;font-size:11px' });
+      pic.addEventListener('change', async () => {
+        const f = pic.files[0];
+        if (!f) return;
+        try {
+          toast('Uploading...');
+          r.image_url = await uploadImage('content', f, 'campaigns');
+          prev.src = r.image_url; prev.hidden = false;
+          toast('Uploaded. Press Save to keep it.');
+        } catch (err) { reportError(err); }
+      });
+
+      const rm = el('button', { class: 'btn', type: 'button',
+        style: 'color:#a12b20' }, 'Remove');
+      rm.addEventListener('click', () => {
+        /* Unfile anything filed here, so the pieces stay in the sale
+           and nothing is left pointing at a chapter that is gone. */
+        Object.keys(filed).forEach((pid) => {
+          if (filed[pid] === r.key) filed[pid] = '';
+        });
+        chapterRows.splice(i, 1);
+        renderChapters(); repaintChapterOptions();
+      });
+
+      return el('div', { class: 'row', style:
+        'gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px' },
+        prev, title, tag, pic, rm);
+    }));
+    /* Three read as a row on the page; more and they stack oddly. */
+    $('add-chapter').disabled = chapterRows.length >= 3;
   }
 
   function chosenIds() {
@@ -206,6 +329,9 @@ if (profile) {
   function startNew() {
     current = null;
     bannerUrl = '';
+    homeBannerUrl = '';
+    chapterRows = [];
+    filed = {};
     $('editor').hidden = false;
     $('ed-title').textContent = 'New sale page';
     $('f-title').value = ''; $('f-slug').value = '';
@@ -214,6 +340,11 @@ if (profile) {
     $('f-from').value = ''; $('f-to').value = '';
     $('f-state').value = 'draft';
     $('banner-prev').hidden = true;
+    $('f-theme').value = 'minimal';
+    $('f-home').checked = false;
+    $('home-extra').hidden = true;
+    $('homebanner-prev').hidden = true;
+    renderChapters();
     $('del').hidden = true; $('view').hidden = true;
     $('ed-warn').hidden = true;
     paintStateHint();
@@ -227,6 +358,7 @@ if (profile) {
     if (!c) return;
     current = c;
     bannerUrl = c.banner_url || '';
+    homeBannerUrl = c.home_banner_url || '';
     $('editor').hidden = false;
     $('ed-title').textContent = c.title;
     $('f-title').value = c.title || '';
@@ -240,6 +372,11 @@ if (profile) {
     $('f-state').value = c.state;
     $('banner-prev').hidden = !bannerUrl;
     if (bannerUrl) $('banner-prev').src = bannerUrl;
+    $('f-theme').value = c.theme === 'doom' ? 'doom' : 'minimal';
+    $('f-home').checked = !!c.show_on_home;
+    $('home-extra').hidden = !c.show_on_home;
+    $('homebanner-prev').hidden = !homeBannerUrl;
+    if (homeBannerUrl) $('homebanner-prev').src = homeBannerUrl;
     $('del').hidden = false;
     $('view').hidden = !campaignRunning(c);
     $('ed-warn').hidden = true;
@@ -247,10 +384,24 @@ if (profile) {
     renderList();
 
     $('picker').textContent = 'Loading…';
+    chapterRows = []; filed = {};
+    renderChapters();
     try {
-      const chosen = await campaigns.productsOf(id);
+      /* Three reads at once. The chapters have to be in place before
+         the picker draws, because every row carries a menu of them. */
+      const [chosen, chapters, filedMap] = await Promise.all([
+        campaigns.productsOf(id),
+        campaigns.chaptersOf(id),
+        campaigns.productChapters(id)
+      ]);
+      chapterRows = chapters.map((ch) => ({
+        key: ch.id, id: ch.id, title: ch.title || '',
+        tagline: ch.tagline || '', image_url: ch.image_url || ''
+      }));
+      filed = filedMap;
+      renderChapters();
       renderPicker(chosen.map((p) => p.id));
-    } catch (err) { reportError(err); renderPicker([]); }
+    } catch (err) { reportError(err); renderChapters(); renderPicker([]); }
   }
 
   $('f-title').addEventListener('input', () => {
@@ -275,6 +426,28 @@ if (profile) {
       $('banner-prev').src = bannerUrl;
       $('banner-prev').hidden = false;
       toast('Banner uploaded. Press Save to keep it.');
+    } catch (err) { reportError(err); }
+  });
+
+  $('add-chapter').addEventListener('click', () => {
+    chapterRows.push({ key: 'tmp-' + (++tmpSeq), id: null,
+                       title: '', tagline: '', image_url: '' });
+    renderChapters(); repaintChapterOptions();
+  });
+
+  $('f-home').addEventListener('change', () => {
+    $('home-extra').hidden = !$('f-home').checked;
+  });
+
+  $('f-homebanner').addEventListener('change', async () => {
+    const file = $('f-homebanner').files[0];
+    if (!file) return;
+    try {
+      toast('Uploading...');
+      homeBannerUrl = await uploadImage('content', file, 'campaigns');
+      $('homebanner-prev').src = homeBannerUrl;
+      $('homebanner-prev').hidden = false;
+      toast('Band artwork uploaded. Press Save to keep it.');
     } catch (err) { reportError(err); }
   });
 
@@ -317,7 +490,10 @@ if (profile) {
       banner_url: bannerUrl || null,
       accent_colour: $('f-accent').value || null,
       discount_percent: pct,
-      starts_at: from, ends_at: to, state
+      starts_at: from, ends_at: to, state,
+      theme: $('f-theme').value === 'doom' ? 'doom' : 'minimal',
+      show_on_home: $('f-home').checked,
+      home_banner_url: homeBannerUrl || null
     };
 
     $('save').disabled = true;
@@ -325,6 +501,25 @@ if (profile) {
       const saved = current ? await campaigns.update(current.id, row)
                             : await campaigns.create(row);
       await campaigns.setProducts(saved.id, ids);
+
+      /* The chapters go next, and they come back with real ids. A row
+         the admin typed a moment ago was filed against a temporary
+         key, so swap those for the real ones by position -- which is
+         the order saveChapters wrote them in. */
+      const savedChapters = await campaigns.saveChapters(saved.id, chapterRows);
+      const keyToId = {};
+      chapterRows.forEach((r, i) => {
+        if (savedChapters[i]) keyToId[r.key] = savedChapters[i].id;
+      });
+
+      const byProduct = {};
+      ids.forEach((pid) => {
+        const sel = $('picker').querySelector('[data-chapter-for="' + pid + '"]');
+        const key = sel ? sel.value : '';
+        byProduct[pid] = key ? (keyToId[key] || null) : null;
+      });
+      await campaigns.fileProducts(saved.id, byProduct);
+
       toast('Saved.');
       all = await campaigns.list();
       await edit(saved.id);

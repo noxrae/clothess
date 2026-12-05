@@ -1,0 +1,382 @@
+/* ==================================================================
+   The "doom" campaign theme.
+
+   Every rule here is scoped under .theme-doom, a class campaign.js
+   puts on <html> only when the running campaign asks for this theme.
+   The file is therefore inert on every other page and on a minimal
+   campaign: it is loaded by campaign.html alone, and even there it
+   does nothing until a sale chooses it.
+
+   The look is three things and no more: a near-black ground, one green
+   that glows, and brushed metal on the display type. A second accent
+   would dilute it, which is why there isn't one -- the admin's accent
+   colour is used for the badge and the sale price and nothing else.
+
+   Underneath it is still Purestance. Same fonts, same card ratio, same
+   header, same markup. A sale page that looks like a different shop is
+   a sale page nobody trusts with a card number.
+   ================================================================== */
+
+.theme-doom {
+  --d-void:   #040705;
+  --d-panel:  rgba(10, 18, 12, .72);
+  --d-line:   rgba(120, 214, 158, .20);
+  --d-line-2: rgba(120, 214, 158, .38);
+
+  --d-green:   #5fdc96;
+  --d-green-h: #8df5bb;
+  --d-glow:    rgba(95, 220, 150, .40);
+
+  --d-ink:   #e9f3ec;
+  --d-mute:  #8ca896;
+  --d-faint: #5e7568;
+
+  --d-metal: linear-gradient(177deg,
+     #ffffff 0%, #d7e2da 18%, #9aa9a0 38%,
+     #5e6d64 52%, #8c9b92 64%, #e6efe9 86%, #aab8af 100%);
+
+  /* One corner cut, shared by every panel, tile and button, so the
+     page reads as one object rather than a pile of boxes. */
+  --bevel: 16px;
+
+  background: var(--d-void);
+  color-scheme: dark;
+}
+.theme-doom body { background: var(--d-void); color: var(--d-ink); }
+
+.theme-doom ::selection { background: rgba(95,220,150,.3); color: #fff; }
+
+/* ---- the shop's own header, wearing the campaign's colours -------- */
+.theme-doom .site-header {
+  background: linear-gradient(180deg, rgba(4,7,5,.96), rgba(4,7,5,.74));
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--d-line);
+  color: var(--d-ink);
+  position: sticky; top: 0;
+}
+.theme-doom .site-header nav { color: var(--d-mute); }
+.theme-doom .site-header nav a:hover,
+.theme-doom .site-header nav a[aria-current] { color: var(--d-ink); }
+.theme-doom #open-bag { color: var(--d-ink); }
+
+/* ---- the footer keeps its place, quietly ------------------------- */
+.theme-doom .site-footer {
+  background: #030503;
+  color: var(--d-mute);
+  border-top: 1px solid var(--d-line);
+}
+.theme-doom .site-footer a { color: var(--d-mute); }
+.theme-doom .site-footer a:hover { color: var(--d-ink); }
+
+/* The page wrapper gives up its gutter here: the hero is full-bleed
+   and every section below carries its own padding instead. Without
+   this the "takeover" sits in a frame, which is the opposite of a
+   takeover. The width cap goes with it -- a cinematic band stopping at
+   1280px on a wide screen reads as a mistake. */
+.theme-doom .page { max-width: none; margin: 0; padding: 0; }
+
+/* ==================================================================
+   HERO
+   ================================================================== */
+.theme-doom .cmp__head {
+  position: relative;
+  min-height: 82vh;
+  display: grid;
+  align-items: center;
+  margin: 0;
+  padding: 56px 40px 76px;
+  overflow: hidden;
+  background: var(--d-void);
+  border-radius: 0;
+}
+
+/* The admin's banner, dimmed so the copy over it keeps its contrast
+   whatever was uploaded. */
+.theme-doom .cmp__banner {
+  position: absolute; inset: 0; z-index: 0;
+  width: 100%; height: 100%; object-fit: cover;
+  opacity: .5;
+}
+
+/* Atmosphere, drawn in CSS. A flat photograph -- or none at all --
+   still arrives looking lit, which is the whole point of a theme. */
+.theme-doom .cmp__art {
+  position: absolute; inset: 0; z-index: 0; display: block;
+  background:
+    radial-gradient(ellipse 54% 42% at 50% 40%, rgba(120,240,172,.30), transparent 64%),
+    radial-gradient(ellipse 26% 22% at 50% 36%, rgba(180,255,214,.34), transparent 72%),
+    linear-gradient(180deg, #04100a 0%, #0b2416 38%, #040a06 100%);
+}
+.theme-doom .cmp__head.has-banner .cmp__art {
+  /* With real artwork underneath, the drawn world steps back to being
+     a light source rather than a scene of its own. */
+  background:
+    radial-gradient(ellipse 54% 44% at 50% 42%, rgba(120,240,172,.22), transparent 66%);
+}
+/* a ruined skyline */
+.theme-doom .cmp__art::before {
+  content: ''; position: absolute; inset: auto 0 0 0; height: 44%;
+  background: repeating-linear-gradient(90deg,
+    transparent 0 26px, #010302 26px 58px, transparent 58px 78px,
+    #020604 78px 126px, transparent 126px 150px, #010302 150px 196px,
+    transparent 196px 228px, #020604 228px 262px);
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 48%);
+          mask-image: linear-gradient(180deg, transparent, #000 48%);
+}
+.theme-doom .cmp__head.has-banner .cmp__art::before { opacity: .5; }
+/* the portal */
+.theme-doom .cmp__art::after {
+  content: ''; position: absolute; left: 50%; top: 32%;
+  width: min(600px, 62vw); aspect-ratio: 1; transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 3px solid rgba(180,255,214,.40);
+  box-shadow:
+    0 0 90px 30px rgba(95,220,150,.24) inset,
+    0 0 170px 26px rgba(95,220,150,.20),
+    0 0 0 18px rgba(95,220,150,.09),
+    0 0 0 19px rgba(180,255,214,.16),
+    0 0 0 46px rgba(95,220,150,.05),
+    0 0 0 47px rgba(180,255,214,.09);
+}
+.theme-doom .cmp__head.has-banner .cmp__art::after { opacity: .55; }
+
+.theme-doom .cmp__fog {
+  position: absolute; inset: 0; z-index: 1; display: block; pointer-events: none;
+  background:
+    radial-gradient(ellipse 100% 100% at 50% 50%, transparent 32%, rgba(4,7,5,.84) 100%),
+    linear-gradient(180deg, rgba(4,7,5,.72) 0%, transparent 26%,
+                    transparent 60%, var(--d-void) 100%);
+}
+
+.theme-doom .cmp__headtext {
+  position: relative; z-index: 2;
+  max-width: 820px; padding: 0;
+  background: none; color: var(--d-ink);
+}
+
+/* The discount, as the eyebrow rather than a pill -- the title is
+   carrying the shouting here. */
+.theme-doom .cmp__badge {
+  display: inline-flex; align-items: center; gap: 18px;
+  margin: 0 0 18px; padding: 0;
+  background: none; color: var(--d-mute);
+  font-size: 11px; letter-spacing: .48em; text-transform: uppercase; font-weight: 400;
+  border-radius: 0;
+}
+.theme-doom .cmp__badge::after {
+  content: ''; height: 1px; width: 56px;
+  background: linear-gradient(90deg, var(--d-line-2), transparent);
+}
+
+.theme-doom .cmp__title {
+  margin: 0;
+  font-style: italic;
+  font-weight: 600;
+  font-size: clamp(44px, 8vw, 116px);
+  line-height: .9;
+  letter-spacing: -.015em;
+  text-transform: uppercase;
+  background: var(--d-metal);
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 28px rgba(95,220,150,.26))
+          drop-shadow(0 2px 0 rgba(0,0,0,.6));
+}
+
+.theme-doom .cmp__headline {
+  margin: 20px 0 0;
+  font-size: clamp(12px, 1.3vw, 15px);
+  font-weight: 300;
+  letter-spacing: .42em;
+  text-transform: uppercase;
+  color: var(--d-ink);
+}
+.theme-doom .cmp__blurb {
+  margin: 14px 0 0; max-width: 56ch;
+  font-size: 13px; line-height: 1.75; color: var(--d-mute);
+}
+
+/* ---- countdown ---- */
+.theme-doom .cmp__cd {
+  display: flex; gap: 10px; flex-wrap: wrap; margin: 36px 0 0;
+}
+.theme-doom .cmp__cd-cell {
+  --bevel: 11px;
+  display: block; min-width: 86px; padding: 14px 16px 11px;
+  font-style: normal; text-align: center;
+  background: var(--d-panel);
+  border: 1px solid var(--d-line);
+  backdrop-filter: blur(8px);
+  clip-path: polygon(
+    var(--bevel) 0, calc(100% - var(--bevel)) 0, 100% var(--bevel),
+    100% calc(100% - var(--bevel)), calc(100% - var(--bevel)) 100%,
+    var(--bevel) 100%, 0 calc(100% - var(--bevel)), 0 var(--bevel));
+}
+.theme-doom .cmp__cd-n {
+  display: block; margin: 0; font-size: 30px; line-height: 1; font-weight: 500;
+  font-variant-numeric: tabular-nums; color: #fff;
+  text-shadow: 0 0 18px var(--d-glow);
+}
+.theme-doom .cmp__cd-l {
+  display: block; margin: 7px 0 0;
+  font-size: 9px; letter-spacing: .26em; text-transform: uppercase;
+  color: var(--d-faint);
+}
+
+/* ---- the one button in the hero ---- */
+.theme-doom .cmp__cta {
+  display: inline-flex; align-items: center; gap: 14px;
+  margin-top: 36px; padding: 17px 34px;
+  font-size: 12px; font-weight: 500; letter-spacing: .24em; text-transform: uppercase;
+  color: var(--d-ink);
+  background: linear-gradient(180deg, rgba(29,92,59,.34), rgba(10,18,12,.6));
+  border: 1px solid var(--d-line-2);
+  box-shadow: 0 0 34px -8px var(--d-glow) inset;
+  transition: box-shadow .4s, color .4s, background .4s;
+  clip-path: polygon(
+    var(--bevel) 0, 100% 0, 100% calc(100% - var(--bevel)),
+    calc(100% - var(--bevel)) 100%, 0 100%, 0 var(--bevel));
+}
+.theme-doom .cmp__cta:hover {
+  color: #fff;
+  background: linear-gradient(180deg, rgba(47,143,92,.5), rgba(10,18,12,.7));
+  box-shadow: 0 0 46px -6px var(--d-glow);
+}
+
+/* ==================================================================
+   SECTION RULES
+   ================================================================== */
+.theme-doom .cmp__rule {
+  display: flex; align-items: center; gap: 26px;
+  max-width: 1280px; margin: 0 auto 36px; padding: 0 40px;
+  font-size: 10px; letter-spacing: .44em; text-transform: uppercase;
+  color: var(--d-mute);
+}
+.theme-doom .cmp__rule::before,
+.theme-doom .cmp__rule::after {
+  content: ''; height: 1px; flex: 1;
+  background: linear-gradient(90deg, transparent, var(--d-line-2), transparent);
+}
+
+/* ==================================================================
+   CHAPTERS
+   ================================================================== */
+.theme-doom .cmp__chapters {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;
+  max-width: 1280px; margin: 0 auto; padding: 0 40px 72px;
+}
+.theme-doom .cmp__chapter {
+  display: flex; gap: 20px; align-items: center;
+  padding: 18px; min-height: 186px;
+  background: linear-gradient(135deg, rgba(12,20,14,.9), rgba(6,10,7,.7));
+  border: 1px solid var(--d-line);
+  color: var(--d-ink);
+  transition: border-color .4s, transform .5s cubic-bezier(.16,1,.3,1);
+  clip-path: polygon(
+    var(--bevel) 0, calc(100% - var(--bevel)) 0, 100% var(--bevel),
+    100% calc(100% - var(--bevel)), calc(100% - var(--bevel)) 100%,
+    var(--bevel) 100%, 0 calc(100% - var(--bevel)), 0 var(--bevel));
+}
+.theme-doom .cmp__chapter:hover {
+  border-color: var(--d-line-2); transform: translateY(-3px);
+}
+.theme-doom .cmp__chapter-img { flex: 0 0 136px; }
+.theme-doom .cmp__chapter-img img {
+  display: block; width: 136px; height: 150px; object-fit: cover;
+}
+.theme-doom .cmp__chapter-img.is-empty {
+  display: block; width: 136px; height: 150px;
+  background: linear-gradient(180deg, #16241b, #0a110c);
+  border: 1px solid var(--d-line);
+}
+.theme-doom .cmp__chapter-body { display: flex; flex-direction: column; gap: 7px; }
+.theme-doom .cmp__chapter-title {
+  font-family: var(--font-display--family, 'Bodoni Moda', Georgia, serif);
+  font-style: italic; font-weight: 600; font-size: 23px; color: #fff;
+  line-height: 1.15;
+}
+.theme-doom .cmp__chapter-tag { font-size: 12px; color: var(--d-mute); line-height: 1.6; }
+.theme-doom .cmp__chapter-n {
+  font-size: 9px; letter-spacing: .24em; text-transform: uppercase; color: var(--d-faint);
+}
+.theme-doom .cmp__chapter-cta {
+  margin-top: 6px; font-size: 10px; letter-spacing: .2em; text-transform: uppercase;
+  color: var(--d-green);
+}
+
+/* ==================================================================
+   THE PIECES — the shop's own card, in the campaign's colours. Same
+   markup, same class names, same ratio. When the sale ends these go on
+   being the shop's cards, untouched.
+   ================================================================== */
+.theme-doom .grid {
+  max-width: 1280px; margin: 0 auto; padding: 0 40px 72px;
+}
+.theme-doom .card__media {
+  background: #0b120d;
+  border: 1px solid var(--d-line);
+}
+.theme-doom .card__media::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, transparent 56%, rgba(4,7,5,.6));
+}
+/* The stand-in drawn for a piece with no photograph yet is a light
+   line drawing -- a white rectangle in the middle of a black page.
+   Only the placeholder is a data: URI, so only the placeholder is
+   turned down; a real photograph is never touched. */
+.theme-doom .card__media img[src^="data:image/svg+xml"] {
+  filter: invert(1) brightness(.34);
+}
+
+.theme-doom .card__flag {
+  background: var(--d-green); color: #04140b; font-weight: 600;
+  border-radius: 0; z-index: 2;
+}
+.theme-doom .card__type { color: var(--d-faint); }
+.theme-doom .card__name { color: var(--d-ink); }
+.theme-doom .card__price { color: var(--d-ink); }
+.theme-doom .price__now.is-sale { color: var(--d-green); }
+.theme-doom .price__was { color: var(--d-faint); }
+
+.theme-doom .cmp__none {
+  padding: 56px 40px; text-align: center; font-size: 13px; color: var(--d-mute);
+}
+.theme-doom .cmp__note {
+  max-width: 1280px; margin: 0 auto; padding: 24px 40px 72px;
+  border-top: 1px solid var(--d-line);
+  font-size: 11px; line-height: 1.8; color: var(--d-faint);
+}
+
+/* ---- the states the page can end in, wearing the dark ---- */
+.theme-doom .state__title { color: var(--d-ink); }
+.theme-doom .state__text { color: var(--d-mute); }
+
+/* ---- the skeleton, so the first paint is not a white flash ---- */
+.theme-doom .sk,
+.theme-doom .card--skeleton .card__media {
+  background: linear-gradient(90deg, #0b120d 25%, #142018 50%, #0b120d 75%) 0 0 / 200% 100%;
+}
+
+/* ==================================================================
+   PHONE
+   ================================================================== */
+@media (max-width: 980px) {
+  .theme-doom .cmp__head { min-height: auto; padding: 32px 20px 56px; }
+  .theme-doom .cmp__chapters { grid-template-columns: 1fr; padding: 0 20px 56px; }
+  .theme-doom .cmp__rule,
+  .theme-doom .grid,
+  .theme-doom .cmp__note { padding-left: 20px; padding-right: 20px; }
+  /* Four cells, one row. Letting them keep a minimum width drops
+     "sec" onto a line of its own, which reads as a broken clock. */
+  .theme-doom .cmp__cd { flex-wrap: nowrap; gap: 7px; }
+  .theme-doom .cmp__cd-cell {
+    flex: 1 1 0; min-width: 0; padding: 11px 4px 9px;
+  }
+  .theme-doom .cmp__cd-n { font-size: 22px; }
+  .theme-doom .cmp__cd-l { letter-spacing: .18em; }
+  .theme-doom .cmp__chapter { min-height: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-doom .cmp__chapter:hover { transform: none; }
+}

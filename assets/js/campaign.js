@@ -11,12 +11,28 @@
 
    The products shown here are also in the normal shop the whole time.
    Nothing on this page moves or hides them.
+
+   One markup, two skins. The class names below are the same whichever
+   theme is running; assets/css/campaign-<theme>.css decides what they
+   look like. A sale with a new look is a row in the database and a
+   stylesheet, not a rewrite of this file.
 ------------------------------------------------------------------- */
 import { campaigns, campaignRunning } from './db.js';
 import { esc, productCard, showState, showError, setSaleMap } from './storefront.js';
 
 const host = document.querySelector('[data-campaign]');
 const slug = new URLSearchParams(location.search).get('sale');
+
+/* The theme this sale wore last time, remembered so a repeat visit
+   paints in the right colours rather than flashing the light page and
+   then going dark. Written here; read by the inline script in the head
+   of campaign.html, which runs long before this module does. */
+const THEME_KEY = 'purestance-cmp-theme:';
+
+/* A theme we have no stylesheet for would arrive unstyled, which is
+   worse than arriving plain. The database constrains this column too;
+   this is the second lock, for when the two disagree. */
+const KNOWN_THEMES = ['minimal', 'doom'];
 
 /* Only ever used on strings we put into a style attribute. A colour
    from the database is still data, and `#fff;background:url(...)` in an
@@ -55,7 +71,21 @@ function safeColour(v) {
   }).join('');
 }
 
+function safeTheme(v) {
+  return KNOWN_THEMES.indexOf(String(v || '')) > -1 ? String(v) : 'minimal';
+}
+
+function rule(text) {
+  const p = document.createElement('p');
+  p.className = 'cmp__rule';
+  p.textContent = text;
+  return p;
+}
+
 function notHere(title, text) {
+  /* Drop the skin before saying it: a "this sale has finished" page is
+     the shop talking, not the sale. */
+  document.documentElement.classList.remove('theme-doom');
   host.removeAttribute('aria-busy');
   host.replaceChildren();
   showState(host, {
@@ -65,29 +95,83 @@ function notHere(title, text) {
   });
 }
 
-/* ---- countdown ---- */
+function fail() {
+  document.documentElement.classList.remove('theme-doom');
+  host.removeAttribute('aria-busy');
+  host.replaceChildren();
+  /* showError takes what to do about it, not the error itself. */
+  showError(host, () => { location.reload(); });
+}
+
+/* ---- countdown ------------------------------------------------------
+   Each unit is its own cell. The minimal theme lets the cells run
+   together as a line of text; a themed page makes them tiles. Same
+   markup either way, so the clock never needs to know which it is in. */
 function startCountdown(node, endsAt, onOver) {
   const end = Date.parse(endsAt);
-  if (!isFinite(end)) { node.hidden = true; return; }
+  if (!isFinite(end)) { node.hidden = true; return null; }
 
+  function cell(n, label) {
+    return '<i class="cmp__cd-cell">' +
+      `<b class="cmp__cd-n">${String(n).padStart(2, '0')}</b>` +
+      `<span class="cmp__cd-l">${label}</span></i>`;
+  }
+  let t = 0;
   function paint() {
     const left = end - Date.now();
-    if (left <= 0) { onOver(); return; }
+    if (left <= 0) { clearInterval(t); onOver(); return; }
     const d = Math.floor(left / 864e5);
-    const h = Math.floor(left / 36e5) % 24;
-    const m = Math.floor(left / 6e4) % 60;
-    const s = Math.floor(left / 1000) % 60;
-    const part = (n, label) => `<span class="cmp__cd-n">${String(n).padStart(2, '0')}</span>` +
-      `<span class="cmp__cd-l">${label}</span>`;
     node.innerHTML =
-      (d > 0 ? part(d, d === 1 ? 'day' : 'days') : '') +
-      part(h, 'hrs') + part(m, 'min') + part(s, 'sec');
+      (d > 0 ? cell(d, d === 1 ? 'day' : 'days') : '') +
+      cell(Math.floor(left / 36e5) % 24, 'hrs') +
+      cell(Math.floor(left / 6e4) % 60, 'min') +
+      cell(Math.floor(left / 1000) % 60, 'sec');
   }
   paint();
-  const t = setInterval(paint, 1000);
+  t = setInterval(paint, 1000);
   /* A tab left open for days should not keep a dead timer alive. */
   window.addEventListener('pagehide', () => clearInterval(t), { once: true });
   return t;
+}
+
+/* ---- the pieces ---------------------------------------------------- */
+function buildGrid(items, startIndex) {
+  const grid = document.createElement('ul');
+  grid.className = 'grid';
+  grid.setAttribute('role', 'list');
+  items.forEach((p, i) => grid.appendChild(productCard(p, startIndex + i)));
+  return grid;
+}
+
+function buildChapters(chapters, byChapter) {
+  const wrap = document.createElement('section');
+  wrap.className = 'cmp__chapters';
+
+  chapters.forEach((ch) => {
+    const n = (byChapter[ch.id] || []).length;
+    /* A chapter with nothing filed under it is a heading over an empty
+       space -- the admin is mid-edit, not making a statement. Say
+       nothing rather than show a gap. */
+    if (!n) return;
+
+    const a = document.createElement('a');
+    a.className = 'cmp__chapter';
+    a.href = '#chapter-' + ch.id;
+    a.innerHTML =
+      (ch.image_url
+        ? `<span class="cmp__chapter-img"><img src="${esc(ch.image_url)}" alt="" ` +
+          'loading="lazy" decoding="async" width="300" height="330"></span>'
+        : '<span class="cmp__chapter-img is-empty"></span>') +
+      '<span class="cmp__chapter-body">' +
+        `<span class="cmp__chapter-title">${esc(ch.title)}</span>` +
+        (ch.tagline ? `<span class="cmp__chapter-tag">${esc(ch.tagline)}</span>` : '') +
+        `<span class="cmp__chapter-n">${n} ${n === 1 ? 'piece' : 'pieces'}</span>` +
+        '<span class="cmp__chapter-cta">Shop now <span aria-hidden="true">&rarr;</span></span>' +
+      '</span>';
+    wrap.appendChild(a);
+  });
+
+  return wrap.children.length ? wrap : null;
 }
 
 async function main() {
@@ -97,9 +181,7 @@ async function main() {
   try {
     c = await campaigns.bySlug(slug);
   } catch (err) {
-    /* showError takes what to do about it, not the error itself. */
-    host.removeAttribute('aria-busy');
-    showError(host, () => { location.reload(); });
+    fail();
     return;
   }
 
@@ -107,15 +189,27 @@ async function main() {
      deliberately so: an unpublished sale should not be distinguishable
      from one that never existed. */
   if (!c || !campaignRunning(c)) {
+    try { localStorage.removeItem(THEME_KEY + slug); } catch (e) { /* private mode */ }
     notHere('This sale has finished',
       'The pieces from it are still in the collection, at their usual prices.');
     return;
   }
 
-  let items = [];
-  try {
-    items = await campaigns.productsOf(c.id);
-  } catch (err) { items = []; }
+  const theme = safeTheme(c.theme);
+  document.documentElement.classList.toggle('theme-doom', theme === 'doom');
+  try { localStorage.setItem(THEME_KEY + slug, theme); } catch (e) { /* private mode */ }
+
+  /* Three reads at once, none of them able to stop the page: a sale
+     with no chapters is the ordinary case, and nothing filed is the
+     same as nothing grouped. */
+  const [itemsRes, chaptersRes, filedRes] = await Promise.allSettled([
+    campaigns.productsOf(c.id),
+    campaigns.chaptersOf(c.id),
+    campaigns.productChapters(c.id)
+  ]);
+  const items = itemsRes.status === 'fulfilled' ? itemsRes.value : [];
+  const chapters = chaptersRes.status === 'fulfilled' ? chaptersRes.value : [];
+  const filed = filedRes.status === 'fulfilled' ? filedRes.value : {};
 
   /* The cards draw their own sale prices from this map. It is the same
      read the shop uses and it is a maximum across every running sale,
@@ -136,18 +230,27 @@ async function main() {
   host.replaceChildren();
   host.style.setProperty('--cmp-accent', accent);
 
+  /* ---- the hero ---- */
   const head = document.createElement('header');
   head.className = 'cmp__head' + (c.banner_url ? ' has-banner' : '');
   head.innerHTML =
     (c.banner_url
       ? `<img class="cmp__banner" src="${esc(c.banner_url)}" alt="" width="1800" height="600">`
       : '') +
+    /* The themed skins draw their own atmosphere into this, so a flat
+       photograph -- or no photograph at all -- still arrives lit. */
+    '<span class="cmp__art" aria-hidden="true"></span>' +
+    '<span class="cmp__fog" aria-hidden="true"></span>' +
     '<div class="cmp__headtext">' +
       (pct > 0 ? `<p class="cmp__badge">${Math.round(pct)}% off</p>` : '') +
       `<h1 class="cmp__title">${esc(c.title)}</h1>` +
       (c.headline ? `<p class="cmp__headline">${esc(c.headline)}</p>` : '') +
       (c.blurb ? `<p class="cmp__blurb">${esc(c.blurb)}</p>` : '') +
       '<p class="cmp__cd" data-cd hidden></p>' +
+      (items.length
+        ? '<a class="cmp__cta" href="#pieces">Explore the drop ' +
+          '<span aria-hidden="true">&rarr;</span></a>'
+        : '') +
     '</div>';
   host.appendChild(head);
 
@@ -171,21 +274,50 @@ async function main() {
     return;
   }
 
-  const grid = document.createElement('ul');
-  grid.className = 'grid';
-  grid.setAttribute('role', 'list');
-  items.forEach((p, i) => grid.appendChild(productCard(p, i)));
-  host.appendChild(grid);
+  /* ---- group the pieces, if the admin filed any ---- */
+  const byChapter = {};
+  const loose = [];
+  items.forEach((p) => {
+    const ch = filed[p.id];
+    if (ch) (byChapter[ch] = byChapter[ch] || []).push(p);
+    else loose.push(p);
+  });
+
+  const chapterCards = chapters.length ? buildChapters(chapters, byChapter) : null;
+  if (chapterCards) {
+    host.appendChild(rule('Inside the drop'));
+    host.appendChild(chapterCards);
+  }
+
+  const anchor = document.createElement('span');
+  anchor.id = 'pieces';
+  host.appendChild(anchor);
+
+  let drawn = 0;
+  if (chapterCards) {
+    chapters.forEach((ch) => {
+      const list = byChapter[ch.id] || [];
+      if (!list.length) return;
+      const r = rule(ch.title);
+      r.id = 'chapter-' + ch.id;
+      host.appendChild(r);
+      host.appendChild(buildGrid(list, drawn));
+      drawn += list.length;
+    });
+  }
+  if (loose.length) {
+    host.appendChild(rule(drawn ? 'Everything else in this sale'
+                                : 'Every piece in this sale'));
+    host.appendChild(buildGrid(loose, drawn));
+    drawn += loose.length;
+  }
 
   const note = document.createElement('p');
   note.className = 'cmp__note';
   note.textContent = pct > 0
-    ? 'The sale price is applied when you check out. These pieces are in the collection as well.'
+    ? 'The sale price is applied when you check out. These pieces are in the collection as well, at their usual prices, and stay there when the sale ends.'
     : 'These pieces are in the collection as well.';
   host.appendChild(note);
 }
 
-main().catch(() => {
-  host.removeAttribute('aria-busy');
-  showError(host, () => { location.reload(); });
-});
+main().catch(() => fail());

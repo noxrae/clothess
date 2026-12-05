@@ -1,0 +1,201 @@
+/* ==================================================================
+   The home page's campaign band.
+
+   Loaded by index.html alone. Every rule is under .hband, an element
+   that only exists when home-band.js has been handed a running
+   campaign that asked to be on the home page -- so with the band off,
+   this stylesheet matches nothing and the home page is unchanged.
+
+   Two skins, same markup, chosen by the campaign's theme: --minimal
+   keeps the shop's paper and ink, --doom takes the page over.
+   ================================================================== */
+
+.hband {
+  position: relative;
+  overflow: hidden;
+  padding: 64px 40px;
+  /* Nothing above or below it: the band butts straight onto the runway
+     so the takeover reads as deliberate rather than as a stray block. */
+  margin: 0;
+}
+
+.hband__art {
+  position: absolute; inset: 0; z-index: 0;
+  width: 100%; height: 100%; object-fit: cover;
+}
+.hband__scene, .hband__fog {
+  position: absolute; inset: 0; z-index: 1; display: block; pointer-events: none;
+}
+.hband__in { position: relative; z-index: 2; max-width: 660px; }
+
+.hband__eyebrow {
+  display: flex; align-items: center; gap: 16px;
+  margin: 0 0 14px;
+  font-size: 10px; letter-spacing: .44em; text-transform: uppercase;
+}
+.hband__eyebrow::after { content: ''; height: 1px; flex: 0 0 56px; }
+
+.hband__title {
+  margin: 0;
+  font-family: 'Bodoni Moda', Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(32px, 5vw, 62px);
+  line-height: 1;
+}
+.hband__sub {
+  margin: 16px 0 0;
+  font-size: 12px; letter-spacing: .34em; text-transform: uppercase;
+}
+
+.hband__foot {
+  display: flex; align-items: center; gap: 22px; flex-wrap: wrap;
+  margin-top: 30px;
+}
+.hband__cd { display: flex; gap: 8px; margin: 0; }
+.hband__cell { display: block; font-style: normal; text-align: center; }
+.hband__cell b {
+  display: block; font-size: 22px; font-weight: 500; line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.hband__cell span {
+  display: block; margin-top: 5px;
+  font-size: 8px; letter-spacing: .24em; text-transform: uppercase;
+}
+
+.hband__cta {
+  display: inline-flex; align-items: center; gap: 12px;
+  padding: 15px 28px;
+  font-size: 11px; font-weight: 500; letter-spacing: .22em; text-transform: uppercase;
+  transition: background .35s, color .35s, box-shadow .35s, border-color .35s;
+}
+
+/* ==================================================================
+   MINIMAL — the shop's own voice. A sale that is not a spectacle.
+   ================================================================== */
+.hband--minimal {
+  background: #151413; color: #fff;
+  border-top: 1px solid #e7e2da; border-bottom: 1px solid #e7e2da;
+}
+.hband--minimal.has-art .hband__art { opacity: .42; }
+.hband--minimal .hband__fog {
+  background: linear-gradient(90deg, rgba(21,20,19,.92) 0%,
+                              rgba(21,20,19,.5) 48%, transparent 76%);
+}
+.hband--minimal .hband__eyebrow { color: rgb(255 255 255 / .62); }
+.hband--minimal .hband__eyebrow::after {
+  background: linear-gradient(90deg, rgb(255 255 255 / .4), transparent);
+}
+.hband--minimal .hband__sub { color: rgb(255 255 255 / .78); }
+.hband--minimal .hband__cell b { color: #fff; }
+.hband--minimal .hband__cell span { color: rgb(255 255 255 / .5); }
+.hband--minimal .hband__cta { background: #fff; color: #151413; }
+.hband--minimal .hband__cta:hover { background: #e7e2da; }
+
+/* ==================================================================
+   DOOM — near-black ground, one green that glows, brushed metal type.
+   The atmosphere is drawn here, so a flat photograph, or none at all,
+   still arrives looking lit.
+   ================================================================== */
+.hband--doom {
+  --d-green: #5fdc96;
+  --d-glow: rgba(95, 220, 150, .40);
+  --d-line: rgba(120, 214, 158, .22);
+  background: #040705; color: #e9f3ec;
+}
+.hband--doom.has-art .hband__art { opacity: .5; }
+
+.hband--doom .hband__scene {
+  background:
+    radial-gradient(ellipse 48% 110% at 72% 50%, rgba(120,240,172,.30), transparent 66%),
+    radial-gradient(ellipse 22% 60% at 72% 50%, rgba(180,255,214,.32), transparent 74%),
+    linear-gradient(90deg, #04100a 0%, #0a2014 56%, #040a06 100%);
+}
+.hband--doom.has-art .hband__scene {
+  /* Real artwork underneath: the drawn world steps back to a light
+     source rather than competing as a scene of its own. */
+  background: radial-gradient(ellipse 44% 100% at 72% 50%,
+                              rgba(120,240,172,.22), transparent 68%);
+}
+/* a ruined skyline */
+.hband--doom .hband__scene::before {
+  content: ''; position: absolute; inset: auto 0 0 0; height: 42%;
+  background: repeating-linear-gradient(90deg,
+    transparent 0 26px, #010302 26px 58px, transparent 58px 78px,
+    #020604 78px 126px, transparent 126px 150px, #010302 150px 196px,
+    transparent 196px 228px, #020604 228px 262px);
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 48%);
+          mask-image: linear-gradient(180deg, transparent, #000 48%);
+}
+.hband--doom.has-art .hband__scene::before { opacity: .45; }
+/* the portal */
+.hband--doom .hband__scene::after {
+  content: ''; position: absolute; left: 72%; top: 50%;
+  width: min(380px, 42vw); aspect-ratio: 1; transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 2px solid rgba(180,255,214,.38);
+  box-shadow:
+    0 0 70px 24px rgba(95,220,150,.22) inset,
+    0 0 120px 18px rgba(95,220,150,.18),
+    0 0 0 14px rgba(95,220,150,.07),
+    0 0 0 15px rgba(180,255,214,.13);
+}
+
+.hband--doom .hband__fog {
+  background: linear-gradient(90deg, rgba(4,7,5,.92) 0%,
+                              rgba(4,7,5,.5) 46%, transparent 72%);
+}
+.hband--doom .hband__eyebrow { color: #8ca896; }
+.hband--doom .hband__eyebrow::after {
+  background: linear-gradient(90deg, rgba(120,214,158,.45), transparent);
+}
+.hband--doom .hband__title {
+  font-style: italic; font-weight: 600; text-transform: uppercase;
+  letter-spacing: -.01em; line-height: .94;
+  background: linear-gradient(177deg, #fff 0%, #d7e2da 18%, #9aa9a0 38%,
+    #5e6d64 52%, #8c9b92 64%, #e6efe9 86%, #aab8af 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 22px rgba(95,220,150,.26));
+}
+.hband--doom .hband__sub { color: #c9dcd0; }
+.hband--doom .hband__cell {
+  --bevel: 9px;
+  min-width: 62px; padding: 10px 10px 8px;
+  background: rgba(10,18,12,.7); border: 1px solid var(--d-line);
+  clip-path: polygon(
+    var(--bevel) 0, calc(100% - var(--bevel)) 0, 100% var(--bevel),
+    100% calc(100% - var(--bevel)), calc(100% - var(--bevel)) 100%,
+    var(--bevel) 100%, 0 calc(100% - var(--bevel)), 0 var(--bevel));
+}
+.hband--doom .hband__cell b { color: #fff; text-shadow: 0 0 16px var(--d-glow); }
+.hband--doom .hband__cell span { color: #5e7568; }
+.hband--doom .hband__cta {
+  --bevel: 14px;
+  color: #e9f3ec;
+  background: linear-gradient(180deg, rgba(29,92,59,.34), rgba(10,18,12,.6));
+  border: 1px solid rgba(120,214,158,.38);
+  box-shadow: 0 0 34px -8px var(--d-glow) inset;
+  clip-path: polygon(
+    var(--bevel) 0, 100% 0, 100% calc(100% - var(--bevel)),
+    calc(100% - var(--bevel)) 100%, 0 100%, 0 var(--bevel));
+}
+.hband--doom .hband__cta:hover {
+  color: #fff; border-color: var(--d-green);
+  box-shadow: 0 0 46px -6px var(--d-glow);
+}
+
+/* ==================================================================
+   PHONE
+   ================================================================== */
+@media (max-width: 900px) {
+  .hband { padding: 44px 20px; }
+  .hband--minimal .hband__fog,
+  .hband--doom .hband__fog {
+    background: linear-gradient(180deg, rgba(4,7,5,.45), rgba(4,7,5,.9));
+  }
+  .hband--minimal .hband__fog {
+    background: linear-gradient(180deg, rgba(21,20,19,.45), rgba(21,20,19,.92));
+  }
+  .hband__cell b { font-size: 18px; }
+  .hband--doom .hband__cell { min-width: 54px; padding: 8px 7px 7px; }
+  .hband__foot { gap: 16px; }
+}
