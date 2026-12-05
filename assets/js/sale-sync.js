@@ -14,11 +14,16 @@
    prices and the shopper is charged the sale price anyway.
 ------------------------------------------------------------------- */
 import { campaigns } from './db.js';
+import { setBadgeMap } from './storefront.js';
 
 (async function () {
   let map = {};
   try {
-    map = await campaigns.liveDiscounts();
+    const [pct, badge] = await Promise.all([
+      campaigns.liveDiscounts(), campaigns.liveBadges()
+    ]);
+    map = pct;
+    setBadgeMap(badge);
   } catch (err) {
     return;   /* usual prices; the safe way round */
   }

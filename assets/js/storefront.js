@@ -9,6 +9,7 @@ import { escapeHtml as esc } from './sb.js';
 import { registerItems, remember } from './catalog-cache.js';
 
 export { money, esc, products };
+import { campaigns } from './db.js';
 
 export const PLACEHOLDER = 'data:image/svg+xml;utf8,' + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500"><rect width="400" height="500" fill="#efeeec"/>' +
@@ -113,6 +114,67 @@ export function priceHTML(price, compare) {
    source, whichever script asks. */
 export function setSaleMap(m) { window.PurestanceSale = m || {}; }
 export const saleOff = (id) => Number((window.PurestanceSale || {})[id]) || 0;
+
+/* The sale's own mark -- its name and colours -- kept beside the
+   percentages and filled from the same read. A piece carries it only
+   while the campaign that put it there is being served, so when the
+   sale ends the mark is simply not in the next answer and the card
+   draws without it. There is no "remove the badge" step to forget. */
+export function setBadgeMap(m) { window.PurestanceSaleBadge = m || {}; }
+export const saleBadge = (id) => (window.PurestanceSaleBadge || {})[id] || null;
+
+/* The accent is the admin's to pick but ends up behind white text, so
+   it is darkened until that is readable. Same rule as the campaign
+   page; unreadable is not a choice anybody is making on purpose. */
+export function readableAccent(v) {
+  const raw = String(v || '').trim();
+  if (!/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(raw)) return '#8a1c1c';
+  let h = raw.slice(1);
+  if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+  let rgb = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const lum = (c) => {
+    const t = c.map((v2) => {
+      v2 /= 255;
+      return v2 <= 0.03928 ? v2 / 12.92 : Math.pow((v2 + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * t[0] + 0.7152 * t[1] + 0.0722 * t[2];
+  };
+  let guard = 0;
+  while (lum(rgb) > 0.18 && guard++ < 40) {
+    rgb = rgb.map((c) => Math.max(0, Math.round(c * 0.92)));
+  }
+  return '#' + rgb.map((c) => c.toString(16).padStart(2, '0')).join('');
+}
+
+/* Load the running sale -- prices and marks together. Both come from
+   one memoised read, so every page that wants them pays for one
+   request however many times it asks. A failure leaves the usual
+   prices and no marks, which is the safe way round and is also
+   exactly what "no sale is running" looks like. */
+export async function loadSale() {
+  const [pct, badge] = await Promise.all([
+    campaigns.liveDiscounts(), campaigns.liveBadges()
+  ]);
+  setSaleMap(pct);
+  setBadgeMap(badge);
+  return pct;
+}
+
+/* The ribbon a piece wears while it is in a sale. Deliberately the
+   sale's NAME rather than only a number: "25% off" says what the
+   bargain is, the name says which drop it belongs to, and on a
+   collection built around one it is the name people are looking for. */
+export function saleRibbon(p) {
+  const b = saleBadge(p.id);
+  if (!b) return '';
+  return `<a class="sale-ribbon" href="campaign.html?sale=${encodeURIComponent(b.slug)}"` +
+    ` style="--sr-accent:${esc(readableAccent(b.accent))}"` +
+    ` data-theme="${esc(b.theme)}">` +
+    '<span class="sale-ribbon__mark" aria-hidden="true"></span>' +
+    `<span class="sale-ribbon__name">${esc(b.title)}</span>` +
+    (b.percent > 0 ? `<span class="sale-ribbon__off">${Math.round(b.percent)}% off</span>` : '') +
+    '</a>';
+}
 export const salePriceOf = (base, pct) =>
   Math.round((Number(base) || 0) * (1 - pct / 100) * 100) / 100;
 
@@ -120,7 +182,11 @@ export const salePriceOf = (base, pct) =>
 export function priceHTMLFor(p) {
   const pct = saleOff(p.id);
   if (pct <= 0) return priceHTML(p.base_price, p.compare_at_price);
-  return `<span class="price__now is-sale">${esc(money.format(salePriceOf(p.base_price, pct)))}</span> ` +
+  /* The price, the flag and the ribbon are one offer, so they are one
+     colour. Three shades on a card reads as three different things. */
+  const accent = esc(readableAccent(saleBadge(p.id)?.accent));
+  return `<span class="price__now is-sale" style="--sr-accent:${accent}">${
+    esc(money.format(salePriceOf(p.base_price, pct)))}</span> ` +
     `<s class="price__was">${esc(money.format(Number(p.base_price) || 0))}</s>`;
 }
 
@@ -135,13 +201,18 @@ export function productCard(p, i = 0) {
         `loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async" width="400" height="500">` +
         (sold ? '<span class="card__flag">Sold out</span>'
               : saleOff(p.id) > 0
-                ? `<span class="card__flag card__flag--sale">${Math.round(saleOff(p.id))}% off</span>`
+                /* The flag and the ribbon below the card are the same
+                   sale, so they wear the same colour. Two different
+                   reds on one card reads as two different offers. */
+                ? `<span class="card__flag card__flag--sale" style="--sr-accent:${
+                    esc(readableAccent(saleBadge(p.id)?.accent))}">${
+                    Math.round(saleOff(p.id))}% off</span>`
                 : '') + '</span>' +
       '<span class="card__body">' +
         `<span class="card__type">${esc(p.category?.name || '')}</span>` +
         `<span class="card__name">${esc(p.title)}</span>` +
         `<span class="card__price">${priceHTMLFor(p)}</span>` +
-      '</span></a>';
+      '</span></a>' + saleRibbon(p);
   return li;
 }
 

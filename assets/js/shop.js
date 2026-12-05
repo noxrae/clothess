@@ -3,9 +3,9 @@
    Category + search are server-side filters; in-stock and sort are
    applied client-side on the fetched page.
 ------------------------------------------------------------------- */
-import { categories, products as productsDb, campaigns } from './db.js';
+import { categories, products as productsDb } from './db.js';
 import { productCard, inStock, showState, showError,
-         setSaleMap, saleOff, salePriceOf } from './storefront.js';
+         loadSale, saleOff, salePriceOf } from './storefront.js';
 
 const grid = document.querySelector('[data-grid]');
 const bar = document.querySelector('[data-filters]');
@@ -150,7 +150,7 @@ searchEl.closest('form')?.addEventListener('submit', (e) => e.preventDefault());
      usual prices. */
   const [catRes, saleRes] = await Promise.allSettled([
     categories.list(),
-    campaigns.liveDiscounts()
+    loadSale()
   ]);
   if (catRes.status === 'fulfilled') {
     cats = catRes.value;
@@ -158,8 +158,7 @@ searchEl.closest('form')?.addEventListener('submit', (e) => e.preventDefault());
   } else {
     console.warn('Categories failed:', catRes.reason);
   }
-  if (saleRes.status === 'fulfilled') setSaleMap(saleRes.value);
-  else console.warn('Sale prices unavailable:', saleRes.reason);
+  if (saleRes.status !== 'fulfilled') console.warn('Sale prices unavailable:', saleRes.reason);
   renderChips();
   load();
 })();

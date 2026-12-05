@@ -4,10 +4,10 @@
    everything a customer does once they are in.
    All database and customer text is inserted with textContent.
 ------------------------------------------------------------------- */
-import { addresses, wishlist, newsletterSignup, myOrders, campaigns } from './db.js';
+import { addresses, wishlist, newsletterSignup, myOrders } from './db.js';
 import { currentUser } from './sb.js';
 import { money } from './config.js';
-import { productCard, showState, setSaleMap } from './storefront.js';
+import { productCard, showState, loadSale } from './storefront.js';
 import { h } from './dom.js';
 
 const $ = (id) => document.getElementById(id);
@@ -286,7 +286,7 @@ async function loadWishlist() {
        of the page and never allowed to hold the list up. */
     const [list] = await Promise.all([
       wishlist.list(),
-      campaigns.liveDiscounts().then(setSaleMap).catch(() => {})
+      loadSale().catch(() => {})
     ]);
     rows = list;
   }

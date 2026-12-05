@@ -1,13 +1,13 @@
 /* ------------------------------------------------------------------
    Product detail, backed by Supabase (products.bySlug).
 ------------------------------------------------------------------- */
-import { looks, campaigns } from './db.js';
+import { looks } from './db.js';
 import { mountReviews, stars } from './reviews.js';
 import { mountWishlistButton } from './wishlist.js';
 import { mountSizeGuide } from './size-chart.js';
 import {
   products, esc, sortedImages, safeSrc, priceHTMLFor, buildPurchase,
-  productCard, showState, showError, inStock, setSaleMap, saleOff
+  productCard, showState, showError, inStock, loadSale, saleOff, saleRibbon
 } from './storefront.js';
 
 const slug = new URLSearchParams(location.search).get('slug');
@@ -66,6 +66,7 @@ function render(p) {
       `<h1 class="pdp__name">${esc(p.title)}</h1>` +
       '<a class="pdp__rating" href="#reviews" data-rating hidden></a>' +
       `<p class="pdp__price">${priceHTMLFor(p)}</p>` +
+      saleRibbon(p) +
       (saleOff(p.id) > 0
         ? `<p class="pdp__saleline">${Math.round(saleOff(p.id))}% off — the sale price is applied at checkout.</p>`
         : '') +
@@ -200,12 +201,11 @@ async function main() {
     /* Both at once. A sale that cannot be read is not a reason to
        withhold the product -- it just shows its usual price, which is
        the price the database would charge anyway. */
-    const [p, sale] = await Promise.all([
+    const [p] = await Promise.all([
       products.bySlug(slug),
-      campaigns.liveDiscounts().catch(() => ({}))
+      loadSale().catch(() => ({}))
     ]);
     if (!p || p.status !== 'active') { notFound(); return; }
-    setSaleMap(sale);
     render(p);
     completeTheLook(p);
     showReviews(p);

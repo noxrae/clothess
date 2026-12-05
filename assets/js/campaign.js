@@ -18,7 +18,7 @@
    stylesheet, not a rewrite of this file.
 ------------------------------------------------------------------- */
 import { campaigns, campaignRunning } from './db.js';
-import { esc, productCard, showState, showError, setSaleMap } from './storefront.js';
+import { esc, productCard, showState, showError, loadSale } from './storefront.js';
 
 const host = document.querySelector('[data-campaign]');
 const slug = new URLSearchParams(location.search).get('sale');
@@ -73,6 +73,27 @@ function safeColour(v) {
 
 function safeTheme(v) {
   return KNOWN_THEMES.indexOf(String(v || '')) > -1 ? String(v) : 'minimal';
+}
+
+/* The title, as a lockup.
+
+   A themed hero wants two weights of word -- a quiet one and a loud
+   one -- the way a film title does. Rather than add a column for it,
+   the admin writes a pipe: "Avengers | Doomsday". The first part is
+   set in metal, the second in the sale's own colour. No pipe and
+   nothing changes, which is what every sale made before this did.
+
+   Split on the FIRST pipe only, so a title containing two of them
+   keeps the rest as part of the second line rather than silently
+   losing it. */
+function titleHTML(raw) {
+  const i = String(raw).indexOf('|');
+  if (i < 0) return `<span class="cmp__title-a">${esc(raw)}</span>`;
+  const a = raw.slice(0, i).trim();
+  const b = raw.slice(i + 1).trim();
+  if (!a || !b) return `<span class="cmp__title-a">${esc(raw.replace('|', ' ').trim())}</span>`;
+  return `<span class="cmp__title-a">${esc(a)}</span>` +
+         `<span class="cmp__title-b">${esc(b)}</span>`;
 }
 
 function rule(text) {
@@ -216,7 +237,7 @@ async function main() {
      so a piece in two sales is quoted the better of the two here --
      exactly what the database will charge for it. */
   try {
-    setSaleMap(await campaigns.liveDiscounts());
+    await loadSale();
   } catch (err) { /* no map, usual prices -- the safe way round */ }
 
   const pct = Math.max(0, Math.min(90, Number(c.discount_percent) || 0));
@@ -237,13 +258,24 @@ async function main() {
     (c.banner_url
       ? `<img class="cmp__banner" src="${esc(c.banner_url)}" alt="" width="1800" height="600">`
       : '') +
-    /* The themed skins draw their own atmosphere into this, so a flat
-       photograph -- or no photograph at all -- still arrives lit. */
+    /* The themed skins draw their own atmosphere into these, so a flat
+       photograph -- or no photograph at all -- still arrives lit. The
+       minimal theme draws nothing into any of them, so they cost it
+       no space and catch no clicks. */
     '<span class="cmp__art" aria-hidden="true"></span>' +
+    '<span class="cmp__arch" aria-hidden="true"></span>' +
+    '<span class="cmp__runes" aria-hidden="true">' +
+      '<i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>' +
+      '<i></i><i></i><i></i><i></i>' +
+    '</span>' +
+    '<span class="cmp__debris" aria-hidden="true">' +
+      '<i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>' +
+    '</span>' +
+    '<span class="cmp__standards" aria-hidden="true"><i></i><i></i></span>' +
     '<span class="cmp__fog" aria-hidden="true"></span>' +
     '<div class="cmp__headtext">' +
       (pct > 0 ? `<p class="cmp__badge">${Math.round(pct)}% off</p>` : '') +
-      `<h1 class="cmp__title">${esc(c.title)}</h1>` +
+      `<h1 class="cmp__title">${titleHTML(c.title)}</h1>` +
       (c.headline ? `<p class="cmp__headline">${esc(c.headline)}</p>` : '') +
       (c.blurb ? `<p class="cmp__blurb">${esc(c.blurb)}</p>` : '') +
       '<p class="cmp__cd" data-cd hidden></p>' +

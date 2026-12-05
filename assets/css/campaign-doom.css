@@ -380,3 +380,226 @@
 @media (prefers-reduced-motion: reduce) {
   .theme-doom .cmp__chapter:hover { transform: none; }
 }
+
+/* ==================================================================
+   THE SCENE
+
+   Everything below is drawn, not photographed. The admin's banner is
+   optional and often will not exist yet, and a sale page that is a
+   flat black rectangle until somebody commissions artwork is a sale
+   page that never launches. So the theme brings its own world: an
+   arch, a ring of marks, drifting debris, and two standards flanking
+   the stage.
+
+   All of it is decoration -- aria-hidden, pointer-events none, sitting
+   behind the copy. None of it is allowed to cost a tap, and none of it
+   is anybody's emblem: the shapes are generic, so the page is a mood
+   rather than a borrowed logo.
+   ================================================================== */
+.theme-doom .cmp__arch,
+.theme-doom .cmp__runes,
+.theme-doom .cmp__debris,
+.theme-doom .cmp__standards {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+/* The fog is a vignette, heaviest at the edges -- which is exactly
+   where the standards hang and the debris drifts. Those two sit above
+   it, so they read as objects in the room; the arch and the ring stay
+   beneath it, as distance. */
+.theme-doom .cmp__arch,
+.theme-doom .cmp__runes { z-index: 1; }
+.theme-doom .cmp__debris,
+.theme-doom .cmp__standards { z-index: 2; }
+
+/* ---- the arch ---------------------------------------------------
+   A tall opening behind the stage, lit from inside. Drawn with two
+   border radii rather than an image: sharp at any screen size, and
+   nothing to download. */
+.theme-doom .cmp__arch::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: min(680px, 64vw);
+  height: min(780px, 84%);
+  transform: translateX(-50%);
+  border: 2px solid rgba(180, 255, 214, .34);
+  border-bottom: 0;
+  border-radius: 50% 50% 0 0 / 38% 38% 0 0;
+  box-shadow:
+    inset 0 -60px 140px -40px rgba(95, 220, 150, .34),
+    0 0 90px -10px rgba(95, 220, 150, .22);
+  -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent);
+          mask-image: linear-gradient(180deg, #000 55%, transparent);
+}
+
+/* an inner arch, half a step in, for depth */
+.theme-doom .cmp__arch::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: min(500px, 47vw);
+  height: min(600px, 64%);
+  transform: translateX(-50%);
+  border: 1px solid rgba(180, 255, 214, .22);
+  border-bottom: 0;
+  border-radius: 50% 50% 0 0 / 40% 40% 0 0;
+  -webkit-mask-image: linear-gradient(180deg, #000 60%, transparent);
+          mask-image: linear-gradient(180deg, #000 60%, transparent);
+}
+
+/* When the admin has supplied real artwork, the drawn scene steps
+   back rather than competing with it. */
+.theme-doom .cmp__head.has-banner .cmp__arch,
+.theme-doom .cmp__head.has-banner .cmp__runes { opacity: .45; }
+
+/* ---- a ring of marks --------------------------------------------
+   Twelve notched bars on a circle, turning slowly. Each <i> is a
+   spoke; the mark sits at its far end, so one rotation on the parent
+   moves the whole ring and the browser animates a single element. */
+.theme-doom .cmp__runes {
+  --ring: min(560px, 58vw);
+  animation: cmp-ring 150s linear infinite;
+}
+.theme-doom .cmp__runes i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2px;
+  height: var(--ring);
+  margin: calc(var(--ring) / -2) 0 0 -1px;
+  transform-origin: 50% 50%;
+}
+.theme-doom .cmp__runes i::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -5px;
+  width: 12px;
+  height: 18px;
+  background: rgba(141, 245, 187, .5);
+  box-shadow: 0 0 14px rgba(95, 220, 150, .75);
+  /* a notched bar -- a mark, not a letter of anybody's alphabet */
+  clip-path: polygon(0 0, 100% 0, 100% 36%, 42% 50%, 100% 64%, 100% 100%, 0 100%);
+}
+.theme-doom .cmp__runes i:nth-child(1)  { transform: rotate(0deg); }
+.theme-doom .cmp__runes i:nth-child(2)  { transform: rotate(30deg); }
+.theme-doom .cmp__runes i:nth-child(3)  { transform: rotate(60deg); }
+.theme-doom .cmp__runes i:nth-child(4)  { transform: rotate(90deg); }
+.theme-doom .cmp__runes i:nth-child(5)  { transform: rotate(120deg); }
+.theme-doom .cmp__runes i:nth-child(6)  { transform: rotate(150deg); }
+.theme-doom .cmp__runes i:nth-child(7)  { transform: rotate(180deg); }
+.theme-doom .cmp__runes i:nth-child(8)  { transform: rotate(210deg); }
+.theme-doom .cmp__runes i:nth-child(9)  { transform: rotate(240deg); }
+.theme-doom .cmp__runes i:nth-child(10) { transform: rotate(270deg); }
+.theme-doom .cmp__runes i:nth-child(11) { transform: rotate(300deg); }
+.theme-doom .cmp__runes i:nth-child(12) { transform: rotate(330deg); }
+@keyframes cmp-ring { to { transform: rotate(360deg); } }
+
+/* ---- drifting debris --------------------------------------------
+   Chips of a broken world, lit on one edge. `translate` is animated
+   rather than `transform`, so each piece keeps the rotation it was
+   given without the keyframes having to repeat it. */
+.theme-doom .cmp__debris i {
+  position: absolute;
+  background: rgba(3, 8, 5, .78);
+  border: 1px solid rgba(120, 214, 158, .16);
+  box-shadow: 0 0 18px -8px rgba(95, 220, 150, .4);
+  opacity: .55;
+  animation: cmp-drift 20s ease-in-out infinite alternate;
+}
+.theme-doom .cmp__debris i:nth-child(1) { left: 12%; top: 24%; width: 26px; height: 14px; transform: rotate(18deg);  animation-duration: 21s; }
+.theme-doom .cmp__debris i:nth-child(2) { left: 26%; top: 58%; width: 14px; height: 9px;  transform: rotate(-24deg); animation-duration: 17s; animation-delay: -4s; }
+.theme-doom .cmp__debris i:nth-child(3) { left: 41%; top: 14%; width: 34px; height: 11px; transform: rotate(7deg);   animation-duration: 25s; animation-delay: -9s; }
+.theme-doom .cmp__debris i:nth-child(4) { left: 64%; top: 31%; width: 18px; height: 18px; transform: rotate(32deg);  animation-duration: 19s; animation-delay: -2s; }
+.theme-doom .cmp__debris i:nth-child(5) { left: 78%; top: 18%; width: 22px; height: 10px; transform: rotate(-12deg); animation-duration: 23s; animation-delay: -11s; }
+.theme-doom .cmp__debris i:nth-child(6) { left: 88%; top: 52%; width: 30px; height: 13px; transform: rotate(21deg);  animation-duration: 20s; animation-delay: -6s; }
+.theme-doom .cmp__debris i:nth-child(7) { left: 54%; top: 69%; width: 12px; height: 12px; transform: rotate(-40deg); animation-duration: 16s; animation-delay: -13s; }
+.theme-doom .cmp__debris i:nth-child(8) { left: 7%;  top: 44%; width: 16px; height: 8px;  transform: rotate(-6deg);  animation-duration: 27s; animation-delay: -8s; }
+@keyframes cmp-drift {
+  from { translate: 0 0; }
+  to   { translate: 10px -22px; }
+}
+
+/* ---- two standards, flanking the stage --------------------------
+   Hanging cloth with a sigil on it: a plain field under a lit slit.
+   Off on a phone, where there is no room at the sides for them. */
+.theme-doom .cmp__standards i {
+  position: absolute;
+  top: 0;
+  width: clamp(70px, 7vw, 110px);
+  height: clamp(190px, 26vw, 320px);
+  background:
+    linear-gradient(180deg, rgba(16, 38, 24, .92), rgba(6, 14, 9, .55)),
+    repeating-linear-gradient(90deg,
+      rgba(255, 255, 255, .03) 0 6px, transparent 6px 14px);
+  border: 1px solid rgba(120, 214, 158, .20);
+  border-top-width: 3px;
+  /* a cloth hem, cut to a point */
+  clip-path: polygon(0 0, 100% 0, 100% 86%, 50% 100%, 0 86%);
+  opacity: .85;
+}
+.theme-doom .cmp__standards i::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 32%;
+  width: 46%;
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+  border: 2px solid rgba(141, 245, 187, .42);
+  border-radius: 46% 46% 50% 50% / 38% 38% 62% 62%;
+  box-shadow: 0 0 16px -2px rgba(95, 220, 150, .5);
+}
+.theme-doom .cmp__standards i::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: 24%;
+  height: 5px;
+  transform: translateX(-50%);
+  background: rgba(141, 245, 187, .72);
+  box-shadow: 0 0 12px rgba(95, 220, 150, .85);
+}
+.theme-doom .cmp__standards i:first-child { left: 3.5%; }
+.theme-doom .cmp__standards i:last-child  { right: 3.5%; }
+
+/* ==================================================================
+   THE TITLE LOCKUP
+
+   Two weights of word, the way a film title has. The first line is
+   brushed metal; the second is the drop's own colour and sits a step
+   larger, because that is the word people came for. A title with no
+   pipe in it is one line and looks exactly as it did before.
+   ================================================================== */
+.theme-doom .cmp__title-a { display: block; }
+.theme-doom .cmp__title-b {
+  display: block;
+  margin-top: -.05em;
+  font-size: 1.04em;
+  background: linear-gradient(177deg, #e4fff1 0%, #8df5bb 32%, #35b473 62%, #9effc8 100%);
+  -webkit-background-clip: text;
+          background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 30px rgba(95, 220, 150, .5))
+          drop-shadow(0 2px 0 rgba(0, 0, 0, .55));
+}
+.theme-doom .cmp__title-b::before { content: none; }
+
+@media (max-width: 980px) {
+  /* No room at the sides of a phone for standards, and a ring wider
+     than the screen reads as stray marks rather than as a ring. */
+  .theme-doom .cmp__standards { display: none; }
+  .theme-doom .cmp__runes { --ring: 76vw; opacity: .45; }
+  .theme-doom .cmp__debris i:nth-child(n + 5) { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-doom .cmp__runes,
+  .theme-doom .cmp__debris i { animation: none; }
+}

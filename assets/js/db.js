@@ -710,11 +710,17 @@ export const campaigns = {
     if (error) throw error;
   },
 
-  /* Which products are on sale right now, and by how much. One read,
-     used by the shop grid and the product page to show a struck-through
-     price. An empty answer means no sale is running, which is also what
-     a failed read looks like -- the shop then simply shows its normal
-     prices, which is the safe way round. */
+  /* Which products are on sale right now, by how much, and under whose
+     name. One read, used by the shop grid and the product page to show
+     a struck-through price and the sale's own mark. An empty answer
+     means no sale is running, which is also what a failed read looks
+     like -- the shop then simply shows its normal prices, which is the
+     safe way round.
+
+     The sale's mark is derived from this same read and from nothing
+     else, which is what makes it take itself off: when the campaign
+     stops being served, there is no row to carry a badge, and the next
+     page view has none. Nothing has to remember to remove it. */
   async liveDiscounts() {
     /* Several places want this on the same page load -- the shop grid,
        the bag, checkout. Share the one request rather than making the
@@ -725,9 +731,23 @@ export const campaigns = {
        live shop. Note the one refusal for the rest of the tab's life
        and stop asking; a fresh tab tries again, so it heals itself the
        moment the migration is run. */
-    try { if (sessionStorage.getItem(NO_CAMPAIGNS) === '1') return {}; }
-    catch (e) { /* private mode: just ask again */ }
+    try {
+      if (sessionStorage.getItem(NO_CAMPAIGNS) === '1') return { pct: {}, badge: {} };
+    } catch (e) { /* private mode: just ask again */ }
 
+    const all = await this._live();
+    return all.pct;
+  },
+
+  /* The sale's mark for each product: its name, where its page is, and
+     the colours it wears. Same read as liveDiscounts(), so asking for
+     both costs one request. */
+  async liveBadges() {
+    const all = await this._live();
+    return all.badge;
+  },
+
+  async _live() {
     if (!discountsOnce) {
       discountsOnce = this._readDiscounts().catch((err) => {
         discountsOnce = null;   /* an ordinary failure must not be cached */
@@ -809,15 +829,26 @@ export const campaigns = {
 
   async _readDiscounts() {
     const rows = unwrap(await sb.from('campaign_products')
-      .select('product_id, campaign:campaigns(discount_percent, state, starts_at, ends_at)')) || [];
-    const out = {};
+      .select('product_id, campaign:campaigns(slug, title, theme, accent_colour, ' +
+              'discount_percent, state, starts_at, ends_at)')) || [];
+    const pct = {};
+    const badge = {};
     rows.forEach((r) => {
       const c = r.campaign;
       if (!campaignRunning(c)) return;
-      const pct = Number(c.discount_percent) || 0;
-      if (pct > (out[r.product_id] || 0)) out[r.product_id] = pct;
+      const off = Number(c.discount_percent) || 0;
+      /* A piece in two running sales is quoted the better of the two,
+         and wears that one's name -- the two must not disagree. */
+      if (badge[r.product_id] && off <= (pct[r.product_id] || 0)) return;
+      pct[r.product_id] = off;
+      badge[r.product_id] = {
+        slug: c.slug, title: c.title,
+        theme: c.theme || 'minimal',
+        accent: c.accent_colour || '',
+        percent: off
+      };
     });
-    return out;
+    return { pct, badge };
   }
 };
 

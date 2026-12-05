@@ -492,8 +492,8 @@
 .price__was { margin-left: 6px; color: #66625c; font-size: .9em; }
 
 /* A price that a running sale has brought down. */
-.price__now.is-sale { color: #8a1c1c; font-weight: 500; }
-.card__flag--sale { background: #8a1c1c; color: #fff; }
+.price__now.is-sale { color: var(--sr-accent, #8a1c1c); font-weight: 500; }
+.card__flag--sale { background: var(--sr-accent, #8a1c1c); color: #fff; }
 .pdp__saleline {
   margin: 8px 0 0;
   font-size: 12px;
@@ -989,7 +989,11 @@
 
 /* Atmosphere layers exist for themed pages to draw into. Minimal draws
    nothing, so they take up no space and catch no clicks. */
-.cmp__art, .cmp__fog { display: none; }
+.cmp__art, .cmp__fog, .cmp__arch,
+.cmp__runes, .cmp__debris, .cmp__standards { display: none; }
+
+.cmp__title-a, .cmp__title-b { display: inline; }
+.cmp__title-b::before { content: ' '; }
 
 .cmp__cd-cell { display: inline; font-style: normal; }
 .cmp__cd-cell + .cmp__cd-cell { margin-left: 14px; }
@@ -1054,3 +1058,60 @@
 @media (prefers-reduced-motion: reduce) {
   .cmp__banner { transition: none; }
 }
+
+/* ==================================================================
+   The mark a piece wears while it is in a sale.
+
+   It appears on the shop grid, the product page and the saved pieces
+   -- anywhere the card is drawn -- and it is built from the running
+   campaign and nothing else. When the sale stops being served there
+   is no row to draw a mark from, so the next page view simply has
+   none. Nothing has to remember to take it off.
+
+   --sr-accent comes from the campaign and has already been darkened
+   far enough for white text to sit on it.
+   ================================================================== */
+.sale-ribbon {
+  display: inline-flex; align-items: center; gap: 0;
+  margin-top: 9px;
+  max-width: 100%;
+  font-size: 9px; letter-spacing: .16em; text-transform: uppercase;
+  line-height: 1;
+  border: 1px solid color-mix(in srgb, var(--sr-accent, #8a1c1c) 40%, transparent);
+  transition: border-color .3s;
+}
+.sale-ribbon:hover {
+  border-color: var(--sr-accent, #8a1c1c);
+}
+.sale-ribbon__mark {
+  flex: 0 0 auto;
+  width: 5px; align-self: stretch;
+  background: var(--sr-accent, #8a1c1c);
+}
+.sale-ribbon__name {
+  padding: 6px 9px;
+  color: var(--sr-accent, #8a1c1c);
+  font-weight: 500;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sale-ribbon__off {
+  flex: 0 0 auto;
+  padding: 6px 9px;
+  background: var(--sr-accent, #8a1c1c);
+  color: #fff;
+  font-weight: 500;
+}
+
+/* On the product page it sits under the price, where the decision is
+   being made, and is allowed to be a little larger. */
+.pdp__price + .sale-ribbon { margin-top: 12px; font-size: 10px; }
+
+/* ---- the same mark, on a themed campaign page ---- */
+.theme-doom .sale-ribbon {
+  --sr-accent: #5fdc96;
+  border-color: rgba(120, 214, 158, .34);
+  background: rgba(10, 18, 12, .55);
+}
+.theme-doom .sale-ribbon:hover { border-color: #5fdc96; }
+.theme-doom .sale-ribbon__name { color: #8df5bb; }
+.theme-doom .sale-ribbon__off { background: #5fdc96; color: #04140b; }
