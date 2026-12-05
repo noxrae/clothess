@@ -1,0 +1,198 @@
+/* ==================================================================
+   Header search.
+
+   A panel that drops from under the header, in the shop's own paper
+   and ink. It is a standard part of the site: the same control on
+   every page, including a campaign page, where it picks up the dark
+   theme rather than cutting a white hole in it.
+   ================================================================== */
+
+.hdr-search {
+  display: flex; align-items: center; justify-content: center;
+  min-width: 44px; min-height: 44px;
+  background: none; border: 0; padding: 0;
+  color: inherit; cursor: pointer;
+  transition: opacity .25s;
+}
+.hdr-search:hover { opacity: .6; }
+
+.srch {
+  position: absolute; left: 0; right: 0; z-index: 49;
+  background: #fff;
+  box-shadow: 0 26px 50px -34px rgb(21 20 19 / .45);
+
+  /* The hairline belongs to the OPEN panel. max-height: 0 folds the
+     content away but a border is not content: shut, it was still one
+     pixel of line sitting under the header on every page of the site.
+     Nobody would have called it a bug, which is why it would have
+     stayed. */
+  border-bottom: 0 solid var(--line, #e7e2da);
+
+  /* Closed: folded away with nothing reserved. visibility, not opacity
+     alone -- a transparent panel still takes every click underneath
+     it, which is the oldest bug in this file's neighbourhood. */
+  max-height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  opacity: 0;
+  transition: max-height .42s cubic-bezier(.16, 1, .3, 1),
+              opacity .22s ease,
+              visibility 0s linear .42s;
+}
+.srch.is-open {
+  border-bottom-width: 1px;
+  max-height: 72vh;
+  overflow-y: auto;
+  visibility: visible;
+  opacity: 1;
+  transition: max-height .5s cubic-bezier(.16, 1, .3, 1),
+              opacity .2s ease,
+              visibility 0s;
+}
+
+.srch__inner { max-width: 1280px; margin: 0 auto; padding: 0 40px 10px; }
+
+.srch__form {
+  display: flex; align-items: center; gap: 14px;
+  padding: 20px 0 16px;
+  border-bottom: 1px solid var(--line, #e7e2da);
+}
+.srch__icon { display: flex; color: #66625c; flex: 0 0 auto; }
+
+.srch__input {
+  flex: 1; min-width: 0;
+  border: 0; background: none; outline: none;
+  font-family: inherit;
+  font-size: clamp(17px, 2.4vw, 24px);
+  font-weight: 300;
+  color: #151413;
+  padding: 4px 0;
+}
+.srch__input::placeholder { color: #a8a29a; }
+/* The browser's own clear button sits oddly against a borderless
+   field and duplicates the close control beside it. */
+.srch__input::-webkit-search-cancel-button { display: none; }
+
+.srch__close {
+  flex: 0 0 auto;
+  min-width: 40px; min-height: 40px;
+  background: none; border: 0; cursor: pointer;
+  font-size: 24px; line-height: 1; color: #66625c;
+  transition: color .25s;
+}
+.srch__close:hover { color: #151413; }
+
+.srch__list { padding: 6px 0 0; }
+
+.srch__busy, .srch__none {
+  margin: 0; padding: 22px 0 18px;
+  font-size: 13px; line-height: 1.7; color: #66625c;
+}
+.srch__none a { text-decoration: underline; text-underline-offset: 3px; }
+
+.srch__hit {
+  display: flex; align-items: center; gap: 16px;
+  padding: 12px 10px; margin: 0 -10px;
+  border-radius: 3px;
+  transition: background .2s;
+}
+.srch__hit:hover, .srch__hit:focus-visible { background: #f6f4f1; }
+.srch__hit img {
+  flex: 0 0 48px; width: 48px; height: 60px;
+  object-fit: cover; display: block;
+  background: color-mix(in srgb, #151413 5%, #fff);
+}
+.srch__hit-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.srch__hit-type {
+  font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: #66625c;
+}
+.srch__hit-name {
+  font-size: 14px; line-height: 1.35;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.srch__hit-price {
+  margin-left: auto; flex: 0 0 auto; text-align: right;
+  font-size: 13px; font-variant-numeric: tabular-nums;
+}
+.srch__hit-price s { color: #66625c; font-size: .88em; margin-left: 5px; }
+.srch__now { color: #8a1c1c; font-weight: 500; }
+.srch__hit-sold {
+  display: block; margin-top: 3px;
+  font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: #a12b20;
+}
+
+.srch__all {
+  display: flex; align-items: center; gap: 8px;
+  padding: 16px 0 6px; margin-top: 6px;
+  border-top: 1px solid var(--line, #e7e2da);
+  font-size: 11px; letter-spacing: .14em; text-transform: uppercase;
+}
+.srch__all:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+/* The page behind should not scroll away under an open panel on a
+   phone, where the panel is most of the screen. */
+@media (max-width: 860px) {
+  .srch-open body { overflow: hidden; }
+  .srch__inner { padding: 0 18px 10px; }
+  .srch__form { padding: 16px 0 13px; gap: 10px; }
+  .srch.is-open { max-height: calc(100vh - 68px); }
+  .srch__hit-price { font-size: 12px; }
+}
+
+/* ==================================================================
+   On a themed campaign page the header is dark, so the panel is too.
+   Cutting a white hole in a takeover is worse than having no search.
+   ================================================================== */
+.theme-doom .srch {
+  background: #070c08;
+  border-bottom-color: rgba(120, 214, 158, .22);
+  box-shadow: 0 26px 60px -30px rgba(95, 220, 150, .3);
+}
+.theme-doom .srch__form { border-bottom-color: rgba(120, 214, 158, .22); }
+.theme-doom .srch__icon,
+.theme-doom .srch__close,
+.theme-doom .srch__hit-type,
+.theme-doom .srch__busy,
+.theme-doom .srch__none { color: #8ca896; }
+.theme-doom .srch__input { color: #e9f3ec; }
+.theme-doom .srch__input::placeholder { color: #5e7568; }
+.theme-doom .srch__close:hover { color: #e9f3ec; }
+.theme-doom .srch__hit:hover,
+.theme-doom .srch__hit:focus-visible { background: rgba(95, 220, 150, .07); }
+.theme-doom .srch__hit img { background: #0b120d; }
+.theme-doom .srch__now { color: #5fdc96; }
+.theme-doom .srch__hit-price s { color: #5e7568; }
+.theme-doom .srch__all { border-top-color: rgba(120, 214, 158, .22); }
+
+@media (prefers-reduced-motion: reduce) {
+  .srch, .srch.is-open { transition-duration: .01s; }
+}
+
+/* ==================================================================
+   Room for one more control in the header.
+
+   The header was sized for brand + nav + bag. A fourth control is
+   44px of tap target plus a gap, and on a 390px phone that was enough
+   to push the bag off the edge -- the whole page scrolled sideways by
+   27px. So the phone header tightens to pay for it: the gap closes,
+   the search button keeps its 44px tap height but gives up its width,
+   and the bag loses the margin it only had to separate it from the
+   nav. Nothing above 749px changes, because nothing up there was
+   short of room.
+
+   search.css loads after runway.css and pages.css on every page, so
+   these win on source order at equal specificity -- no !important,
+   and neither of those files is touched.
+   ================================================================== */
+@media (max-width: 749px) {
+  .site-header { gap: 10px; padding: 0 16px; }
+  .hdr-search { min-width: 34px; }
+  #open-bag { margin-left: 0; min-width: 34px; }
+}
+
+@media (max-width: 379px) {
+  .site-header { gap: 6px; padding: 0 12px; }
+  .site-header nav { gap: 10px; }
+  .hdr-search { min-width: 30px; }
+  #open-bag { min-width: 30px; }
+}
