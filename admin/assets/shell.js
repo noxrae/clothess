@@ -4,6 +4,9 @@
 ------------------------------------------------------------------- */
 import { sb, requireAdmin, signOut, escapeHtml } from '../../assets/js/sb.js';
 import { money as moneyFmt } from '../../assets/js/config.js';
+/* chrome.js imports nothing, so it has already drawn the sidebar by
+   the time this module -- which waits on the Supabase CDN -- runs. */
+import { drawShell, drawnAside } from './chrome.js';
 
 /* config.money is an Intl.NumberFormat (an object), but most admin screens
    call money(value) as a function and would throw as soon as a row existed.
@@ -12,100 +15,19 @@ const money = Object.assign((v) => moneyFmt.format(Number(v) || 0), { format: (v
 
 export { money, escapeHtml };
 
-const NAV = [
-  { label: 'Overview', items: [
-    { href: 'index.html',      text: 'Dashboard' },
-    { href: 'analytics.html',  text: 'Analytics' }
-  ]},
-  { label: 'Products', items: [
-    { href: 'products.html',   text: 'Products' },
-    { href: 'categories.html', text: 'Categories' },
-    { href: 'inventory.html',  text: 'Stock levels' }
-  ]},
-  { label: 'Website', items: [
-    { href: 'lookbook.html', text: 'Lookbook' },
-    { href: 'home.html',     text: 'Home page' },
-    { href: 'campaigns.html', text: 'Sale pages' },
-    { href: 'pages.html',    text: 'Policy pages' }
-  ]},
-  { label: 'Sales', items: [
-    { href: 'orders.html',    text: 'Orders' },
-    { href: 'returns.html',   text: 'Returns' },
-    { href: 'customers.html', text: 'Customers' },
-    { href: 'reviews.html',   text: 'Reviews' },
-    { href: 'coupons.html',   text: 'Coupons' },
-    { href: 'newsletter.html', text: 'Newsletter' }
-  ]},
-  { label: 'Store setup', items: [
-    { href: 'shipping.html', text: 'Shipping' },
-    { href: 'settings.html', text: 'Settings' }
-  ]}
-];
-
-/**
- * Guards the page and renders the sidebar around existing <main>.
- * Resolves to the admin profile, or null if the guard redirected.
- */
-/* Draws the sidebar and wraps <main> in the layout. Pure markup: the
-   nav is a constant in this file, and the only thing from the account
-   is the signed-in email. */
-function drawShell(who) {
-  const here = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
-
-  const aside = document.createElement('aside');
-  aside.className = 'sidebar';
-  aside.innerHTML = `
-    <div class="sidebar__brand">Purestance</div>
-    <div class="sidebar__sub">Administration</div>
-    ${NAV.map((g) => `
-      <div class="sidebar__group">
-        <div class="sidebar__label">${g.label}</div>
-        ${g.items.map((i) => `
-          <a class="nav" href="${i.href}"${
-            i.href.toLowerCase() === here ? ' aria-current="page"' : ''
-          }>${i.text}</a>`).join('')}
-      </div>`).join('')}
-    <div class="sidebar__foot">
-      <div class="sidebar__who" data-who>${escapeHtml(who.email || '')}${
-        who.role ? '<br>' + escapeHtml(who.role) : ''}</div>
-      <button class="sidebar__out" type="button" id="sign-out">Sign out</button>
-      <br><a class="sidebar__out" href="../index.html" target="_blank" rel="noopener">View store ↗</a>
-    </div>`;
-
-  const main = document.querySelector('main') || document.createElement('main');
-  main.classList.add('main');
-
-  const layout = document.createElement('div');
-  layout.className = 'layout';
-  document.body.insertBefore(layout, document.body.firstChild);
-  layout.append(aside, main);
-
-  aside.querySelector('#sign-out').addEventListener('click', async () => {
-    await signOut();
-    location.href = 'login.html';
-  });
-
-  return aside;
-}
-
 export async function mountShell() {
   /* The admin check is two network round trips, and the sidebar used to
      wait for both of them. On every single page that meant about two
      seconds with no navigation on screen -- it looked as though the
      chrome had fallen off and come back.
 
-     The session is already in storage, so draw the chrome from that at
-     once. It is only nav links (a constant in this public file) and the
-     reader's own email, so nothing is disclosed by drawing it a moment
-     early, and requireAdmin() still runs and still turns the page away.
-     With no stored session nothing is drawn at all, so a signed-out
-     visitor is redirected without a flash of admin furniture. */
-  let aside = null;
-  try {
-    const { data } = await sb.auth.getSession();
-    const user = data && data.session && data.session.user;
-    if (user) aside = drawShell({ email: user.email, role: '' });
-  } catch (e) { /* fall through and wait for the real check */ }
+     Now the sidebar is drawn before anything is awaited at all, from a
+     synchronous look at storage. It is only nav links (a constant in
+     this public file) and the reader's own email, so nothing is
+     disclosed by drawing it early. With no stored session nothing is
+     drawn, so a signed-out visitor is redirected without a flash of
+     admin furniture. */
+  let aside = drawnAside();
 
   const profile = await requireAdmin();
   if (!profile) {
@@ -123,6 +45,16 @@ export async function mountShell() {
     const who = aside.querySelector('[data-who]');
     if (who) who.innerHTML = escapeHtml(profile.email || '') + '<br>' + escapeHtml(profile.role);
   }
+
+  /* chrome.js drew the sign-out button before it could do anything
+     about it. Take it over now, and honour a press that happened
+     while we were still loading. */
+  const out = aside.querySelector('#sign-out');
+  const doSignOut = async () => { await signOut(); location.href = 'login.html'; };
+  aside.addEventListener('admin:signout', doSignOut);
+  if (out && out.dataset.armed === '1') doSignOut();
+
+  document.documentElement.classList.add('shell-ready');
 
   return profile;
 }

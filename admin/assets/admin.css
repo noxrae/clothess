@@ -431,3 +431,62 @@ label.req::after, .field > span.req::after { content: " *"; color: var(--danger)
 }
 .ordertab__n:empty { display: none; }
 .ordertab.is-on .ordertab__n { color: var(--ink, #1a1a1a); }
+
+/* ==================================================================
+   Moving between admin pages
+
+   Every admin screen is its own document, so a click used to mean:
+   tear the old page down, show the browser's blank white page, parse
+   the new one, and only then build the sidebar in JavaScript. Two of
+   those three steps are visible, and together they read as a blink.
+
+   Two things fix it, and both are needed.
+
+   1. The sidebar is now drawn before anything is awaited (see
+      shell.js), so the new page arrives with its chrome already on.
+
+   2. This. A cross-document view transition lets the browser hold the
+      old page on screen until the new one has painted, then move
+      between them. Nothing flashes because the blank frame never
+      happens.
+
+   The named elements are the ones that should NOT appear to move: the
+   sidebar is the same sidebar on both pages, so it is held still while
+   only the content crosses over. Browsers without view transitions --
+   Firefox today -- simply navigate as they always did. Nothing depends
+   on this working.
+   ================================================================== */
+@view-transition { navigation: auto; }
+
+.sidebar { view-transition-name: admin-sidebar; }
+.main    { view-transition-name: admin-main; }
+
+/* The sidebar is shared, so it should sit perfectly still rather than
+   cross-fade with itself -- a fade would make the one fixed thing on
+   screen look like it flickered. */
+::view-transition-old(admin-sidebar),
+::view-transition-new(admin-sidebar) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* The content is what changed, so it is the only thing that moves: a
+   short fade with a few pixels of travel, in the same easing the
+   storefront uses. Long enough to read as deliberate, short enough
+   that it never delays somebody who knows where they are going. */
+::view-transition-old(admin-main) {
+  animation: admin-out .16s var(--ease) both;
+}
+::view-transition-new(admin-main) {
+  animation: admin-in .26s var(--ease) both;
+}
+@keyframes admin-out { to { opacity: 0; } }
+@keyframes admin-in  { from { opacity: 0; transform: translateY(6px); } }
+
+/* Somebody who asked for less motion gets the part that matters --
+   no blank frame -- without the movement. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(admin-main),
+  ::view-transition-new(admin-main) { animation-duration: .01s; }
+  ::view-transition-new(admin-main) { transform: none; }
+}
