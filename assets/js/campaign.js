@@ -243,7 +243,7 @@ async function main() {
   const pct = Math.max(0, Math.min(90, Number(c.discount_percent) || 0));
   const accent = safeColour(c.accent_colour);
 
-  document.title = c.title + ' — Sale';
+  document.title = c.title.replace(/\s*\|\s*/, ' ').trim() + ' — Sale';
   const meta = document.querySelector('meta[name="description"]');
   if (meta && c.headline) meta.setAttribute('content', c.headline);
 
@@ -272,6 +272,10 @@ async function main() {
       '<i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>' +
     '</span>' +
     '<span class="cmp__standards" aria-hidden="true"><i></i><i></i></span>' +
+    '<span class="cmp__embers" aria-hidden="true">' +
+      '<i></i><i></i><i></i><i></i><i></i><i></i><i></i>' +
+      '<i></i><i></i><i></i><i></i><i></i><i></i><i></i>' +
+    '</span>' +
     '<span class="cmp__fog" aria-hidden="true"></span>' +
     '<div class="cmp__headtext">' +
       (pct > 0 ? `<p class="cmp__badge">${Math.round(pct)}% off</p>` : '') +

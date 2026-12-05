@@ -199,3 +199,92 @@
   .hband--doom .hband__cell { min-width: 54px; padding: 8px 7px 7px; }
   .hband__foot { gap: 16px; }
 }
+
+/* ==================================================================
+   THE LOCKUP, AND THE MOVING PARTS
+
+   The band carries the same title as the sale page, so it splits on a
+   pipe the same way. In the shop's own voice that is one line with a
+   space in it, because the minimal band is not a film poster. Under
+   the Doom skin it is two lines, the second one lit.
+   ================================================================== */
+.hband__title-a, .hband__title-b { display: inline; }
+.hband__title-b::before { content: ' '; }
+
+.hband--doom .hband__title-a { display: block; }
+.hband--doom .hband__title-b {
+  display: block;
+  margin-top: -.04em;
+  font-size: 1.02em;
+  background: linear-gradient(177deg, #e4fff1 0%, #8df5bb 32%, #35b473 62%, #9effc8 100%);
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 26px rgba(95, 220, 150, .5));
+  animation: hband-glow 7s ease-in-out infinite alternate;
+}
+.hband--doom .hband__title-b::before { content: none; }
+@keyframes hband-glow {
+  from { filter: drop-shadow(0 0 18px rgba(95, 220, 150, .3)); }
+  to   { filter: drop-shadow(0 0 42px rgba(95, 220, 150, .66)); }
+}
+
+/* The band's own artwork breathes, like the hero's does -- slower,
+   because this one sits in the middle of a page somebody is scrolling
+   past rather than at the top of one they have just arrived on. */
+.hband--doom.has-art .hband__art {
+  opacity: .62;
+  transform-origin: 70% 50%;
+  animation: hband-breathe 40s ease-in-out infinite alternate;
+}
+@keyframes hband-breathe {
+  from { transform: scale(1); }
+  to   { transform: scale(1.07); }
+}
+
+/* The portal pulses in step with the one on the sale page, so arriving
+   there from here feels like walking into the same room. */
+.hband--doom .hband__scene::after {
+  animation: hband-pulse 9s ease-in-out infinite alternate;
+}
+@keyframes hband-pulse {
+  from { opacity: .8;  transform: translate(-50%, -50%) scale(1); }
+  to   { opacity: 1;   transform: translate(-50%, -50%) scale(1.04); }
+}
+
+/* ---- embers ---- */
+.hband__embers {
+  position: absolute; inset: 0; z-index: 1; display: block;
+  pointer-events: none; overflow: hidden;
+}
+/* Only the Doom skin has a world for them to rise out of. */
+.hband--minimal .hband__embers { display: none; }
+.hband--doom .hband__embers i {
+  position: absolute; bottom: -10%;
+  width: 3px; height: 3px; border-radius: 50%;
+  background: var(--d-green);
+  box-shadow: 0 0 9px 2px rgba(95, 220, 150, .7);
+  opacity: 0;
+  animation: hband-rise 17s linear infinite;
+}
+.hband--doom .hband__embers i:nth-child(1) { left: 9%;  animation-duration: 19s; animation-delay: -2s; }
+.hband--doom .hband__embers i:nth-child(2) { left: 21%; animation-duration: 15s; animation-delay: -8s;  width: 2px; height: 2px; }
+.hband--doom .hband__embers i:nth-child(3) { left: 34%; animation-duration: 22s; animation-delay: -12s; }
+.hband--doom .hband__embers i:nth-child(4) { left: 47%; animation-duration: 18s; animation-delay: -5s;  width: 2px; height: 2px; }
+.hband--doom .hband__embers i:nth-child(5) { left: 60%; animation-duration: 24s; animation-delay: -15s; }
+.hband--doom .hband__embers i:nth-child(6) { left: 72%; animation-duration: 16s; animation-delay: -3s;  width: 2px; height: 2px; }
+.hband--doom .hband__embers i:nth-child(7) { left: 84%; animation-duration: 21s; animation-delay: -10s; }
+.hband--doom .hband__embers i:nth-child(8) { left: 94%; animation-duration: 20s; animation-delay: -17s; width: 2px; height: 2px; }
+@keyframes hband-rise {
+  0%   { transform: translate(0, 0)        scale(.6); opacity: 0; }
+  14%  {                                              opacity: .85; }
+  72%  {                                              opacity: .45; }
+  100% { transform: translate(18px, -130%) scale(1);  opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hband--doom .hband__title-b,
+  .hband--doom.has-art .hband__art,
+  .hband--doom .hband__scene::after,
+  .hband--doom .hband__embers i { animation: none; }
+  .hband--doom .hband__embers i { opacity: .45; }
+}

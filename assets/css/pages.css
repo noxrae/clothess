@@ -989,8 +989,8 @@
 
 /* Atmosphere layers exist for themed pages to draw into. Minimal draws
    nothing, so they take up no space and catch no clicks. */
-.cmp__art, .cmp__fog, .cmp__arch,
-.cmp__runes, .cmp__debris, .cmp__standards { display: none; }
+.cmp__art, .cmp__fog, .cmp__arch, .cmp__runes,
+.cmp__debris, .cmp__standards, .cmp__embers { display: none; }
 
 .cmp__title-a, .cmp__title-b { display: inline; }
 .cmp__title-b::before { content: ' '; }

@@ -164,6 +164,12 @@ export async function loadSale() {
    sale's NAME rather than only a number: "25% off" says what the
    bargain is, the name says which drop it belongs to, and on a
    collection built around one it is the name people are looking for. */
+/* The pipe in a sale's title is an instruction to the themed hero --
+   set this half in metal, that half in the drop's colour. Everywhere
+   else it is punctuation nobody typed on purpose, so it comes out as
+   the space it stands for. */
+export const saleName = (t) => String(t || '').replace(/\s*\|\s*/, ' ').trim();
+
 export function saleRibbon(p) {
   const b = saleBadge(p.id);
   if (!b) return '';
@@ -171,7 +177,7 @@ export function saleRibbon(p) {
     ` style="--sr-accent:${esc(readableAccent(b.accent))}"` +
     ` data-theme="${esc(b.theme)}">` +
     '<span class="sale-ribbon__mark" aria-hidden="true"></span>' +
-    `<span class="sale-ribbon__name">${esc(b.title)}</span>` +
+    `<span class="sale-ribbon__name">${esc(saleName(b.title))}</span>` +
     (b.percent > 0 ? `<span class="sale-ribbon__off">${Math.round(b.percent)}% off</span>` : '') +
     '</a>';
 }

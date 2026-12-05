@@ -54,6 +54,24 @@ function safeImg(u) {
   } catch (e) { return ''; }
 }
 
+/* The same lockup rule the campaign page uses: the admin writes
+   "Avengers | Doomsday" and gets two weights of word, the first in
+   metal and the second in the drop's own colour. Split on the FIRST
+   pipe only, so a title with two of them keeps the rest rather than
+   quietly losing it. A title with no pipe is one line, exactly as it
+   has always been. */
+function titleHTML(raw) {
+  const i = String(raw).indexOf('|');
+  if (i < 0) return `<span class="hband__title-a">${esc(raw)}</span>`;
+  const a = raw.slice(0, i).trim();
+  const b = raw.slice(i + 1).trim();
+  if (!a || !b) {
+    return `<span class="hband__title-a">${esc(raw.replace('|', ' ').trim())}</span>`;
+  }
+  return `<span class="hband__title-a">${esc(a)}</span>` +
+         `<span class="hband__title-b">${esc(b)}</span>`;
+}
+
 function countdown(node, endsAt, onOver) {
   const end = Date.parse(endsAt);
   if (!isFinite(end)) { node.remove(); return; }
@@ -103,10 +121,13 @@ function countdown(node, endsAt, onOver) {
     (art ? `<img class="hband__art" src="${esc(art)}" alt="" ` +
            'loading="lazy" decoding="async" width="1800" height="700">' : '') +
     '<span class="hband__scene" aria-hidden="true"></span>' +
+    '<span class="hband__embers" aria-hidden="true">' +
+      '<i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>' +
+    '</span>' +
     '<span class="hband__fog" aria-hidden="true"></span>' +
     '<div class="hband__in">' +
       '<p class="hband__eyebrow">Limited edition</p>' +
-      `<h2 class="hband__title">${esc(band.title)}</h2>` +
+      `<h2 class="hband__title">${titleHTML(band.title)}</h2>` +
       (band.headline ? `<p class="hband__sub">${esc(band.headline)}</p>` : '') +
       '<div class="hband__foot">' +
         (band.ends_at ? '<p class="hband__cd" data-cd></p>' : '') +
