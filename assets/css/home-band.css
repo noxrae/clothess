@@ -308,3 +308,74 @@
   background: rgba(29, 92, 59, .46);
   border-color: var(--d-green);
 }
+
+/* ==================================================================
+   THE PHOTOGRAPH IN THE BAND
+
+   The band is a letterbox -- about 5.7:1 on a wide screen -- cut out
+   of an image that is nearer 2.3:1. Cover therefore throws away most
+   of the height, and object-position 50% kept the middle: in a poster
+   built the usual way, the middle is the empty ground BELOW the
+   subject. The people were being cropped off at the neck and what
+   remained was smoke. That read as a blurry picture; it was a badly
+   chosen window onto a sharp one.
+
+   So the window sits high. A poster puts its subject in the upper
+   half, so a wide crop of one should be framed from the top, not the
+   centre -- that is true of any artwork an admin uploads here, not
+   only this one, which is why it is not scoped to the theme.
+
+   The rest is strength. The photograph was held at .62 and then had a
+   drawn skyline and a portal ring laid over it, which is right when
+   the drawn scene IS the scene and wrong once there is a real one:
+   three translucent layers stacked over a dark image is what makes it
+   look washed and flat rather than lit. The picture comes up to near
+   full, the drawn layers step further back, and a little contrast and
+   colour go in on top, so the faces read as photographed rather than
+   as a painting of a photograph.
+   ================================================================== */
+.hband.has-art .hband__art {
+  object-position: 50% 16%;
+}
+
+.hband--doom.has-art .hband__art {
+  opacity: .92;
+  /* Local contrast first, then colour: enough to put the edges back
+     into a dark frame without crushing the shadows the fog needs. */
+  filter: contrast(1.12) saturate(1.1) brightness(1.03);
+}
+
+/* The drawn world goes out entirely once there is a photograph. The
+   skyline and the portal were there to BE the scene when no artwork
+   had been uploaded; over a real one the ring draws a grey arc
+   straight across the faces and the skyline stripes the ground. They
+   are kept, in full, for the band that has no picture. */
+.hband--doom.has-art .hband__scene { background: none; }
+.hband--doom.has-art .hband__scene::before,
+.hband--doom.has-art .hband__scene::after { display: none; }
+
+/* The copy still needs its floor, and a brighter photograph needs a
+   slightly firmer one -- but it has to end before the subject does.
+   The scrim is deeper at the left edge and clears earlier, so the
+   words keep their contrast and the people keep their faces. */
+.hband--doom.has-art .hband__fog {
+  background:
+    linear-gradient(90deg, rgba(4,7,5,.95) 0%, rgba(4,7,5,.86) 22%,
+                    rgba(4,7,5,.42) 44%, transparent 62%),
+    linear-gradient(180deg, transparent 58%, rgba(4,7,5,.5) 100%);
+}
+
+/* A short band on a phone has no room to be clever: there the window
+   tightens onto the subject and the scrim goes back to a flat wash,
+   because at that width the text sits over the picture, not beside
+   it. */
+@media (max-width: 900px) {
+  /* A phone band is nearly square, so cover crops sideways instead of
+     up and down: the window has to move ACROSS, not up, or the
+     subject -- which a poster puts right of centre -- is the part that
+     falls off the edge. */
+  .hband.has-art .hband__art { object-position: 62% 14%; }
+  .hband--doom.has-art .hband__fog {
+    background: linear-gradient(180deg, rgba(4,7,5,.5), rgba(4,7,5,.92));
+  }
+}
