@@ -149,8 +149,9 @@
   background: linear-gradient(90deg, rgba(120,214,158,.45), transparent);
 }
 .hband--doom .hband__title {
-  font-style: italic; font-weight: 600; text-transform: uppercase;
-  letter-spacing: -.01em; line-height: .94;
+  font-family: 'Jost', system-ui, sans-serif;
+  font-style: normal; font-weight: 700; text-transform: uppercase;
+  letter-spacing: -.005em; line-height: .94;
   background: linear-gradient(177deg, #fff 0%, #d7e2da 18%, #9aa9a0 38%,
     #5e6d64 52%, #8c9b92 64%, #e6efe9 86%, #aab8af 100%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
@@ -211,7 +212,10 @@
 .hband__title-a, .hband__title-b { display: inline; }
 .hband__title-b::before { content: ' '; }
 
-.hband--doom .hband__title-a { display: block; }
+.hband--doom .hband__title-a {
+  display: block;
+  -webkit-text-stroke: .012em rgba(2, 10, 5, .5);
+}
 .hband--doom .hband__title-b {
   display: block;
   margin-top: -.04em;
@@ -220,6 +224,7 @@
   -webkit-background-clip: text; background-clip: text;
   color: transparent;
   filter: drop-shadow(0 0 26px rgba(95, 220, 150, .5));
+  -webkit-text-stroke: .012em rgba(2, 10, 5, .5);
   animation: hband-glow 7s ease-in-out infinite alternate;
 }
 .hband--doom .hband__title-b::before { content: none; }
@@ -287,4 +292,19 @@
   .hband--doom .hband__scene::after,
   .hband--doom .hband__embers i { animation: none; }
   .hband--doom .hband__embers i { opacity: .45; }
+}
+
+/* Same corners as the sale page, for the same reasons. */
+.hband--doom .hband__cell,
+.hband--doom .hband__cta { clip-path: none; }
+.hband--doom .hband__cell { border-radius: 7px; }
+.hband--doom .hband__cta {
+  border-radius: 4px;
+  background: rgba(6, 14, 9, .34);
+  border: 1px solid rgba(120, 214, 158, .62);
+  backdrop-filter: blur(3px);
+}
+.hband--doom .hband__cta:hover {
+  background: rgba(29, 92, 59, .46);
+  border-color: var(--d-green);
 }

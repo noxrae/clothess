@@ -174,7 +174,7 @@
 }
 .theme-doom .cmp__badge::before,
 .theme-doom .cmp__badge::after {
-  content: ''; height: 1px; width: clamp(40px, 7vw, 90px);
+  content: ''; height: 1px; width: clamp(28px, 5vw, 64px);
 }
 .theme-doom .cmp__badge::before {
   background: linear-gradient(90deg, transparent, var(--d-line-2));
@@ -183,20 +183,37 @@
   background: linear-gradient(90deg, var(--d-line-2), transparent);
 }
 
+/* The shop's own voice is a fine italic serif, and on a sale page
+   built around a film-style lockup that reads as the wrong poster.
+   Under this theme the title is set the way the reference is: a heavy
+   upright sans, packed tight, in caps, with a dark edge around the
+   metal so the letters have a thickness to them.
+
+   The outline is -webkit-text-stroke, which paints OVER the fill --
+   which is exactly what is wanted here. It is measured in em so it
+   stays in proportion from a phone to a wide desktop instead of
+   swallowing the letterforms at small sizes. Only this theme does
+   any of it; the shop's serif is untouched everywhere else. */
 .theme-doom .cmp__title {
   position: relative;
   margin: 0;
-  font-style: italic;
-  font-weight: 600;
-  font-size: clamp(46px, 9.4vw, 142px);
-  line-height: .88;
-  letter-spacing: -.015em;
+  font-family: var(--font-ui--family, 'Jost', system-ui, sans-serif);
+  font-style: normal;
+  font-weight: 700;
+  font-size: clamp(46px, 10.2vw, 154px);
+  line-height: .9;
+  letter-spacing: -.005em;
   text-transform: uppercase;
   background: var(--d-metal);
   -webkit-background-clip: text; background-clip: text;
   color: transparent;
   filter: drop-shadow(0 0 28px rgba(95,220,150,.26))
-          drop-shadow(0 2px 0 rgba(0,0,0,.6));
+          drop-shadow(0 3px 0 rgba(0,0,0,.55))
+          drop-shadow(0 10px 26px rgba(0,0,0,.6));
+}
+.theme-doom .cmp__title-a,
+.theme-doom .cmp__title-b {
+  -webkit-text-stroke: .014em rgba(2, 10, 5, .55);
 }
 
 .theme-doom .cmp__headline {
@@ -892,3 +909,46 @@
 .theme-doom .cmp__head.has-banner .cmp__standards { display: none; }
 .theme-doom .cmp__head.has-banner .cmp__debris { opacity: .4; }
 .theme-doom .cmp__head.has-banner .cmp__runes { opacity: .3; }
+
+/* ==================================================================
+   CORNERS
+
+   The theme was cutting notched corners -- a bevel -- on every panel.
+   The reference rounds them instead, and rounded is also what the rest
+   of this shop does, so the sale page stops announcing itself with a
+   shape nothing else on the site uses. Softer corners also stop the
+   notch from clipping a letter at small sizes, which the bevel did on
+   a narrow phone.
+
+   These come last in the file so they win on source order; the bevel
+   rules above are left where they are rather than surgically removed,
+   so the two can be compared and the old look restored by deleting
+   this block.
+   ================================================================== */
+.theme-doom .cmp__cd-cell,
+.theme-doom .cmp__cta,
+.theme-doom .cmp__chapter {
+  clip-path: none;
+}
+.theme-doom .cmp__cd-cell { border-radius: 8px; }
+.theme-doom .cmp__chapter { border-radius: 12px; }
+.theme-doom .cmp__chapter-cta { border-radius: 4px; }
+
+/* The one button: a thin lit outline on near-nothing, the way the
+   reference draws it, rather than a filled slab. */
+.theme-doom .cmp__cta,
+.theme-doom .cmp__head.has-banner .cmp__cta {
+  border-radius: 4px;
+  background: rgba(6, 14, 9, .34);
+  border: 1px solid rgba(120, 214, 158, .62);
+  backdrop-filter: blur(3px);
+  box-shadow: 0 0 30px -10px var(--d-glow);
+}
+.theme-doom .cmp__cta:hover,
+.theme-doom .cmp__head.has-banner .cmp__cta:hover {
+  background: rgba(29, 92, 59, .46);
+  border-color: var(--d-green);
+  box-shadow: 0 0 44px -8px var(--d-glow);
+}
+/* The ring that leaves the button has to follow the new shape. */
+.theme-doom .cmp__cta::after { border-radius: 4px; }

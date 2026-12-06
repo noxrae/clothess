@@ -154,6 +154,24 @@ if (profile) {
   let bannerUrl = '';
   let homeBannerUrl = '';
 
+  /* A picture's address, out of whatever the column is holding.
+
+     uploadImage answers { url, path }, and this screen used to store
+     the whole object -- so rows saved before that was fixed hold a
+     JSON blob instead of an address. Unwrapping on the way IN matters
+     as much as the fix itself: without it the blob is read, carried
+     through the form untouched, and written straight back on the next
+     save, so the row never heals. With it, opening a broken sale and
+     pressing Save is the repair. */
+  function pickUrl(v) {
+    let raw = v;
+    if (raw && typeof raw === 'object') raw = raw.url;
+    if (typeof raw === 'string' && raw.charAt(0) === '{') {
+      try { raw = (JSON.parse(raw) || {}).url; } catch (e) { /* not JSON */ }
+    }
+    return typeof raw === 'string' ? raw : '';
+  }
+
   /* What a shopper would see right now. The database decides this for
      real; this is the same rule, shown so the admin is never guessing. */
   function statePill(c) {
@@ -280,7 +298,7 @@ if (profile) {
         if (!f) return;
         try {
           toast('Uploading...');
-          r.image_url = await uploadImage('content', f, 'campaigns');
+          r.image_url = (await uploadImage('content', f, 'campaigns')).url;
           prev.src = r.image_url; prev.hidden = false;
           toast('Uploaded. Press Save to keep it.');
         } catch (err) { reportError(err); }
@@ -358,8 +376,8 @@ if (profile) {
     const c = all.find((x) => x.id === id);
     if (!c) return;
     current = c;
-    bannerUrl = c.banner_url || '';
-    homeBannerUrl = c.home_banner_url || '';
+    bannerUrl = pickUrl(c.banner_url);
+    homeBannerUrl = pickUrl(c.home_banner_url);
     $('editor').hidden = false;
     $('ed-title').textContent = c.title;
     $('f-title').value = c.title || '';
@@ -397,7 +415,7 @@ if (profile) {
       ]);
       chapterRows = chapters.map((ch) => ({
         key: ch.id, id: ch.id, title: ch.title || '',
-        tagline: ch.tagline || '', image_url: ch.image_url || ''
+        tagline: ch.tagline || '', image_url: pickUrl(ch.image_url)
       }));
       filed = filedMap;
       renderChapters();
@@ -423,7 +441,7 @@ if (profile) {
     if (!file) return;
     try {
       toast('Uploading…');
-      bannerUrl = await uploadImage('content', file, 'campaigns');
+      bannerUrl = (await uploadImage('content', file, 'campaigns')).url;
       $('banner-prev').src = bannerUrl;
       $('banner-prev').hidden = false;
       toast('Banner uploaded. Press Save to keep it.');
@@ -445,7 +463,7 @@ if (profile) {
     if (!file) return;
     try {
       toast('Uploading...');
-      homeBannerUrl = await uploadImage('content', file, 'campaigns');
+      homeBannerUrl = (await uploadImage('content', file, 'campaigns')).url;
       $('homebanner-prev').src = homeBannerUrl;
       $('homebanner-prev').hidden = false;
       toast('Band artwork uploaded. Press Save to keep it.');

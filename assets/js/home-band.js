@@ -48,8 +48,18 @@ const esc = (s) => String(s == null ? '' : s)
 /* Only ever used as an <img src>. A data: or javascript: URL from a
    compromised row has no business being fetched by the home page. */
 function safeImg(u) {
+  /* uploadImage answers { url, path }, and the campaign screen used to
+     store the whole object. Rows written then hold a JSON blob rather
+     than an address, and they are in the database now -- fixing the
+     admin does not go back and mend them. Read either shape. */
+  let raw = u;
+  if (raw && typeof raw === 'object') raw = raw.url;
+  if (typeof raw === 'string' && raw.charAt(0) === '{') {
+    try { raw = (JSON.parse(raw) || {}).url; } catch (e) { /* not JSON */ }
+  }
+  if (!raw) return '';
   try {
-    const url = new URL(String(u), location.href);
+    const url = new URL(String(raw), location.href);
     return (url.protocol === 'https:' || url.protocol === 'http:') ? url.href : '';
   } catch (e) { return ''; }
 }

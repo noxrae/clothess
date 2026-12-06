@@ -96,6 +96,31 @@ function titleHTML(raw) {
          `<span class="cmp__title-b">${esc(b)}</span>`;
 }
 
+/* A picture's address, however it was stored.
+
+   uploadImage answers { url, path }, and the campaign screen used to
+   put the whole object in the column. Rows written while that was true
+   hold a JSON blob rather than an address, and they are in the
+   database now -- fixing the admin does not go back and fix them.
+
+   So read either shape. A plain string is used as it is; an object or
+   a JSON string gives up its url. Anything that is not an http(s)
+   address is dropped rather than put in an <img src>, because a data:
+   or javascript: URL from a row nobody is watching has no business
+   being fetched. */
+function imgUrl(v) {
+  let raw = v;
+  if (raw && typeof raw === 'object') raw = raw.url;
+  if (typeof raw === 'string' && raw.charAt(0) === '{') {
+    try { raw = (JSON.parse(raw) || {}).url; } catch (e) { /* not JSON */ }
+  }
+  if (!raw) return '';
+  try {
+    const u = new URL(String(raw), location.href);
+    return (u.protocol === 'https:' || u.protocol === 'http:') ? u.href : '';
+  } catch (e) { return ''; }
+}
+
 function rule(text) {
   const p = document.createElement('p');
   p.className = 'cmp__rule';
@@ -168,6 +193,7 @@ function buildChapters(chapters, byChapter) {
   const wrap = document.createElement('section');
   wrap.className = 'cmp__chapters';
 
+  let chImg = '';
   chapters.forEach((ch) => {
     const n = (byChapter[ch.id] || []).length;
     /* A chapter with nothing filed under it is a heading over an empty
@@ -179,8 +205,8 @@ function buildChapters(chapters, byChapter) {
     a.className = 'cmp__chapter';
     a.href = '#chapter-' + ch.id;
     a.innerHTML =
-      (ch.image_url
-        ? `<span class="cmp__chapter-img"><img src="${esc(ch.image_url)}" alt="" ` +
+      ((chImg = imgUrl(ch.image_url))
+        ? `<span class="cmp__chapter-img"><img src="${esc(chImg)}" alt="" ` +
           'loading="lazy" decoding="async" width="300" height="330"></span>'
         : '<span class="cmp__chapter-img is-empty"></span>') +
       '<span class="cmp__chapter-body">' +
@@ -253,10 +279,11 @@ async function main() {
 
   /* ---- the hero ---- */
   const head = document.createElement('header');
-  head.className = 'cmp__head' + (c.banner_url ? ' has-banner' : '');
+  const bannerSrc = imgUrl(c.banner_url);
+  head.className = 'cmp__head' + (bannerSrc ? ' has-banner' : '');
   head.innerHTML =
-    (c.banner_url
-      ? `<img class="cmp__banner" src="${esc(c.banner_url)}" alt="" width="1800" height="600">`
+    (bannerSrc
+      ? `<img class="cmp__banner" src="${esc(bannerSrc)}" alt="" width="1800" height="600">`
       : '') +
     /* The themed skins draw their own atmosphere into these, so a flat
        photograph -- or no photograph at all -- still arrives lit. The

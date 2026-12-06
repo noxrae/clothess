@@ -1353,3 +1353,50 @@ runway-section {
   }
   html { scroll-behavior: auto; }
 }
+
+/* ------------------------------------------------------------------
+   5.2b  Why the models looked like they were overlapping
+
+   The look photographs are shot on white and saved as rectangles, not
+   cut out onto transparency. On a white stage a single figure gets
+   away with that -- the rectangle is invisible because it is the same
+   white as the page. The moment two figures pass each other, the near
+   one's rectangle covers the far one, and the edge of a rectangle
+   drawn across a person's shoulder is a hard vertical line. That line
+   is what reads as "overlapping": not the figures sharing space, which
+   is what a runway IS, but the visible seam of the box one of them is
+   printed on.
+
+   The repair is to stop the box from having an edge. The outer few per
+   cent of every figure is feathered away, so where a rectangle lies
+   over the model behind it the white dissolves instead of ending.
+   Nothing moves, nothing is removed, and the figures themselves are
+   untouched: the models stand well inside their frames, so the mask
+   only ever eats margin.
+
+   The foot is left alone. The feet and the contact shadow live at the
+   very bottom of the frame, and fading those would lift every model
+   off the floor.
+------------------------------------------------------------------- */
+.rw__art img {
+  /* The queued figures carry the wider feather: they are the ones that
+     pass in front of each other, they are blurred and faint anyway,
+     and the models stand well inside their frames, so there is room to
+     give away. */
+  --rw-feather: 15%;
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent 0, #000 var(--rw-feather),
+                    #000 calc(100% - var(--rw-feather)), transparent 100%),
+    linear-gradient(180deg, transparent 0, #000 5%, #000 100%);
+          mask-image:
+    linear-gradient(90deg, transparent 0, #000 var(--rw-feather),
+                    #000 calc(100% - var(--rw-feather)), transparent 100%),
+    linear-gradient(180deg, transparent 0, #000 5%, #000 100%);
+  -webkit-mask-composite: source-in;
+          mask-composite: intersect;
+}
+
+/* The hero is the one figure nothing passes in front of, and it is the
+   one being looked at closely -- pins, zoom, the lot. It keeps the
+   narrowest feather, just enough to kill the seam at its own edge. */
+.rw__hero .rw__art img { --rw-feather: 4%; }
