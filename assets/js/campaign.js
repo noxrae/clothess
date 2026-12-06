@@ -235,10 +235,27 @@ function buildChapters(chapters, byChapter) {
    where it ended before, which is the point: this is a skin, and a
    skin that adds structure to pages that did not ask for it is not a
    skin any more. */
-function assure(label, text, href) {
+const ASSURE_ICON = {
+  /* Drawn as strokes rather than shipped as files: three marks are
+     not worth three requests, and a stroke takes the theme's colour
+     from currentColor instead of being baked the wrong green. */
+  ship: '<path d="M1 5h11v8H1z"/><path d="M12 8h3.2l2.3 2.6V13H12z"/>' +
+        '<circle cx="5" cy="14.6" r="1.6"/><circle cx="14" cy="14.6" r="1.6"/>',
+  size: '<path d="M1.6 6.4h16.8v5.2H1.6z"/><path d="M5 6.4v2.1M8.4 6.4v3.1' +
+        'M11.8 6.4v2.1M15.2 6.4v3.1"/>',
+  ask:  '<path d="M16.5 11.4A2.2 2.2 0 0 1 14.3 13.6H6.6L3 16.4V4.6' +
+        'A2.2 2.2 0 0 1 5.2 2.4h9.1a2.2 2.2 0 0 1 2.2 2.2z"/>'
+};
+
+function assure(icon, label, text, href) {
   return `<li class="cmp__assure-i"><a href="${esc(href)}">` +
-    `<span class="cmp__assure-t">${esc(label)}</span>` +
-    `<span class="cmp__assure-s">${esc(text)}</span></a></li>`;
+    '<svg class="cmp__assure-ic" viewBox="0 0 20 18" aria-hidden="true" ' +
+      'fill="none" stroke="currentColor" stroke-width="1.2" ' +
+      `stroke-linecap="round" stroke-linejoin="round">${ASSURE_ICON[icon]}</svg>` +
+    '<span class="cmp__assure-x">' +
+      `<span class="cmp__assure-t">${esc(label)}</span>` +
+      `<span class="cmp__assure-s">${esc(text)}</span>` +
+    '</span></a></li>';
 }
 
 function buildOutro(c, art) {
@@ -265,11 +282,12 @@ function buildOutro(c, art) {
        a sale, each a page this shop already has. No claim is made
        here that is not already written on the page it links to. */
     '<ul class="cmp__assure">' +
-      assure('Shipping & returns', 'How and when it reaches you',
+      assure('ship', 'Shipping & returns', 'How and when it reaches you',
              'account.html#shipping') +
-      assure('Sizing guide', 'Find the fit before you buy',
+      assure('size', 'Sizing guide', 'Find the fit before you buy',
              'account.html#sizing') +
-      assure('Questions', 'Ask us before you order', 'account.html#contact') +
+      assure('ask', 'Questions', 'Ask us before you order',
+             'account.html#contact') +
     '</ul>';
   return s;
 }
