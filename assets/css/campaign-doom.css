@@ -952,3 +952,316 @@
 }
 /* The ring that leaves the button has to follow the new shape. */
 .theme-doom .cmp__cta::after { border-radius: 4px; }
+
+/* ==================================================================
+   THE PIECES, AS THE REFERENCE DRAWS THEM
+
+   The reference cards are a dark panel with a green aura behind the
+   garment, the name in heavy caps, a small green line under it and a
+   button at the foot. The panel and the type are easy. The aura is
+   not, and it is worth saying why.
+
+   In the reference the garments were produced already cut out on a
+   dark ground. These photographs are shot on white, full-length, with
+   a model in them -- so the obvious move, blending the picture into
+   the card, cannot be used. Multiply, darken, any of them: they take
+   the white away by crushing EVERYTHING toward the card, and a pair
+   of blue jeans crushed toward near-black is a card with nothing on
+   it. The trick that works on a cut-out destroys a catalogue shot.
+
+   So the crush is graded instead of flat. A multiply overlay that is
+   WHITE in the middle and dark green at the edges is the identity
+   function where the garment is and a heavy darkener where the white
+   margin is: the product keeps its own colour and the backdrop it was
+   shot on falls away into the panel. An additive glow sits under it
+   for the aura. It costs nothing, it needs no new photography, and it
+   is safe on a photograph nobody has looked at yet -- which is every
+   photograph an admin uploads after today.
+   ================================================================== */
+.theme-doom .card {
+  position: relative;
+  padding: 10px 10px 14px;
+  border: 1px solid var(--d-line);
+  border-radius: 14px;
+  background:
+    radial-gradient(ellipse 120% 70% at 50% 0%, rgba(95,220,150,.10), transparent 70%),
+    linear-gradient(180deg, rgba(13,24,17,.92), rgba(5,9,7,.94));
+  transition: border-color .45s, box-shadow .55s, transform .55s cubic-bezier(.16,1,.3,1);
+}
+.theme-doom .card:hover {
+  border-color: var(--d-line-2);
+  transform: translateY(-3px);
+  box-shadow: 0 30px 70px -44px var(--d-glow), 0 0 0 1px rgba(120,214,158,.12);
+}
+
+.theme-doom .card__media {
+  isolation: isolate;
+  border: 0;
+  border-radius: 10px;
+  background:
+    radial-gradient(ellipse 74% 58% at 50% 44%, rgba(95,220,150,.34), transparent 70%),
+    radial-gradient(ellipse 40% 34% at 50% 40%, rgba(180,255,214,.26), transparent 74%),
+    #070d09;
+}
+/* The graded crush. Multiply maps white to whatever this layer holds
+   and everything else to less, so the value chosen here IS what the
+   shot's white backdrop becomes. Pure white in the middle was the
+   first try and it is wrong: it preserves the backdrop as faithfully
+   as it preserves the garment, and a white rectangle with a hole
+   between the model's legs becomes a glare. A soft sage instead, cool
+   and low, falling to the panel at the rim -- the backdrop sinks to
+   mist, the black garment stays black, and denim is still denim
+   because it only loses the same quarter of its light that the mist
+   does. */
+.theme-doom .card__media::after {
+  content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  mix-blend-mode: multiply;
+  background:
+    radial-gradient(ellipse 62% 58% at 50% 44%,
+      #9fc0ad 0%, #85a894 38%, #4e6e5c 62%, #223c2d 80%, #0a1810 100%),
+    linear-gradient(180deg, #ffffff 62%, #cddcd3 100%);
+}
+/* and the aura: light ADDED back over the mist, so the garment reads
+   as lit from behind rather than merely dimmed. Screen only ever
+   brightens, so it cannot bury anything. */
+.theme-doom .card__media::before {
+  content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  mix-blend-mode: screen;
+  background:
+    radial-gradient(ellipse 50% 42% at 50% 40%, rgba(72,190,126,.34), transparent 72%),
+    radial-gradient(ellipse 22% 18% at 50% 36%, rgba(150,255,201,.22), transparent 76%);
+}
+.theme-doom .card__media img {
+  position: relative; z-index: 1;
+  filter: contrast(1.06) saturate(1.04) brightness(1.02);
+}
+/* The stand-in for a piece with no photograph is a line drawing on
+   white. It was already inverted for this theme; the crush above
+   would bury it, so it keeps clear of the overlay. */
+.theme-doom .card__media img[src^="data:image/svg+xml"] { z-index: 3; }
+
+.theme-doom .card__link { gap: 0; }
+.theme-doom .card__body {
+  align-items: center; text-align: center;
+  gap: 7px; padding: 16px 6px 2px;
+}
+.theme-doom .card__type {
+  order: 2;
+  font-size: 9px; letter-spacing: .26em;
+  color: var(--d-green);
+}
+.theme-doom .card__name {
+  order: 1;
+  font-family: var(--font-ui--family, 'Jost', system-ui, sans-serif);
+  font-style: normal; font-weight: 700;
+  font-size: 15px; letter-spacing: .1em; text-transform: uppercase;
+  line-height: 1.2;
+  color: #f1f8f3;
+}
+.theme-doom .card__price { order: 3; margin-top: 3px; font-size: 13px; }
+
+/* The button. It is drawn, not written into the markup: the whole
+   card is already one link, so a second focusable control inside it
+   would be a second stop on the keyboard that goes to the same
+   place. A pseudo-element is seen and never tabbed to. */
+.theme-doom .card__link::after {
+  content: 'Shop now \2192';
+  display: block; margin: 14px 10px 0; padding: 10px 8px;
+  font-family: var(--font-ui--family, 'Jost', system-ui, sans-serif);
+  font-size: 10px; letter-spacing: .2em; text-transform: uppercase;
+  text-align: center; color: #cfe6d9;
+  border: 1px solid rgba(120,214,158,.4);
+  border-radius: 4px;
+  background: rgba(8,18,12,.5);
+  transition: background .4s, border-color .4s, color .4s;
+}
+.theme-doom .card:hover .card__link::after {
+  color: #fff;
+  border-color: var(--d-green);
+  background: rgba(29,92,59,.4);
+}
+
+/* On the sale's own page the ribbon under every card repeats the name
+   that is already set in hundred-point letters at the top of it. The
+   percentage flag stays -- that is information; the name is not. */
+.theme-doom .sale-ribbon { display: none; }
+
+/* ==================================================================
+   THE CLOSING BAND
+
+   The reference closes the page on the world it opened with: the same
+   ruin, an invitation set small over a lockup set large, one button,
+   and a row of plain reassurances beneath. It is the hero again, at
+   half the volume, so the page is bracketed rather than merely
+   stopped.
+
+   It takes the sale's own hero picture. A second upload would mean a
+   second column, a migration, and a field every future sale has to
+   remember to fill -- for a band that wants the same photograph
+   framed differently. One picture, two crops.
+
+   Left-set on a desktop, as the reference sets it, so the artwork has
+   a side of its own to live on; centred on a phone, where there are
+   no sides.
+   ================================================================== */
+.theme-doom .cmp__outro {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin: 8px 0 0;
+  border-top: 1px solid var(--d-line);
+  border-bottom: 1px solid var(--d-line);
+  background: var(--d-void);
+}
+
+.theme-doom .cmp__outro-art {
+  position: absolute; inset: 0; z-index: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+  /* The band is a letterbox cut from a picture that is not one, so
+     the window sits high: the subject of a poster is in its top half
+     and the middle of one is the ground underneath. */
+  object-position: 50% 16%;
+  opacity: .9;
+  filter: contrast(1.12) saturate(1.1) brightness(1.02);
+}
+
+.theme-doom .cmp__outro-fog {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(4,7,5,.95) 0%, rgba(4,7,5,.84) 26%,
+                    rgba(4,7,5,.4) 50%, transparent 68%),
+    linear-gradient(180deg, rgba(4,7,5,.55) 0%, transparent 24%,
+                    transparent 52%, rgba(4,7,5,.92) 100%);
+}
+/* With no picture the theme draws the ground itself, as it does in
+   the hero, so an admin who has uploaded nothing still gets a band
+   rather than a black rectangle. */
+.theme-doom .cmp__outro:not(.has-art) .cmp__outro-fog {
+  background:
+    radial-gradient(ellipse 50% 120% at 74% 50%, rgba(120,240,172,.26), transparent 68%),
+    linear-gradient(90deg, #04100a 0%, #0a2014 58%, #040a06 100%);
+}
+
+.theme-doom .cmp__outro .cmp__embers { z-index: 2; }
+
+.theme-doom .cmp__outro-in {
+  position: relative; z-index: 3;
+  max-width: 1280px; margin: 0 auto;
+  padding: 88px 40px 62px;
+  display: flex; flex-direction: column; align-items: flex-start;
+}
+/* The copy keeps to a column so the picture has a side of its own.
+   Without this the lockup runs the full width and the figures end up
+   behind the letters -- which is the one thing the reference layout
+   is careful never to do. */
+.theme-doom .cmp__outro-in > * { max-width: min(560px, 100%); }
+
+.theme-doom .cmp__outro-eyebrow {
+  display: inline-flex; align-items: center; gap: 18px;
+  margin: 0 0 14px;
+  font-size: 10px; letter-spacing: .46em; text-transform: uppercase;
+  color: #dcebe2;
+  text-shadow: 0 1px 12px rgba(0,0,0,.9);
+}
+.theme-doom .cmp__outro-eyebrow::after {
+  content: ''; height: 1px; width: clamp(28px, 5vw, 70px);
+  background: linear-gradient(90deg, var(--d-line-2), transparent);
+}
+
+/* The lockup again, two thirds the size. It reuses the hero's own
+   spans, so a title with a bar in it is silver over green here too
+   and one without it is a single line here too -- the two can never
+   disagree about how this sale is set. */
+.theme-doom .cmp__outro-title {
+  margin: 0;
+  font-family: var(--font-ui--family, 'Jost', system-ui, sans-serif);
+  font-weight: 700; font-style: normal;
+  font-size: clamp(30px, 4.4vw, 62px);
+  line-height: .92; letter-spacing: -.005em; text-transform: uppercase;
+  background: var(--d-metal);
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 22px rgba(95,220,150,.24))
+          drop-shadow(0 2px 0 rgba(0,0,0,.55))
+          drop-shadow(0 8px 22px rgba(0,0,0,.6));
+}
+
+.theme-doom .cmp__outro-sub {
+  margin: 18px 0 0;
+  font-size: clamp(11px, 1.2vw, 13px);
+  letter-spacing: .3em; text-transform: uppercase;
+  color: #cfe3d7;
+  text-shadow: 0 1px 12px rgba(0,0,0,.85);
+}
+
+.theme-doom .cmp__outro-cta { margin-top: 32px; }
+
+/* ---- the row under it ---- */
+.theme-doom .cmp__assure {
+  position: relative; z-index: 3;
+  max-width: 1280px; margin: 0 auto;
+  padding: 0 40px;
+  list-style: none;
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  border-top: 1px solid var(--d-line);
+}
+.theme-doom .cmp__assure-i { position: relative; }
+.theme-doom .cmp__assure-i + .cmp__assure-i::before {
+  content: ''; position: absolute; left: 0; top: 22%; bottom: 22%;
+  width: 1px; background: var(--d-line);
+}
+.theme-doom .cmp__assure-i a {
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 26px 24px;
+  transition: background .4s;
+}
+.theme-doom .cmp__assure-i a:hover { background: rgba(120,214,158,.06); }
+.theme-doom .cmp__assure-t {
+  font-size: 11px; letter-spacing: .2em; text-transform: uppercase;
+  color: #eaf4ee;
+}
+.theme-doom .cmp__assure-s {
+  font-size: 11px; letter-spacing: .04em;
+  color: var(--d-faint);
+}
+
+/* ---- the band on a phone ----
+   Short, centred, and the window moves ACROSS rather than up: at this
+   width the crop runs sideways, so a subject set right of centre is
+   the part that would fall off the edge. The reassurances stack,
+   because three of them side by side at 390px is three truncations. */
+@media (max-width: 980px) {
+  .theme-doom .cmp__outro-art { object-position: 62% 16%; }
+  .theme-doom .cmp__outro-fog {
+    background:
+      linear-gradient(180deg, rgba(4,7,5,.5) 0%, rgba(4,7,5,.72) 46%,
+                      rgba(4,7,5,.95) 100%);
+  }
+  .theme-doom .cmp__outro-in {
+    align-items: center; text-align: center;
+    padding: 64px 20px 56px;
+  }
+  .theme-doom .cmp__outro-eyebrow::after { display: none; }
+  .theme-doom .cmp__assure {
+    grid-template-columns: 1fr; padding: 0 20px;
+  }
+  .theme-doom .cmp__assure-i + .cmp__assure-i::before {
+    left: 0; right: 0; top: 0; bottom: auto;
+    width: auto; height: 1px;
+  }
+  .theme-doom .cmp__assure-i a { padding: 18px 4px; align-items: center; }
+}
+
+/* ==================================================================
+   THE HERO PICTURE ON A PHONE
+
+   On a desktop the hero is wider than it is tall and the picture is
+   cropped top and bottom. On a phone it is the other way round: the
+   hero is a tall box, so cover crops the SIDES, and a poster that
+   sets its subject right of centre loses exactly that part. The
+   window moves across to follow it. Desktop framing is untouched.
+   ================================================================== */
+@media (max-width: 980px) {
+  .theme-doom .cmp__banner { object-position: 74% 30%; }
+}

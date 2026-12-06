@@ -1,0 +1,145 @@
+/* The closing band, and the card the reference asks for.
+
+   Two things are being guarded here, and neither of them is a style.
+
+   One: the band is built for the doom theme and for nothing else. A
+   skin that quietly adds a section to every other theme's page is not
+   a skin, and the failure would be invisible on the page it was
+   designed for -- which is the only page anyone would look at.
+
+   Two: the picture reaches it. The band takes the sale's own hero
+   artwork rather than a second upload, so the same column that was
+   once being written as a JSON blob feeds both. If that ever breaks
+   again it breaks in two places at once, and only one of them is
+   being watched by campaign-art.cjs.
+
+   Usage:  node tests/campaign-outro.cjs
+*/
+const { chromium } = require('playwright');
+const BASE = process.env.BASE || 'http://127.0.0.1:8173';
+
+let fails = 0;
+const ok = (m) => console.log('ok    ' + m);
+const bad = (m) => { console.log('FAIL  ' + m); fails++; };
+
+const hour = 3600e3;
+const iso = (ms) => new Date(Date.now() + ms).toISOString();
+const HERO = 'https://art.invalid/hero.jpg';
+
+const product = (n) => ({
+  id: 'prod-' + n, slug: 'piece-' + n, title: 'Piece ' + n,
+  base_price: 1000 * n, compare_at_price: null, status: 'active',
+  category: { name: 'Knitwear', slug: 'knitwear' },
+  images: [], variants: [{ id: 'v' + n, stock_quantity: 4, price: 1000 * n }]
+});
+const PRODUCTS = [1, 2].map(product);
+
+function stub(page, theme) {
+  const json = (b) => ({
+    status: 200, contentType: 'application/json', body: JSON.stringify(b) });
+  const camp = {
+    id: 'c1', slug: 'the-drop', title: 'The Last | Chapter',
+    headline: 'Wear what survives', blurb: null,
+    banner_url: HERO, accent_colour: '#5fdc96', discount_percent: 20,
+    starts_at: iso(-hour), ends_at: iso(24 * hour), state: 'live',
+    theme: theme, show_on_home: false, home_banner_url: null,
+    created_at: iso(-hour), updated_at: iso(-hour)
+  };
+  return page.route('**/rest/v1/**', (route) => {
+    const u = route.request().url();
+    const sel = decodeURIComponent(new URL(u).searchParams.get('select') || '');
+    if (u.includes('/rpc/home_campaign_band')) return route.fulfill(json([]));
+    if (u.includes('/campaign_chapters')) return route.fulfill(json([]));
+    if (u.includes('/campaign_products')) {
+      if (sel.includes('campaign:campaigns')) {
+        return route.fulfill(json(
+          PRODUCTS.map((p) => ({ product_id: p.id, campaign: camp }))));
+      }
+      if (sel.includes('chapter_id')) return route.fulfill(json([]));
+      return route.fulfill(json(PRODUCTS.map((p, i) => ({ position: i, product: p }))));
+    }
+    if (u.includes('/campaigns')) return route.fulfill(json([camp]));
+    return route.fallback();
+  });
+}
+
+async function open(browser, theme, width) {
+  const page = await browser.newPage({ viewport: { width, height: 950 } });
+  const notFound = [];
+  page.on('response', (r) => { if (r.status() === 404) notFound.push(r.url()); });
+  await stub(page, theme);
+  await page.goto(BASE + '/campaign.html?sale=the-drop', { waitUntil: 'load' });
+  await page.waitForSelector('.cmp__title', { timeout: 20000 });
+  await page.waitForTimeout(900);
+  return { page, notFound };
+}
+
+(async () => {
+  const browser = await chromium.launch();
+
+  /* ---- the doom page gets one, with the picture in it ---- */
+  for (const width of [1400, 390]) {
+    const { page, notFound } = await open(browser, 'doom', width);
+    const at = ' (' + width + 'px)';
+
+    (await page.$('.cmp__outro'))
+      ? ok('doom: the page closes on a band' + at)
+      : bad('doom: no closing band' + at);
+
+    const art = await page.evaluate(() => {
+      const i = document.querySelector('.cmp__outro-art');
+      return i ? i.getAttribute('src') : null;
+    });
+    art === HERO
+      ? ok('  and it carries the sale\'s own artwork' + at)
+      : bad('  the band\'s <img> reads ' + JSON.stringify(art) + at);
+
+    (await page.$('.cmp__outro.has-art'))
+      ? ok('  and knows it, so the drawn ground steps aside' + at)
+      : bad('  the band was not marked as having artwork' + at);
+
+    /* The lockup is the hero's own, so a title with a bar in it is
+       set the same way in both places or neither. */
+    const spans = await page.$$eval('.cmp__outro-title span',
+      (n) => n.map((e) => e.className));
+    (spans.length === 2 && spans[0].includes('title-a') && spans[1].includes('title-b'))
+      ? ok('  and the lockup splits exactly as the hero splits it' + at)
+      : bad('  the band\'s lockup is ' + JSON.stringify(spans) + at);
+
+    const links = await page.$$eval('.cmp__assure-i a', (n) => n.map((a) => a.getAttribute('href')));
+    links.length === 3 && links.every((h) => h && !h.startsWith('#'))
+      ? ok('  three reassurances, each pointing at a real page' + at)
+      : bad('  the reassurance row is ' + JSON.stringify(links) + at);
+
+    const cta = await page.$('.cmp__outro-cta');
+    cta ? ok('  and one way through to the rest of the shop' + at)
+        : bad('  the band has no button' + at);
+
+    /* Nothing may hang off the side of a phone. */
+    const over = await page.evaluate(() =>
+      document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    over === 0
+      ? ok('  nothing overflows sideways' + at)
+      : bad('  ' + over + 'px of sideways overflow' + at);
+
+    notFound.length === 0
+      ? ok('  and nothing 404s' + at)
+      : bad('  404: ' + notFound[0].slice(0, 90) + at);
+    await page.close();
+  }
+
+  /* ---- and no other theme grows one ---- */
+  {
+    const { page } = await open(browser, 'minimal', 1400);
+    const band = await page.$('.cmp__outro');
+    const cards = await page.$$('.card');
+    !band && cards.length === 2
+      ? ok('minimal: no band, and the pieces are still there')
+      : bad('minimal: band=' + !!band + ' cards=' + cards.length);
+    await page.close();
+  }
+
+  console.log('\n' + (fails ? fails + ' FAIL' : '0 FAIL'));
+  await browser.close();
+  process.exit(fails ? 1 : 0);
+})().catch((e) => { console.error('HARNESS ERROR', e); process.exit(1); });

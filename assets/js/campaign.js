@@ -221,6 +221,59 @@ function buildChapters(chapters, byChapter) {
   return wrap.children.length ? wrap : null;
 }
 
+/* ---- the closing band -------------------------------------------
+   The page used to stop at a line of small print. The reference ends
+   instead on a second, quieter version of the hero: the same world,
+   an invitation, one way through to the rest of the shop, and a row
+   of plain reassurances under it.
+
+   It reuses the sale's own artwork rather than asking for a second
+   upload -- one picture, two framings -- so an existing sale gets it
+   with nothing new to fill in, and there is no migration behind it.
+
+   Only the doom theme builds one. Every other theme ends exactly
+   where it ended before, which is the point: this is a skin, and a
+   skin that adds structure to pages that did not ask for it is not a
+   skin any more. */
+function assure(label, text, href) {
+  return `<li class="cmp__assure-i"><a href="${esc(href)}">` +
+    `<span class="cmp__assure-t">${esc(label)}</span>` +
+    `<span class="cmp__assure-s">${esc(text)}</span></a></li>`;
+}
+
+function buildOutro(c, art) {
+  const s = document.createElement('section');
+  s.className = 'cmp__outro' + (art ? ' has-art' : '');
+  s.innerHTML =
+    (art
+      ? `<img class="cmp__outro-art" src="${esc(art)}" alt="" ` +
+        'loading="lazy" decoding="async" width="1800" height="600">'
+      : '') +
+    '<span class="cmp__outro-fog" aria-hidden="true"></span>' +
+    '<span class="cmp__embers" aria-hidden="true">' +
+      '<i></i><i></i><i></i><i></i><i></i><i></i><i></i>' +
+      '<i></i><i></i><i></i>' +
+    '</span>' +
+    '<div class="cmp__outro-in">' +
+      '<p class="cmp__outro-eyebrow">Join the</p>' +
+      `<p class="cmp__outro-title">${titleHTML(c.title)}</p>` +
+      (c.headline ? `<p class="cmp__outro-sub">${esc(c.headline)}</p>` : '') +
+      '<a class="cmp__cta cmp__outro-cta" href="shop.html">' +
+        'Shop the collection <span aria-hidden="true">&rarr;</span></a>' +
+    '</div>' +
+    /* Three things a buyer actually wants within reach at the foot of
+       a sale, each a page this shop already has. No claim is made
+       here that is not already written on the page it links to. */
+    '<ul class="cmp__assure">' +
+      assure('Shipping & returns', 'How and when it reaches you',
+             'account.html#shipping') +
+      assure('Sizing guide', 'Find the fit before you buy',
+             'account.html#sizing') +
+      assure('Questions', 'Ask us before you order', 'account.html#contact') +
+    '</ul>';
+  return s;
+}
+
 async function main() {
   if (!slug) { notHere('No sale chosen', 'This address is missing the name of the sale.'); return; }
 
@@ -374,6 +427,8 @@ async function main() {
     host.appendChild(buildGrid(loose, drawn));
     drawn += loose.length;
   }
+
+  if (theme === 'doom') host.appendChild(buildOutro(c, bannerSrc));
 
   const note = document.createElement('p');
   note.className = 'cmp__note';
