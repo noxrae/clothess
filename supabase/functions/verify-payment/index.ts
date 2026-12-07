@@ -116,36 +116,27 @@ Deno.serve(async (req) => {
   const result = Array.isArray(data) ? data[0] : data;
 
   /* ---- receipt email, best effort: never fail a paid order over email ---- */
+  /* Naming only the order is deliberate. Assembling the fields here
+     meant this list and the template drifted apart silently — a field
+     added to one is simply missing in the other, and the mail goes out
+     looking half-finished. send-email reads the row itself, with the
+     service key, so there is one description of an order email. */
   if (!result?.already) {
     try {
-      const { data: order } = await admin
-        .from('orders')
-        .select('*, order_items(*)')
-        .eq('id', order_id)
-        .single();
-
-      if (order) {
-        await fetch(`${URL_}/functions/v1/send-email`, {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${SERVICE_KEY}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            type: 'order_confirmation',
-            to: order.email,
-            data: {
-              name: order.shipping_address?.full_name,
-              order_number: order.order_number,
-              items: order.order_items,
-              subtotal: order.subtotal,
-              discount_total: order.discount_total,
-              shipping_total: order.shipping_total,
-              grand_total: order.grand_total,
-              shipping_address: order.shipping_address
-            }
-          })
-        });
+      const mail = await fetch(`${URL_}/functions/v1/send-email`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${SERVICE_KEY}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ type: 'order_confirmation', order_id })
+      });
+      /* A refusal is a perfectly successful fetch, so it lands here and
+         not in the catch. Without this line a misconfigured mailer is
+         silent on both sides and the only symptom is an empty Brevo log. */
+      if (!mail.ok) {
+        console.error('Confirmation email refused (order is still paid)',
+          mail.status, await mail.text().catch(() => ''));
       }
     } catch (mailErr) {
       console.error('Confirmation email failed (order is still paid)', mailErr);

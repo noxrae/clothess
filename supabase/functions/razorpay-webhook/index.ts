@@ -95,7 +95,7 @@ Deno.serve(async (req) => {
           break;
         }
 
-        const { error } = await admin.rpc('confirm_order_payment', {
+        const { data: confirmed, error } = await admin.rpc('confirm_order_payment', {
           p_order_id: pay.order_id,
           p_provider_payment_id: payload.id,
           p_provider_order_id: rzpOrderId,
@@ -104,7 +104,45 @@ Deno.serve(async (req) => {
         });
         /* P0002 = sold out in the gap. Leave it pending and alert; a human
            must refund. Swallowing it would hide a real customer problem. */
-        if (error) console.error('confirm_order_payment from webhook failed', error);
+        if (error) {
+          console.error('confirm_order_payment from webhook failed', error);
+          break;
+        }
+
+        /* The receipt, for the customer this net was cast for.
+           verify-payment sends it when the browser comes back; when it
+           never does, this is the only path left, and without this the
+           customer who closed the tab is charged, has an order, and
+           hears nothing at all.
+
+           `already` decides who sends. The RPC takes a row lock and
+           returns it true to everyone but the one call that actually
+           moved the order to paid, so the browser and this webhook
+           racing each other still produce exactly one email. */
+        const done = Array.isArray(confirmed) ? confirmed[0] : confirmed;
+        if (!done?.already) {
+          try {
+            const mail = await fetch(`${URL_}/functions/v1/send-email`, {
+              method: 'POST',
+              headers: {
+                Authorization: `Bearer ${SERVICE_KEY}`,
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({ type: 'order_confirmation', order_id: pay.order_id })
+            });
+            /* A refusal is a perfectly successful fetch, so it lands here
+               and not in the catch. */
+            if (!mail.ok) {
+              console.error('Webhook confirmation email refused',
+                mail.status, await mail.text().catch(() => ''));
+            }
+          } catch (mailErr) {
+            /* Never rethrow: a 500 here asks Razorpay to retry an event
+               whose order is already confirmed and whose stock is already
+               committed. The mail is worth a log, not a replay. */
+            console.error('Webhook confirmation email failed', mailErr);
+          }
+        }
         break;
       }
 

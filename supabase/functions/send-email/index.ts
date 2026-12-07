@@ -81,12 +81,25 @@ function itemRows(items: any[] = []) {
 }
 
 const TEMPLATES: Record<string, (d: any) => { subject: string; html: string }> = {
+  /* One template, two truths. A cash-on-delivery order is confirmed
+     without a rupee having changed hands, so the paid wording is a lie
+     to exactly the customers who most need to be told what they owe
+     and when. The branch is on the order's own payment_method, looked
+     up below with the service key, so a caller cannot misreport it. */
   order_confirmation: (d) => ({
     subject: `Order ${d.order_number} confirmed`,
     html: shell('Order confirmed', `
       <p>Thank you${d.name ? `, ${esc(d.name)}` : ''}.</p>
-      <p>We have your order <strong>${esc(d.order_number)}</strong> and payment has gone through.
-         We will email you again the moment it ships.</p>
+      ${d.payment_method === 'cod'
+        ? `<p>We have your order <strong>${esc(d.order_number)}</strong>, and it is going into
+             the packing queue now. We will email you again the moment it ships.</p>
+           <p style="margin:18px 0;padding:12px 14px;background:#faf9f8;border:1px solid #e2e0dd;
+              border-radius:8px">
+             <strong>Cash on delivery.</strong> Please keep
+             <strong>${money(d.grand_total)}</strong> ready for the courier. Nothing has been
+             charged to you yet.</p>`
+        : `<p>We have your order <strong>${esc(d.order_number)}</strong> and payment has gone through.
+             We will email you again the moment it ships.</p>`}
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:22px 0">
         ${itemRows(d.items)}
         <tr><td style="padding:12px 0 0;color:#66625c">Subtotal</td>
@@ -190,8 +203,8 @@ Deno.serve(async (req) => {
     const admin = createClient(URL_, SERVICE_KEY);
     const { data: order, error: lookupErr } = await admin
       .from('orders')
-      .select(`order_number, email, subtotal, discount_total, shipping_total,
-               tax_total, grand_total, currency, shipping_address,
+      .select(`order_number, email, payment_method, subtotal, discount_total,
+               shipping_total, tax_total, grand_total, currency, shipping_address,
                order_items ( product_title, variant_title, quantity, unit_price, line_total )`)
       .eq('id', order_id)
       .maybeSingle();

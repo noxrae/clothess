@@ -136,22 +136,30 @@ Deno.serve(async (req) => {
 
     const row = Array.isArray(done) ? done[0] : done;
 
-    /* Best effort: a confirmation email must never fail the order. */
-    try {
-      const mail = await fetch(`${URL_}/functions/v1/send-email`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${SERVICE_KEY}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'order_confirmation', order_id: order.order_id })
-      });
-      /* A refusal is a perfectly successful fetch, so it lands here and
-         not in the catch. Without this line a misconfigured mailer is
-         silent on both sides and the only symptom is an empty Brevo log. */
-      if (!mail.ok) {
-        console.error('COD confirmation email refused',
-          mail.status, await mail.text().catch(() => ''));
+    /* Best effort: a confirmation email must never fail the order.
+
+       Only when THIS call is the one that placed it. confirm_cod_order
+       is idempotent and reports `already` when it is not; a retried
+       request — a double-tapped Place order, a client retry on a slow
+       reply — would otherwise send the customer the same confirmation
+       a second time for an order they placed once. */
+    if (!row?.already) {
+      try {
+        const mail = await fetch(`${URL_}/functions/v1/send-email`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${SERVICE_KEY}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'order_confirmation', order_id: order.order_id })
+        });
+        /* A refusal is a perfectly successful fetch, so it lands here and
+           not in the catch. Without this line a misconfigured mailer is
+           silent on both sides and the only symptom is an empty Brevo log. */
+        if (!mail.ok) {
+          console.error('COD confirmation email refused',
+            mail.status, await mail.text().catch(() => ''));
+        }
+      } catch (e) {
+        console.error('COD confirmation email failed', e);
       }
-    } catch (e) {
-      console.error('COD confirmation email failed', e);
     }
 
     return json({
