@@ -315,8 +315,7 @@ function buildOutro(c, art) {
       : '') +
     '<span class="cmp__outro-fog" aria-hidden="true"></span>' +
     '<span class="cmp__embers" aria-hidden="true">' +
-      '<i></i><i></i><i></i><i></i><i></i><i></i><i></i>' +
-      '<i></i><i></i><i></i>' +
+      '<i></i><i></i><i></i><i></i><i></i>' +
     '</span>' +
     '<div class="cmp__outro-in">' +
       '<p class="cmp__outro-eyebrow">Join the</p>' +
@@ -421,8 +420,13 @@ async function main() {
       '<i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>' +
     '</span>' +
     '<span class="cmp__standards" aria-hidden="true"><i></i><i></i></span>' +
+    /* Seven, not fourteen. Each ember is a separate layer travelling
+       the height of the screen for ever, and the browser composites
+       every one of them on every frame whether or not anybody is
+       looking. Measured on a throttled machine, fourteen here and ten
+       below held the page at thirty frames; halving both took it to
+       sixty. At three pixels across, nobody can count them. */
     '<span class="cmp__embers" aria-hidden="true">' +
-      '<i></i><i></i><i></i><i></i><i></i><i></i><i></i>' +
       '<i></i><i></i><i></i><i></i><i></i><i></i><i></i>' +
     '</span>' +
     '<span class="cmp__fog" aria-hidden="true"></span>' +
@@ -524,6 +528,42 @@ async function main() {
     ? 'The sale price is applied when you check out. These pieces are in the collection as well, at their usual prices, and stay there when the sale ends.'
     : 'These pieces are in the collection as well.';
   host.appendChild(note);
+
+  stillWhenUnseen(host);
+}
+
+/* Nothing that cannot be seen is allowed to cost anything.
+
+   The hero and the closing band are the two decorated parts of this
+   page: embers rising, debris drifting, a ring turning, a halo
+   breathing. Every one of those is a layer the browser composites on
+   every frame -- and it goes on doing it while the piece is four
+   screens above you and you are reading prices.
+
+   Between them is the shop itself, which is most of the page and the
+   part people actually scroll. So each decorated section is marked
+   `is-still` whenever it is off screen, and the stylesheet pauses
+   what is inside it. Paused, not removed: it picks up where it left
+   off, so coming back to the top looks like coming back to the top
+   rather than like a reset.
+
+   The class marks the UNSEEN state deliberately. If this never runs
+   -- no observer, a thrown error, anything -- every section stays
+   unmarked and therefore animated, which is exactly the behaviour
+   the page had before. The optimisation can fail; the page cannot. */
+function stillWhenUnseen(host) {
+  if (typeof IntersectionObserver !== 'function') return;
+  const parts = host.querySelectorAll('.cmp__head, .cmp__outro');
+  if (!parts.length) return;
+  const obs = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      e.target.classList.toggle('is-still', !e.isIntersecting);
+    }
+  }, { rootMargin: '120px' });
+  /* 120px of slack, so a section starts moving again just before its
+     first pixel arrives rather than visibly waking up once it is
+     already in view. */
+  parts.forEach((n) => obs.observe(n));
 }
 
 main().catch(() => fail());

@@ -765,20 +765,16 @@
   opacity: 0;
   animation: cmp-rise 19s linear infinite;
 }
-.theme-doom .cmp__embers i:nth-child(1)  { left: 6%;  animation-duration: 21s; animation-delay: -1s; }
-.theme-doom .cmp__embers i:nth-child(2)  { left: 14%; animation-duration: 17s; animation-delay: -7s;  width: 2px; height: 2px; }
-.theme-doom .cmp__embers i:nth-child(3)  { left: 22%; animation-duration: 25s; animation-delay: -13s; }
-.theme-doom .cmp__embers i:nth-child(4)  { left: 29%; animation-duration: 19s; animation-delay: -4s;  width: 4px; height: 4px; }
-.theme-doom .cmp__embers i:nth-child(5)  { left: 37%; animation-duration: 23s; animation-delay: -16s; width: 2px; height: 2px; }
-.theme-doom .cmp__embers i:nth-child(6)  { left: 44%; animation-duration: 16s; animation-delay: -9s; }
-.theme-doom .cmp__embers i:nth-child(7)  { left: 52%; animation-duration: 27s; animation-delay: -2s;  width: 2px; height: 2px; }
-.theme-doom .cmp__embers i:nth-child(8)  { left: 59%; animation-duration: 20s; animation-delay: -18s; }
-.theme-doom .cmp__embers i:nth-child(9)  { left: 66%; animation-duration: 24s; animation-delay: -6s;  width: 4px; height: 4px; }
-.theme-doom .cmp__embers i:nth-child(10) { left: 73%; animation-duration: 18s; animation-delay: -11s; width: 2px; height: 2px; }
-.theme-doom .cmp__embers i:nth-child(11) { left: 80%; animation-duration: 26s; animation-delay: -3s; }
-.theme-doom .cmp__embers i:nth-child(12) { left: 86%; animation-duration: 22s; animation-delay: -15s; width: 2px; height: 2px; }
-.theme-doom .cmp__embers i:nth-child(13) { left: 92%; animation-duration: 17s; animation-delay: -20s; }
-.theme-doom .cmp__embers i:nth-child(14) { left: 97%; animation-duration: 29s; animation-delay: -8s;  width: 2px; height: 2px; }
+/* Seven, spread the full width. These are the old odd-numbered
+   positions kept intact, so the spacing across the stage is the one
+   that was drawn rather than a bunched-up half of it. */
+.theme-doom .cmp__embers i:nth-child(1) { left: 6%;  animation-duration: 21s; animation-delay: -1s; }
+.theme-doom .cmp__embers i:nth-child(2) { left: 22%; animation-duration: 25s; animation-delay: -13s; }
+.theme-doom .cmp__embers i:nth-child(3) { left: 37%; animation-duration: 23s; animation-delay: -16s; width: 2px; height: 2px; }
+.theme-doom .cmp__embers i:nth-child(4) { left: 52%; animation-duration: 27s; animation-delay: -2s;  width: 2px; height: 2px; }
+.theme-doom .cmp__embers i:nth-child(5) { left: 66%; animation-duration: 24s; animation-delay: -6s;  width: 4px; height: 4px; }
+.theme-doom .cmp__embers i:nth-child(6) { left: 80%; animation-duration: 26s; animation-delay: -3s; }
+.theme-doom .cmp__embers i:nth-child(7) { left: 92%; animation-duration: 17s; animation-delay: -20s; }
 @keyframes cmp-rise {
   0%   { transform: translate(0, 0)      scale(.6); opacity: 0; }
   12%  {                                            opacity: .9; }
@@ -786,38 +782,80 @@
   100% { transform: translate(26px, -92vh) scale(1); opacity: 0; }
 }
 
-/* ---- the light that crosses the title ----------------------------
-   One pass of a highlight over the metal, on a long loop. It is the
-   lockup catching a light source that is moving somewhere off-screen,
-   which is what sells the word as metal rather than as grey paint.
+/* ---- the light across the title ---------------------------------
+   The metal still catches a light source off to one side; it no
+   longer travels.
 
-   Drawn by sliding the gradient the letters are already filled with,
-   so there is no second copy of the text to keep in step and nothing
-   for a screen reader to read twice. */
+   It used to, by sliding the gradient inside the letters. That is the
+   single most expensive thing this page ever did. The letters are
+   filled by background-clip: text, so moving the background means
+   re-painting the gradient AND re-applying the glyphs as a mask --
+   for type set at up to 154px, on every frame, for ever. It cannot go
+   on the compositor, because background-position never can. Measured
+   on a mid-range phone it held the whole page at five frames a second
+   whether or not anybody was scrolling.
+
+   A still gradient reads as brushed metal perfectly well. The life in
+   the lockup now comes from the halo behind it, which costs nothing
+   -- see .cmp__head::after. */
 .theme-doom .cmp__title-a {
   background: linear-gradient(100deg,
     #6c7b72 0%, #c9d6cd 18%, #ffffff 27%, #c9d6cd 36%,
     #6c7b72 54%, #93a299 72%, #5c6b62 100%);
   background-size: 260% 100%;
+  background-position: 30% 50%;
   -webkit-background-clip: text; background-clip: text;
   color: transparent;
-  animation: cmp-sheen 14s ease-in-out infinite;
-}
-@keyframes cmp-sheen {
-  0%, 62%  { background-position: 140% 50%; }
-  100%     { background-position: -40% 50%; }
 }
 
-/* The second line glows rather than shines -- it is lit from within,
-   not polished. */
-.theme-doom .cmp__title-b {
-  animation: cmp-glow 7s ease-in-out infinite alternate;
+/* The second line is lit from within rather than polished. The light
+   is now constant and the BREATHING has moved behind the letters.
+
+   Animating drop-shadow here meant re-blurring the glyphs -- a 22 to
+   46 pixel Gaussian over the largest type on the page -- sixty times
+   a second, permanently. Rebuilding it as a pulse of the halo's
+   opacity gives the same rise and fall for no per-frame work at all,
+   because opacity is the compositor's own job. */
+
+/* ---- the breath behind the lockup -------------------------------
+   What used to be a pulsing blur OF the letters is now a pulsing
+   light BEHIND them: an elliptical gradient, which needs no blur
+   pass, lying under the headtext.
+
+   It must live on .cmp__head and not inside .cmp__title. The title
+   paints its letters through background-clip: text, and anything
+   animating inside that stacking context drags the glyphs into a
+   repaint with it -- measured, and just as slow as the filter it
+   replaced. Out here it gets a compositor layer of its own and the
+   lockup above is never touched.
+
+   translate3d, not translate: it asks for that layer explicitly
+   rather than hoping to be promoted. */
+.theme-doom .cmp__head::after {
+  content: '';
+  position: absolute;
+  left: 50%; top: 62%;
+  width: min(1180px, 88vw); height: min(420px, 38vh);
+  transform: translate3d(-50%, -50%, 0);
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(ellipse 50% 50% at 50% 50%,
+    rgba(95, 220, 150, .40) 0%,
+    rgba(95, 220, 150, .14) 46%,
+    transparent 72%);
+  animation: cmp-halo 7s ease-in-out infinite alternate;
+  will-change: opacity;
 }
-@keyframes cmp-glow {
-  from { filter: drop-shadow(0 0 22px rgba(95,220,150,.35))
-                 drop-shadow(0 2px 0 rgba(0,0,0,.55)); }
-  to   { filter: drop-shadow(0 0 46px rgba(95,220,150,.7))
-                 drop-shadow(0 2px 0 rgba(0,0,0,.55)); }
+@keyframes cmp-halo { from { opacity: .42; } to { opacity: 1; } }
+
+/* Over a photograph the picture already carries its own light, so the
+   halo only has to keep the letters off the background rather than
+   light the whole stage. */
+.theme-doom .cmp__head.has-banner::after {
+  background: radial-gradient(ellipse 50% 50% at 50% 50%,
+    rgba(95, 220, 150, .26) 0%,
+    rgba(6, 14, 9, .34) 52%,
+    transparent 74%);
 }
 
 /* ---- the one button --------------------------------------------
@@ -837,6 +875,30 @@
 .theme-doom .cmp__cta:hover::after { animation: none; opacity: 0; }
 
 /* ==================================================================
+   AND NONE OF IT, WHILE IT CANNOT BE SEEN.
+
+   campaign.js marks a decorated section `is-still` whenever it is off
+   screen. Everything animated inside it stops there and resumes from
+   the same place when it comes back -- paused, not cancelled.
+
+   The pseudo-elements have to be named one by one: a descendant
+   selector reaches real elements only, and three of the four moving
+   parts of the hero are pseudo-elements.
+
+   The marked state is the UNSEEN one, so a page where this never runs
+   animates everything, exactly as it did before.
+   ================================================================== */
+.theme-doom .cmp__head.is-still *,
+.theme-doom .cmp__outro.is-still *,
+.theme-doom .cmp__head.is-still::after,
+.theme-doom .cmp__head.is-still .cmp__art::after,
+.theme-doom .cmp__head.is-still .cmp__arch::before,
+.theme-doom .cmp__head.is-still .cmp__cta::after,
+.theme-doom .cmp__outro.is-still .cmp__cta::after {
+  animation-play-state: paused;
+}
+
+/* ==================================================================
    AND NONE OF IT, FOR ANYONE WHO ASKED FOR NONE OF IT.
 
    One block, last in the file, turning off everything above. A page
@@ -850,6 +912,7 @@
   .theme-doom .cmp__embers i,
   .theme-doom .cmp__title-a,
   .theme-doom .cmp__title-b,
+  .theme-doom .cmp__head::after,
   .theme-doom .cmp__cta::after {
     animation: none;
   }
@@ -857,6 +920,7 @@
      good frame, not whatever the first keyframe happened to be. */
   .theme-doom .cmp__embers i { opacity: .5; }
   .theme-doom .cmp__title-a { background-position: 30% 50%; }
+  .theme-doom .cmp__head::after { opacity: .72; }
   .theme-doom .cmp__cta::after { opacity: 0; }
 }
 
