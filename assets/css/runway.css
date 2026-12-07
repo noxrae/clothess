@@ -1357,46 +1357,35 @@ runway-section {
 /* ------------------------------------------------------------------
    5.2b  Why the models looked like they were overlapping
 
-   The look photographs are shot on white and saved as rectangles, not
-   cut out onto transparency. On a white stage a single figure gets
-   away with that -- the rectangle is invisible because it is the same
-   white as the page. The moment two figures pass each other, the near
-   one's rectangle covers the far one, and the edge of a rectangle
-   drawn across a person's shoulder is a hard vertical line. That line
-   is what reads as "overlapping": not the figures sharing space, which
-   is what a runway IS, but the visible seam of the box one of them is
-   printed on.
+   The look photographs USED to be shot on white and saved as
+   rectangles rather than cut out onto transparency. On a white stage
+   one figure got away with that, because the rectangle was the same
+   white as the page -- but the moment two figures passed each other
+   the near one's box covered the far one, and the edge of a rectangle
+   drawn across a shoulder is a hard vertical line.
 
-   The repair is to stop the box from having an edge. The outer few per
-   cent of every figure is feathered away, so where a rectangle lies
-   over the model behind it the white dissolves instead of ending.
-   Nothing moves, nothing is removed, and the figures themselves are
-   untouched: the models stand well inside their frames, so the mask
-   only ever eats margin.
+   The repair then was to feather the outer few per cent of every
+   figure away, so the white dissolved instead of ending. It rested on
+   one assumption, written here at the time: that "the models stand
+   well inside their frames, so the mask only ever eats margin".
 
-   The foot is left alone. The feet and the contact shadow live at the
-   very bottom of the frame, and fading those would lift every model
-   off the floor.
+   That assumption is no longer true, and the feather was eating the
+   models. Measured on the four figures actually in the shop, every
+   one of them is now a real cut-out -- between 61% and 64% of each
+   file is fully transparent -- and every head begins between 0.3% and
+   0.9% from the top of its frame. The mask faded the top 5%. So it
+   was erasing roughly the first eighty pixels of every model, which
+   is exactly where the hair is; the thinnest figure's right arm sat
+   inside the 15% side feather as well.
+
+   With a genuine cut-out there is nothing left for the feather to
+   hide. There is no rectangle: where one figure passes another, the
+   far one shows through the transparency, which is what the mask was
+   invented to fake. So it comes off, and the figures arrive whole.
+
+   docs/IMAGE-BRIEFS.md already makes transparency Required for a
+   lookbook figure, which is what keeps this true. A flat rectangle
+   uploaded in future would show its seam again -- the brief is the
+   thing preventing that, not this mask, and a mask that quietly
+   deletes someone's hair is too high a price for the insurance.
 ------------------------------------------------------------------- */
-.rw__art img {
-  /* The queued figures carry the wider feather: they are the ones that
-     pass in front of each other, they are blurred and faint anyway,
-     and the models stand well inside their frames, so there is room to
-     give away. */
-  --rw-feather: 15%;
-  -webkit-mask-image:
-    linear-gradient(90deg, transparent 0, #000 var(--rw-feather),
-                    #000 calc(100% - var(--rw-feather)), transparent 100%),
-    linear-gradient(180deg, transparent 0, #000 5%, #000 100%);
-          mask-image:
-    linear-gradient(90deg, transparent 0, #000 var(--rw-feather),
-                    #000 calc(100% - var(--rw-feather)), transparent 100%),
-    linear-gradient(180deg, transparent 0, #000 5%, #000 100%);
-  -webkit-mask-composite: source-in;
-          mask-composite: intersect;
-}
-
-/* The hero is the one figure nothing passes in front of, and it is the
-   one being looked at closely -- pins, zoom, the lot. It keeps the
-   narrowest feather, just enough to kill the seam at its own edge. */
-.rw__hero .rw__art img { --rw-feather: 4%; }
