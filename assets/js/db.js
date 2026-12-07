@@ -634,7 +634,7 @@ export const settings = {
 const CAMPAIGN_COLS =
   'id, slug, title, headline, blurb, banner_url, accent_colour, ' +
   'discount_percent, starts_at, ends_at, state, theme, show_on_home, ' +
-  'home_banner_url, created_at, updated_at';
+  'home_banner_url, outro_url, created_at, updated_at';
 
 /* Both must hold, exactly as campaign_running() in the database says:
    the admin set it live AND the clock is inside the window. Repeated

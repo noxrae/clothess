@@ -507,7 +507,15 @@ async function main() {
       const n = Number(sc && sc.free_above);
       if (Number.isFinite(n) && n > 0) freeAbove = n;
     } catch (e) { /* no figure, no claim */ }
-    host.appendChild(buildOutro(c, bannerSrc));
+
+    /* The closing band has a picture of its own. It is a wide
+       letterbox with the copy held to a column down the left, where
+       the header is a near-full-screen hero with the copy centred --
+       one file cannot be cropped well for both. When the admin has
+       not uploaded a second picture the header's is borrowed, which
+       is what every page did before the slot existed, so nothing that
+       is live today changes until somebody chooses to change it. */
+    host.appendChild(buildOutro(c, imgUrl(c.outro_url) || bannerSrc));
   }
 
   const note = document.createElement('p');

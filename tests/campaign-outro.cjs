@@ -25,6 +25,7 @@ const bad = (m) => { console.log('FAIL  ' + m); fails++; };
 const hour = 3600e3;
 const iso = (ms) => new Date(Date.now() + ms).toISOString();
 const HERO = 'https://art.invalid/hero.jpg';
+const FOOT = 'https://art.invalid/foot.jpg';
 
 const product = (n) => ({
   id: 'prod-' + n, slug: 'piece-' + n, title: 'Piece ' + n,
@@ -34,7 +35,7 @@ const product = (n) => ({
 });
 const PRODUCTS = [1, 2].map(product);
 
-function stub(page, theme) {
+function stub(page, theme, outro) {
   const json = (b) => ({
     status: 200, contentType: 'application/json', body: JSON.stringify(b) });
   const camp = {
@@ -43,6 +44,7 @@ function stub(page, theme) {
     banner_url: HERO, accent_colour: '#5fdc96', discount_percent: 20,
     starts_at: iso(-hour), ends_at: iso(24 * hour), state: 'live',
     theme: theme, show_on_home: false, home_banner_url: null,
+    outro_url: outro || null,
     created_at: iso(-hour), updated_at: iso(-hour)
   };
   return page.route('**/rest/v1/**', (route) => {
@@ -65,7 +67,7 @@ function stub(page, theme) {
   });
 }
 
-async function open(browser, theme, width, social) {
+async function open(browser, theme, width, social, outro) {
   const page = await browser.newPage({ viewport: { width, height: 950 } });
   if (social) {
     await page.addInitScript(() => {
@@ -80,7 +82,7 @@ async function open(browser, theme, width, social) {
   }
   const notFound = [];
   page.on('response', (r) => { if (r.status() === 404) notFound.push(r.url()); });
-  await stub(page, theme);
+  await stub(page, theme, outro);
   await page.goto(BASE + '/campaign.html?sale=the-drop', { waitUntil: 'load' });
   await page.waitForSelector('.cmp__title', { timeout: 20000 });
   await page.waitForTimeout(900);
@@ -89,6 +91,36 @@ async function open(browser, theme, width, social) {
 
 (async () => {
   const browser = await chromium.launch();
+
+  /* ---- the foot has a picture slot of its own ---- */
+  {
+    /* The top of the page is a near-full-screen hero with the copy
+       centred; the foot is a wide letterbox with the copy held to a
+       column down the left. One file cannot be cropped well for both,
+       so the admin uploads two -- and the foot must actually use the
+       second one rather than quietly borrowing the first. */
+    const { page } = await open(browser, 'doom', 1400, false, FOOT);
+    const got = await page.evaluate(() => ({
+      top: (document.querySelector('.cmp__banner') || {}).src || '',
+      foot: (document.querySelector('.cmp__outro-art') || {}).src || ''
+    }));
+    got.top === HERO && got.foot === FOOT
+      ? ok('the foot uses its own picture, not the hero')
+      : bad('top=' + JSON.stringify(got.top) + ' foot=' + JSON.stringify(got.foot));
+    await page.close();
+  }
+  {
+    /* And a campaign saved before the slot existed has outro_url null.
+       It must look exactly as it did -- the foot borrows the hero
+       rather than going blank. */
+    const { page } = await open(browser, 'doom', 1400);
+    const foot = await page.evaluate(() =>
+      (document.querySelector('.cmp__outro-art') || {}).src || '');
+    foot === HERO
+      ? ok('  and with no second picture set, still borrows the hero')
+      : bad('  the fallback foot is ' + JSON.stringify(foot));
+    await page.close();
+  }
 
   /* ---- the doom page gets one, with the picture in it ---- */
   for (const width of [1400, 390]) {

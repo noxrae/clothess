@@ -20,6 +20,18 @@
 .camp__meta { font-size:12.5px; color:var(--muted); }
 .camp__grow { flex:1; min-width:0; }
 .banner-prev { width:100%; aspect-ratio:3/1; object-fit:cover; border:1px solid var(--line); border-radius:8px; background:#f2f0ee; }
+/* The hero is shown nearly full screen, not as a strip. Previewing it
+   at 3:1 would promise a crop the page never makes. */
+.banner-prev--hero { aspect-ratio:16/9; }
+/* What to upload, said next to the button that uploads it -- rather
+   than in a note somewhere else that nobody reads at the moment they
+   are choosing a file. */
+.imgspec { margin:8px 0 0; padding:10px 12px; border:1px solid var(--line); border-left:3px solid var(--ink,#1a1a1a); border-radius:6px; background:#faf9f8; }
+.imgspec__t { margin:0 0 7px; font-size:12.5px; color:var(--muted); }
+.imgspec__l { margin:0; padding-left:17px; font-size:12.5px; line-height:1.65; color:var(--muted); }
+.imgspec__l li { margin:0 0 3px; }
+.imgspec__l b { color:var(--ink,#1a1a1a); font-weight:500; }
+.imgspec__n { margin:7px 0 0; font-size:12px; color:var(--muted); font-style:italic; }
 .picker { max-height:300px; overflow:auto; border:1px solid var(--line); border-radius:8px; padding:6px; }
 .picker label { display:flex; gap:9px; align-items:center; padding:7px 8px; border-radius:6px; cursor:pointer; font-size:13.5px; }
 .picker label:hover { background:#f2f0ee; }
@@ -69,10 +81,33 @@
       <div class="field"><label for="f-blurb">A line or two</label>
         <textarea id="f-blurb" rows="3" maxlength="400"></textarea></div>
 
-      <div class="field"><label for="f-banner">Banner image</label>
-        <img id="banner-prev" class="banner-prev" alt="" hidden>
+      <div class="field"><label for="f-banner">Picture 1 — the top of the sale page</label>
+        <img id="banner-prev" class="banner-prev banner-prev--hero" alt="" hidden>
         <input type="file" id="f-banner" accept="image/*">
-        <p class="hint">Wide and short — about 1800 × 600. Optional.</p></div>
+        <div class="imgspec">
+          <p class="imgspec__t">The big picture behind the sale's name, filling the screen when the page opens.</p>
+          <ul class="imgspec__l">
+            <li><b>Size</b> 2400 × 1350 pixels (16:9). Nothing smaller than 1920 × 1080 — it is shown full width and a small file goes soft.</li>
+            <li><b>Shape</b> Landscape. It is cropped to whatever shape the screen is, from the <b>middle, slightly high</b> — so keep what matters inside the centre. Anything in the outer edges may be cut on a phone.</li>
+            <li><b>Subject</b> Leave the <b>lower third quiet</b>. The sale's name, the countdown and the button sit there, and they need somewhere dark and plain to sit on.</li>
+            <li><b>File</b> JPG or PNG, under 600 KB. Dark pictures suit this page; a bright one will be dimmed so the writing stays readable.</li>
+          </ul>
+          <p class="imgspec__n">Leave it empty and the page draws its own scenery instead.</p>
+        </div></div>
+
+      <div class="field"><label for="f-outro">Picture 2 — the foot of the sale page</label>
+        <img id="outro-prev" class="banner-prev" alt="" hidden>
+        <input type="file" id="f-outro" accept="image/*">
+        <div class="imgspec">
+          <p class="imgspec__t">The closing band at the very bottom, under the last of the products.</p>
+          <ul class="imgspec__l">
+            <li><b>Size</b> 2400 × 800 pixels (3:1). Nothing smaller than 1800 × 600.</li>
+            <li><b>Shape</b> A wide letterbox. It is cropped from the <b>top</b> of whatever you give it, because the subject of a poster is in its upper half and the middle is usually just ground.</li>
+            <li><b>Subject</b> Keep the <b>left third quiet</b> — unlike the top of the page, the writing here sits down the left-hand side, so put your figures or artwork to the <b>right</b>.</li>
+            <li><b>File</b> JPG or PNG, under 400 KB.</li>
+          </ul>
+          <p class="imgspec__n">Leave it empty and the foot borrows Picture 1 — which is what it did before this slot existed, so nothing changes until you upload something here.</p>
+        </div></div>
 
       <div class="field"><label for="f-accent">Accent colour</label>
         <input type="color" id="f-accent" value="#8a1c1c" style="height:40px;width:80px;padding:3px">
@@ -113,10 +148,19 @@
         </label>
         <p class="hint">Switch it off and the home page goes back to exactly what it is now — nothing is left behind, and no space is kept for it. It also disappears by itself the moment the sale ends.</p>
         <div id="home-extra" hidden style="margin-top:12px">
-          <label for="f-homebanner" style="font-weight:400;font-size:12px">Band artwork (optional)</label>
+          <label for="f-homebanner" style="font-weight:500;font-size:13px">Picture 3 — the band on the home page</label>
           <img id="homebanner-prev" class="banner-prev" alt="" hidden style="margin:8px 0">
           <input type="file" id="f-homebanner" accept="image/*">
-          <p class="hint">A wide crop, around 1800×700. Leave it empty and the band draws its own background.</p>
+          <div class="imgspec">
+            <p class="imgspec__t">A separate picture again, because this one is seen by people who have not opened the sale yet.</p>
+            <ul class="imgspec__l">
+              <li><b>Size</b> 2400 × 900 pixels. Nothing smaller than 1800 × 700.</li>
+              <li><b>Shape</b> A wide, shallow strip, cropped from a little above the middle.</li>
+              <li><b>Subject</b> Centre the interest. The sale's name, the time left and the button all sit over this one, so it wants a picture that reads at a glance rather than a detailed scene.</li>
+              <li><b>File</b> JPG or PNG, under 400 KB.</li>
+            </ul>
+            <p class="imgspec__n">Leave it empty and the band draws its own background. It is never the sale page's picture — the two crops are different and one would be cut badly.</p>
+          </div>
         </div>
       </div>
 
@@ -152,6 +196,7 @@ if (profile) {
   let allProducts = [];
   let current = null;        /* the row being edited, or null for a new one */
   let bannerUrl = '';
+  let outroUrl = '';
   let homeBannerUrl = '';
 
   /* A picture's address, out of whatever the column is holding.
@@ -348,6 +393,7 @@ if (profile) {
   function startNew() {
     current = null;
     bannerUrl = '';
+    outroUrl = '';
     homeBannerUrl = '';
     chapterRows = [];
     filed = {};
@@ -359,6 +405,7 @@ if (profile) {
     $('f-from').value = ''; $('f-to').value = '';
     $('f-state').value = 'draft';
     $('banner-prev').hidden = true;
+    $('outro-prev').hidden = true;
     $('f-theme').value = 'minimal';
     $('f-home').checked = false;
     $('home-extra').hidden = true;
@@ -377,6 +424,7 @@ if (profile) {
     if (!c) return;
     current = c;
     bannerUrl = pickUrl(c.banner_url);
+    outroUrl = pickUrl(c.outro_url);
     homeBannerUrl = pickUrl(c.home_banner_url);
     $('editor').hidden = false;
     $('ed-title').textContent = c.title;
@@ -391,6 +439,8 @@ if (profile) {
     $('f-state').value = c.state;
     $('banner-prev').hidden = !bannerUrl;
     if (bannerUrl) $('banner-prev').src = bannerUrl;
+    $('outro-prev').hidden = !outroUrl;
+    if (outroUrl) $('outro-prev').src = outroUrl;
     $('f-theme').value = c.theme === 'doom' ? 'doom' : 'minimal';
     $('f-home').checked = !!c.show_on_home;
     $('home-extra').hidden = !c.show_on_home;
@@ -444,7 +494,19 @@ if (profile) {
       bannerUrl = (await uploadImage('content', file, 'campaigns')).url;
       $('banner-prev').src = bannerUrl;
       $('banner-prev').hidden = false;
-      toast('Banner uploaded. Press Save to keep it.');
+      toast('Top picture uploaded. Press Save to keep it.');
+    } catch (err) { reportError(err); }
+  });
+
+  $('f-outro').addEventListener('change', async () => {
+    const file = $('f-outro').files[0];
+    if (!file) return;
+    try {
+      toast('Uploading...');
+      outroUrl = (await uploadImage('content', file, 'campaigns')).url;
+      $('outro-prev').src = outroUrl;
+      $('outro-prev').hidden = false;
+      toast('Foot picture uploaded. Press Save to keep it.');
     } catch (err) { reportError(err); }
   });
 
@@ -507,6 +569,7 @@ if (profile) {
       headline: $('f-headline').value.trim() || null,
       blurb: $('f-blurb').value.trim() || null,
       banner_url: bannerUrl || null,
+      outro_url: outroUrl || null,
       accent_colour: $('f-accent').value || null,
       discount_percent: pct,
       starts_at: from, ends_at: to, state,
