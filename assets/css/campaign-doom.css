@@ -1090,8 +1090,15 @@
 
 /* On the sale's own page the ribbon under every card repeats the name
    that is already set in hundred-point letters at the top of it. The
-   percentage flag stays -- that is information; the name is not. */
-.theme-doom .sale-ribbon { display: none; }
+   percentage flag stays on the photograph -- that is information; a
+   second copy of it under the button is not.
+
+   Scoped through .card, because pages.css already dresses
+   .theme-doom .sale-ribbon at the same specificity and loads after
+   this file; an equal rule here would simply lose. The ribbon still
+   shows everywhere else -- on the shop grid it is the only thing
+   saying which sale a piece belongs to. */
+.theme-doom .card .sale-ribbon { display: none; }
 
 /* ==================================================================
    THE CLOSING BAND

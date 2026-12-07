@@ -40,6 +40,22 @@ button { cursor: pointer; }
 /* ---------------- layout ---------------- */
 .layout { display: grid; grid-template-columns: var(--sidebar) minmax(0, 1fr); min-height: 100vh; }
 
+/* The same place, before the sidebar exists.
+
+   chrome.js moves <main> into .layout. Until it has run, <main> is a
+   bare child of <body> and would sit at x=0 -- so if the browser gets
+   a paint in first, the content draws full width and then leaps 236px
+   sideways when the script lands. chrome.js now carries
+   blocking="render", which stops that frame happening at all; this is
+   for the browsers that do not honour it yet. It puts the content
+   where it is going to be, so the only thing that changes when the
+   script runs is that the furniture appears beside it. */
+body > main:not(.main) {
+  margin-left: var(--sidebar);
+  padding: 32px 36px 72px;
+  min-width: 0;
+}
+
 .sidebar {
   background: var(--panel);
   border-right: 1px solid var(--line);
@@ -266,6 +282,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 860px) {
   .layout { grid-template-columns: 1fr; }
+  body > main:not(.main) { margin-left: 0; padding: 22px 16px 60px; }
   .sidebar { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 14px; }
   .sidebar__brand, .sidebar__sub { padding: 0 10px; }
   .sidebar__sub { display: none; }
