@@ -58,13 +58,26 @@ function stub(page, theme) {
       if (sel.includes('chapter_id')) return route.fulfill(json([]));
       return route.fulfill(json(PRODUCTS.map((p, i) => ({ position: i, product: p }))));
     }
+    if (u.includes('/settings')) return route.fulfill(json(
+      [{ key: 'shipping', value: { free_above: 2499, flat_rate: 99 } }]));
     if (u.includes('/campaigns')) return route.fulfill(json([camp]));
     return route.fallback();
   });
 }
 
-async function open(browser, theme, width) {
+async function open(browser, theme, width, social) {
   const page = await browser.newPage({ viewport: { width, height: 950 } });
+  if (social) {
+    await page.addInitScript(() => {
+      const t = setInterval(() => {
+        if (window.SITE) {
+          clearInterval(t);
+          window.SITE.social = { instagram: 'https://example.invalid/i',
+            youtube: 'https://example.invalid/y' };
+        }
+      }, 2);
+    });
+  }
   const notFound = [];
   page.on('response', (r) => { if (r.status() === 404) notFound.push(r.url()); });
   await stub(page, theme);
@@ -125,6 +138,67 @@ async function open(browser, theme, width) {
     notFound.length === 0
       ? ok('  and nothing 404s' + at)
       : bad('  404: ' + notFound[0].slice(0, 90) + at);
+    await page.close();
+  }
+
+  /* ---- the row quotes the shop's own shipping rule ---- */
+  {
+    const { page } = await open(browser, 'doom', 1400);
+
+    /* The figure in "On orders above X" is not written into the page.
+       It is the free_above the shipping settings hold, so the promise
+       at the foot of the sale and the sum charged at checkout cannot
+       drift apart. The stub says 2499; anything else means the band
+       is quoting a number of its own invention. */
+    const txt = await page.$eval('.cmp__assure', (n) => n.textContent);
+    /2,?499/.test(txt)
+      ? ok('the row quotes the configured free-shipping figure')
+      : bad('the row reads ' + JSON.stringify(txt.replace(/\s+/g, ' ').trim()));
+
+    /* No social accounts are configured by default, so no icons --
+       a link to an account that does not exist is worse than none. */
+    const icons = await page.$$('.cmp__social-i');
+    icons.length === 0
+      ? ok('  and draws no social icons while none are configured')
+      : bad('  ' + icons.length + ' social icons appeared from nowhere');
+
+    /* Over a real photograph the theme's own portal ring and drawn
+       skyline stand down -- the picture brings its own, and two
+       arches on top of each other read as a smear rather than a
+       portal. */
+    const drawn = await page.evaluate(() => {
+      const a = document.querySelector('.cmp__art');
+      if (!a) return 'no .cmp__art';
+      return [getComputedStyle(a, '::before').display,
+              getComputedStyle(a, '::after').display].join(',');
+    });
+    drawn === 'none,none'
+      ? ok('  and the drawn portal and skyline step aside for the photo')
+      : bad('  the drawn scene is still painted over the artwork: ' + drawn);
+
+    await page.close();
+  }
+
+  /* ---- icons appear only once there are accounts to point at ---- */
+  {
+    const { page } = await open(browser, 'doom', 1400, true);
+    const hrefs = await page.$$eval('.cmp__social-i',
+      (n) => n.map((a) => a.getAttribute('href')));
+    const sized = await page.evaluate(() => {
+      const sv = document.querySelector('.cmp__social-i svg');
+      return sv ? Math.round(sv.getBoundingClientRect().width) : 0;
+    });
+    hrefs.length === 2 && hrefs.every((h) => /^https:/.test(h))
+      ? ok('two configured accounts draw two icons')
+      : bad('social icons are ' + JSON.stringify(hrefs));
+
+    /* These anchors sit inside .cmp__assure-i, whose own `a` rule is
+       one class heavier than the social one. When that rule wins the
+       icons are still THERE and still clickable -- they are simply
+       zero pixels wide, which no count of links would ever catch. */
+    sized > 10
+      ? ok('  and each icon is actually drawn (' + sized + 'px wide)')
+      : bad('  the icon svg is ' + sized + 'px wide');
     await page.close();
   }
 

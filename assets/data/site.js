@@ -18,6 +18,14 @@
       tracking: '.24em'
     },
 
+    /* Social accounts. Empty means the icon row at the foot of a sale
+       page is not drawn at all -- a link to an account that does not
+       exist is worse than no link. Fill in the ones you actually have
+       and they appear; leave the rest out.
+         social: { instagram: 'https://instagram.com/yourhandle' }
+       Known keys: instagram, youtube, x, facebook. */
+    social: {},
+
     nav: [
       { label: 'Home', href: 'index.html' },
       { label: 'Shop', href: 'shop.html' },

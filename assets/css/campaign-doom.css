@@ -1332,3 +1332,167 @@
   color: var(--d-green); opacity: .85;
 }
 .theme-doom .cmp__assure-x { display: flex; flex-direction: column; gap: 5px; }
+
+/* ==================================================================
+   THE THREE REFERENCES, CLOSER
+
+   The sale page is drawn from three pictures the shop owner sent:
+   a closing band, a hero, and a product card. None of those pictures
+   can be shipped -- the marks, the logos and the faces in them belong
+   to somebody else -- so what is matched here is the DESIGN: the
+   shapes, the weights, the spacing and the light. Every photograph on
+   the page still arrives from an admin field, as it always has.
+   ================================================================== */
+
+/* ---- 1. the head, when a real photograph is behind it ------------
+
+   The reference hero has its own green arch burned into the artwork.
+   The theme draws one too, and two arches on top of each other read
+   as a smear rather than a portal -- the same fault that put a grey
+   arc across the faces on the home band. So when there IS a
+   photograph, the drawn arch stands down and the picture keeps the
+   stage; when there is not, it draws in full as before.
+
+   What takes its place is contrast: the picture lifted a little, and
+   the corners pulled down hard, so the centred type sits on black
+   however bright the middle of the shot is. */
+.theme-doom .cmp__head.has-banner .cmp__arch,
+.theme-doom .cmp__head.has-banner .cmp__art::before,
+.theme-doom .cmp__head.has-banner .cmp__art::after { display: none; }
+.theme-doom .cmp__head.has-banner .cmp__runes { opacity: .16; }
+.theme-doom .cmp__head.has-banner .cmp__debris { opacity: .2; }
+
+/* The drawn world keeps one job over a photograph: a breath of green
+   light off the middle of it. Everything else in the picture is the
+   picture's. */
+.theme-doom .cmp__head.has-banner .cmp__art {
+  background:
+    radial-gradient(ellipse 56% 46% at 50% 42%, rgba(120,240,172,.12), transparent 68%);
+}
+
+.theme-doom .cmp__head.has-banner .cmp__banner {
+  filter: contrast(1.16) saturate(1.14) brightness(1.04);
+}
+
+/* A vignette rather than a flat scrim: black into the four corners,
+   nothing taken out of the middle. A flat scrim over a dark picture
+   is just a darker dark picture. */
+.theme-doom .cmp__head.has-banner .cmp__fog {
+  background:
+    radial-gradient(ellipse 78% 86% at 50% 46%,
+      transparent 0%, transparent 42%, rgba(3,6,4,.52) 78%, rgba(3,6,4,.88) 100%),
+    linear-gradient(180deg, rgba(3,6,4,.72) 0%, transparent 26%,
+                    transparent 54%, rgba(3,6,4,.94) 100%);
+}
+
+/* ---- 2. the row at the foot, as the reference draws it -----------
+
+   Hairline green dividers between the columns rather than a box
+   around each, icons on the left of two stacked lines, and the
+   social marks -- when there are any -- pushed to the end. */
+.theme-doom .cmp__assure { align-items: stretch; }
+
+.theme-doom .cmp__assure-i + .cmp__assure-i::before {
+  background: linear-gradient(180deg,
+    transparent, rgba(120,214,158,.34) 26%, rgba(120,214,158,.34) 74%, transparent);
+}
+.theme-doom .cmp__assure-t {
+  font-size: 11px; letter-spacing: .17em; text-transform: uppercase;
+  color: #eaf6ee;
+}
+.theme-doom .cmp__assure-s {
+  font-size: 10px; letter-spacing: .1em; text-transform: uppercase;
+  color: rgba(198,224,208,.62);
+}
+.theme-doom .cmp__assure-ic { width: 24px; height: 22px; opacity: .92; }
+
+.theme-doom .cmp__assure-i--social {
+  display: flex; align-items: center; justify-content: flex-end;
+  gap: 14px; padding: 18px 2px;
+}
+/* Written as `a.cmp__social-i`, not `.cmp__social-i`. These anchors
+   sit inside .cmp__assure-i, so `.theme-doom .cmp__assure-i a` -- one
+   class heavier -- was winning and keeping them flex, which left the
+   icons at zero width. */
+.theme-doom .cmp__assure-i a.cmp__social-i {
+  display: grid; place-items: center;
+  width: 34px; height: 34px;
+  padding: 0;
+  border: 1px solid rgba(120,214,158,.28);
+  border-radius: 8px;
+  color: rgba(198,224,208,.72);
+  transition: color .35s, border-color .35s, background .35s;
+}
+.theme-doom a.cmp__social-i svg { width: 17px; height: 17px; flex: 0 0 auto; }
+.theme-doom .cmp__assure-i a.cmp__social-i:hover {
+  color: #fff;
+  border-color: var(--d-green);
+  background: rgba(29,92,59,.34);
+}
+
+/* Four columns once the social marks are there, three without, so an
+   empty row never leaves a gap where icons would have been. */
+.theme-doom .cmp__assure:has(.cmp__assure-i--social) {
+  grid-template-columns: repeat(3, 1fr) auto;
+}
+
+@media (max-width: 980px) {
+  .theme-doom .cmp__assure:has(.cmp__assure-i--social) {
+    grid-template-columns: 1fr;
+  }
+  .theme-doom .cmp__assure-i--social { justify-content: center; }
+}
+
+/* ---- 3. the card, as the reference draws it ----------------------
+
+   The differences from what was here were all a matter of degree:
+   the panel's corner is rounder, the aura behind the garment is
+   brighter and sits higher, the name is bigger, and the button is a
+   full-width lit outline rather than a quiet chip. */
+.theme-doom .card {
+  border-radius: 18px;
+  padding: 12px 12px 16px;
+}
+.theme-doom .card__media {
+  border-radius: 14px;
+  background:
+    radial-gradient(ellipse 70% 56% at 50% 42%, rgba(104,236,163,.46), transparent 70%),
+    radial-gradient(ellipse 36% 30% at 50% 38%, rgba(196,255,222,.34), transparent 74%),
+    #060c08;
+}
+.theme-doom .card__media::before {
+  background:
+    radial-gradient(ellipse 52% 44% at 50% 38%, rgba(80,210,138,.42), transparent 72%),
+    radial-gradient(ellipse 24% 19% at 50% 34%, rgba(164,255,210,.28), transparent 76%);
+}
+.theme-doom .card__name { font-size: 17px; letter-spacing: .12em; }
+.theme-doom .card__type { letter-spacing: .28em; }
+
+.theme-doom .card__link::after {
+  margin: 16px 4px 0;
+  padding: 13px 8px;
+  font-size: 10.5px;
+  letter-spacing: .22em;
+  border-radius: 6px;
+  border-color: rgba(120,214,158,.55);
+  color: #eaf6ee;
+  background: rgba(6,14,9,.55);
+}
+.theme-doom .card:hover .card__link::after {
+  border-color: var(--d-green);
+  background: rgba(29,92,59,.46);
+  box-shadow: 0 0 22px -6px var(--d-glow);
+}
+
+/* On a phone the row becomes a column, and three items centred
+   one-by-one line their icons up at three different places. Centre
+   the COLUMN instead and left-align inside it, so the icons form a
+   single edge down the page. */
+@media (max-width: 980px) {
+  .theme-doom .cmp__assure-i:not(.cmp__assure-i--social) a {
+    width: min(280px, 100%);
+    margin: 0 auto;
+    justify-content: flex-start;
+    text-align: left;
+  }
+}

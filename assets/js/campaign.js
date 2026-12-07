@@ -17,7 +17,7 @@
    look like. A sale with a new look is a row in the database and a
    stylesheet, not a rewrite of this file.
 ------------------------------------------------------------------- */
-import { campaigns, campaignRunning } from './db.js';
+import { campaigns, campaignRunning, settings } from './db.js';
 import { esc, productCard, showState, showError, loadSale } from './storefront.js';
 
 const host = document.querySelector('[data-campaign]');
@@ -244,8 +244,46 @@ const ASSURE_ICON = {
   size: '<path d="M1.6 6.4h16.8v5.2H1.6z"/><path d="M5 6.4v2.1M8.4 6.4v3.1' +
         'M11.8 6.4v2.1M15.2 6.4v3.1"/>',
   ask:  '<path d="M16.5 11.4A2.2 2.2 0 0 1 14.3 13.6H6.6L3 16.4V4.6' +
-        'A2.2 2.2 0 0 1 5.2 2.4h9.1a2.2 2.2 0 0 1 2.2 2.2z"/>'
+        'A2.2 2.2 0 0 1 5.2 2.4h9.1a2.2 2.2 0 0 1 2.2 2.2z"/>',
+  lock: '<path d="M10 1.4 3.2 4v5.1c0 3.4 2.8 6.3 6.8 7.5 4-1.2 6.8-4.1 ' +
+        '6.8-7.5V4z"/><path d="m7.1 9.2 2 2 3.8-3.8"/>',
+  help: '<path d="M3.4 11.2V9.4a6.6 6.6 0 0 1 13.2 0v1.8"/>' +
+        '<path d="M3.4 10.2h1.9v4H4.1a.7.7 0 0 1-.7-.7z"/>' +
+        '<path d="M16.6 10.2h-1.9v4h1.2a.7.7 0 0 0 .7-.7z"/>' +
+        '<path d="M14.7 14.2v.6a1.8 1.8 0 0 1-1.8 1.8h-1.7"/>'
 };
+
+/* The icon row at the right of the reference footer is a set of
+   social accounts. This shop has none configured -- SITE.social is
+   where they go, as { instagram: 'https://...' } -- and a link to an
+   account that does not exist is worse than no link, so the row
+   renders nothing until there is something to render. */
+const SOCIAL_ICON = {
+  instagram: '<rect x="2.6" y="2.6" width="14.8" height="14.8" rx="4.4"/>' +
+             '<circle cx="10" cy="10" r="3.6"/><circle cx="14.4" cy="5.6" r=".9"/>',
+  youtube:   '<rect x="1.6" y="4.4" width="16.8" height="11.2" rx="3.4"/>' +
+             '<path d="m8.4 7.6 4.8 2.4-4.8 2.4z"/>',
+  x:         '<path d="m3.4 3.4 13.2 13.2M16.6 3.4 3.4 16.6"/>',
+  facebook:  '<path d="M11.8 17.4V10h2.4l.4-2.8h-2.8V5.6c0-.8.3-1.3 1.4-1.3' +
+             'h1.5V1.8A19 19 0 0 0 12.5 1.7c-2.2 0-3.6 1.3-3.6 3.7v1.8H6.4V10' +
+             'h2.5v7.4z"/>'
+};
+
+function socialRow() {
+  const links = (window.SITE && window.SITE.social) || {};
+  const items = Object.keys(SOCIAL_ICON)
+    .filter((k) => links[k])
+    .map((k) =>
+      `<a class="cmp__social-i" href="${esc(links[k])}" target="_blank" ` +
+      `rel="noopener noreferrer" aria-label="${esc(k)}">` +
+      '<svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" ' +
+        'fill="none" stroke="currentColor" stroke-width="1.3" ' +
+        'stroke-linecap="round" ' +
+        `stroke-linejoin="round">${SOCIAL_ICON[k]}</svg></a>`);
+  return items.length
+    ? `<li class="cmp__assure-i cmp__assure-i--social">${items.join('')}</li>`
+    : '';
+}
 
 function assure(icon, label, text, href) {
   return `<li class="cmp__assure-i"><a href="${esc(href)}">` +
@@ -257,6 +295,15 @@ function assure(icon, label, text, href) {
       `<span class="cmp__assure-s">${esc(text)}</span>` +
     '</span></a></li>';
 }
+
+/* Free shipping above what, exactly. The reference footer prints a
+   figure; this reads the one the shop actually charges by, published
+   by the shipping settings, so the promise on the sale page and the
+   sum at checkout can never disagree. Until it arrives the row simply
+   does not claim a number. */
+let freeAbove = null;
+const inr = new Intl.NumberFormat('en-IN', {
+  style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
 
 function buildOutro(c, art) {
   const s = document.createElement('section');
@@ -278,16 +325,20 @@ function buildOutro(c, art) {
       '<a class="cmp__cta cmp__outro-cta" href="shop.html">' +
         'Shop the collection <span aria-hidden="true">&rarr;</span></a>' +
     '</div>' +
-    /* Three things a buyer actually wants within reach at the foot of
-       a sale, each a page this shop already has. No claim is made
-       here that is not already written on the page it links to. */
+    /* The row the reference draws: what it costs to send, that paying
+       is safe, and that somebody will answer. Each still goes to a
+       page this shop already has, so every line can be checked by
+       clicking it. */
     '<ul class="cmp__assure">' +
-      assure('ship', 'Shipping & returns', 'How and when it reaches you',
+      assure('ship', 'Free shipping',
+             freeAbove > 0 ? 'On orders above ' + inr.format(freeAbove)
+                           : 'See shipping & returns',
              'account.html#shipping') +
-      assure('size', 'Sizing guide', 'Find the fit before you buy',
-             'account.html#sizing') +
-      assure('ask', 'Questions', 'Ask us before you order',
+      assure('lock', 'Secure payments', 'Encrypted, and never stored by us',
+             'page.html?slug=terms') +
+      assure('help', 'Support', 'We are here to help',
              'account.html#contact') +
+      socialRow() +
     '</ul>';
   return s;
 }
@@ -446,7 +497,18 @@ async function main() {
     drawn += loose.length;
   }
 
-  if (theme === 'doom') host.appendChild(buildOutro(c, bannerSrc));
+  if (theme === 'doom') {
+    /* Asked for before the band is built, awaited only long enough to
+       print a number. If the settings are unreadable the band still
+       goes up -- it just sends people to the shipping page instead of
+       quoting a figure it cannot stand behind. */
+    try {
+      const sc = await settings.get('shipping');
+      const n = Number(sc && sc.free_above);
+      if (Number.isFinite(n) && n > 0) freeAbove = n;
+    } catch (e) { /* no figure, no claim */ }
+    host.appendChild(buildOutro(c, bannerSrc));
+  }
 
   const note = document.createElement('p');
   note.className = 'cmp__note';
