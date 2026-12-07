@@ -678,7 +678,8 @@
         return {
           node: node,
           look: parseInt(node.dataset.index, 10),
-          w: 0, blur: -1, x: 0, vel: 0, g: 0, from: 0, trip: 0, init: false
+          w: 0, blur: -1, x: 0, vel: 0, g: 0, from: 0, trip: 0, span: null,
+          init: false
         };
       });
     }
@@ -994,7 +995,7 @@
         var e = -1;
 
         if (s.trip) {
-          var span = s.goal - s.from;
+          var span = s.span != null ? s.span : s.goal - s.from;
           var u = span === 0 ? 1 : Math.abs(s.x - s.from) / Math.abs(span);
           u = clamp(u, 0, 1);
           if (span > 0) {
@@ -1104,10 +1105,21 @@
         if (Math.abs(goal - s.goal) > N / 2) {
           s.trip = 1;
           s.from = s.x;
+          /* Frozen here, on purpose. How far through its trip a figure
+             is was being measured against s.goal, which keeps moving
+             while a finger is down -- so the fraction could fall as
+             well as rise, and a figure that was half-way to the back
+             would be told it was leaving at the front again. Caught in
+             the act: up to four of those reversals in a single swipe.
+             The distance is whatever it was when the trip began. */
+          s.span = goal - s.x;
         }
         s.goal = goal;
 
-        if (reduced()) { s.x = goal; s.g = goal; s.vel = 0; s.trip = 0; continue; }
+        if (reduced()) {
+          s.x = goal; s.g = goal; s.vel = 0; s.trip = 0; s.span = null;
+          continue;
+        }
 
         var tau = this.dragging ? 0.016 : (s.trip ? 0.1 : 0.03 + this.lag * Math.min(goal, 4));
         s.g += (goal - s.g) * (1 - Math.exp(-dt / tau));
@@ -1119,7 +1131,7 @@
           s.x += s.vel * h;
         }
 
-        if (s.trip && Math.abs(s.x - goal) < 0.02) s.trip = 0;
+        if (s.trip && Math.abs(s.x - goal) < 0.02) { s.trip = 0; s.span = null; }
 
         if (Math.abs(s.x - goal) > 0.0006 || Math.abs(s.vel) > 0.0006 || s.trip) all = false;
         else { s.x = goal; s.g = goal; s.vel = 0; }
@@ -1311,7 +1323,26 @@
             try { self.stage.setPointerCapture(pid); } catch (err) { /* noop */ }
           } else return;
         }
-        self.target = t0 - dx / self.unit;
+        /* On a phone a swipe always lands exactly one model on from
+           where it started, however far the finger went. The stage
+           used to follow the finger anyway: an 80% swipe ran it 1.56
+           models along and the release then dragged it 0.56 back.
+           That backwards half-step is the lurch -- and because every
+           model it had already started handing to the back now has to
+           be handed forwards again, it is also what piles them up.
+
+           So past one model the finger meets resistance instead of
+           empty travel: it keeps moving, by less and less, and never
+           reaches a second model it is not going to be given. The
+           stage ends up where the release was always going to put it,
+           so there is nothing to spring back from. */
+        var ask = -dx / self.unit;
+        if (self.isMobile()) {
+          var m = Math.abs(ask);
+          if (m > 1) ask = (ask < 0 ? -1 : 1) *
+            (1 + (1 - Math.exp(-(m - 1) * 1.3)) * 0.16);
+        }
+        self.target = t0 + ask;
         self.setStill(false);
         self.kick();
       });

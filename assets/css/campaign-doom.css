@@ -1082,7 +1082,7 @@
   mix-blend-mode: multiply;
   background:
     radial-gradient(ellipse 64% 60% at 50% 44%,
-      #628974 0%, #507262 40%, #31513f 62%, #16291d 80%, #07120b 100%),
+      #7d847f 0%, #666d68 40%, #414744 62%, #1e2220 80%, #0a0c0b 100%),
     linear-gradient(180deg, #ffffff 56%, #b9c9c0 100%);
 }
 /* and the aura: light ADDED back over the mist, so the garment reads
@@ -1276,33 +1276,6 @@
 .theme-doom .cmp__outro-cta { margin-top: 32px; }
 
 /* ---- the row under it ---- */
-.theme-doom .cmp__assure {
-  position: relative; z-index: 3;
-  max-width: 1280px; margin: 0 auto;
-  padding: 0 40px;
-  list-style: none;
-  display: grid; grid-template-columns: repeat(3, 1fr);
-  border-top: 1px solid var(--d-line);
-}
-.theme-doom .cmp__assure-i { position: relative; }
-.theme-doom .cmp__assure-i + .cmp__assure-i::before {
-  content: ''; position: absolute; left: 0; top: 22%; bottom: 22%;
-  width: 1px; background: var(--d-line);
-}
-.theme-doom .cmp__assure-i a {
-  display: flex; flex-direction: column; gap: 6px;
-  padding: 26px 24px;
-  transition: background .4s;
-}
-.theme-doom .cmp__assure-i a:hover { background: rgba(120,214,158,.06); }
-.theme-doom .cmp__assure-t {
-  font-size: 11px; letter-spacing: .2em; text-transform: uppercase;
-  color: #eaf4ee;
-}
-.theme-doom .cmp__assure-s {
-  font-size: 11px; letter-spacing: .04em;
-  color: var(--d-faint);
-}
 
 /* ---- the band on a phone ----
    Short, centred, and the window moves ACROSS rather than up: at this
@@ -1321,16 +1294,6 @@
     padding: 64px 20px 56px;
   }
   .theme-doom .cmp__outro-eyebrow::after { display: none; }
-  .theme-doom .cmp__assure {
-    grid-template-columns: 1fr; padding: 0 20px;
-  }
-  .theme-doom .cmp__assure-i + .cmp__assure-i::before {
-    left: 0; right: 0; top: 0; bottom: auto;
-    width: auto; height: 1px;
-  }
-  .theme-doom .cmp__assure-i a {
-    padding: 18px 4px; justify-content: center; align-items: center;
-  }
 }
 
 /* ==================================================================
@@ -1388,14 +1351,6 @@
    The reference sets an icon beside each line. Three strokes, drawn
    in the markup rather than fetched, taking their colour from the
    text so the theme cannot get them wrong. */
-.theme-doom .cmp__assure-i a {
-  flex-direction: row; align-items: center; gap: 16px;
-}
-.theme-doom .cmp__assure-ic {
-  flex: 0 0 auto; width: 22px; height: 20px;
-  color: var(--d-green); opacity: .85;
-}
-.theme-doom .cmp__assure-x { display: flex; flex-direction: column; gap: 5px; }
 
 /* ==================================================================
    THE THREE REFERENCES, CLOSER
@@ -1449,64 +1404,6 @@
                     transparent 54%, rgba(3,6,4,.94) 100%);
 }
 
-/* ---- 2. the row at the foot, as the reference draws it -----------
-
-   Hairline green dividers between the columns rather than a box
-   around each, icons on the left of two stacked lines, and the
-   social marks -- when there are any -- pushed to the end. */
-.theme-doom .cmp__assure { align-items: stretch; }
-
-.theme-doom .cmp__assure-i + .cmp__assure-i::before {
-  background: linear-gradient(180deg,
-    transparent, rgba(120,214,158,.34) 26%, rgba(120,214,158,.34) 74%, transparent);
-}
-.theme-doom .cmp__assure-t {
-  font-size: 11px; letter-spacing: .17em; text-transform: uppercase;
-  color: #eaf6ee;
-}
-.theme-doom .cmp__assure-s {
-  font-size: 10px; letter-spacing: .1em; text-transform: uppercase;
-  color: rgba(198,224,208,.62);
-}
-.theme-doom .cmp__assure-ic { width: 24px; height: 22px; opacity: .92; }
-
-.theme-doom .cmp__assure-i--social {
-  display: flex; align-items: center; justify-content: flex-end;
-  gap: 14px; padding: 18px 2px;
-}
-/* Written as `a.cmp__social-i`, not `.cmp__social-i`. These anchors
-   sit inside .cmp__assure-i, so `.theme-doom .cmp__assure-i a` -- one
-   class heavier -- was winning and keeping them flex, which left the
-   icons at zero width. */
-.theme-doom .cmp__assure-i a.cmp__social-i {
-  display: grid; place-items: center;
-  width: 34px; height: 34px;
-  padding: 0;
-  border: 1px solid rgba(120,214,158,.28);
-  border-radius: 8px;
-  color: rgba(198,224,208,.72);
-  transition: color .35s, border-color .35s, background .35s;
-}
-.theme-doom a.cmp__social-i svg { width: 17px; height: 17px; flex: 0 0 auto; }
-.theme-doom .cmp__assure-i a.cmp__social-i:hover {
-  color: #fff;
-  border-color: var(--d-green);
-  background: rgba(29,92,59,.34);
-}
-
-/* Four columns once the social marks are there, three without, so an
-   empty row never leaves a gap where icons would have been. */
-.theme-doom .cmp__assure:has(.cmp__assure-i--social) {
-  grid-template-columns: repeat(3, 1fr) auto;
-}
-
-@media (max-width: 980px) {
-  .theme-doom .cmp__assure:has(.cmp__assure-i--social) {
-    grid-template-columns: 1fr;
-  }
-  .theme-doom .cmp__assure-i--social { justify-content: center; }
-}
-
 /* ---- 3. the card, as the reference draws it ----------------------
 
    The differences from what was here were all a matter of degree:
@@ -1519,15 +1416,26 @@
 }
 .theme-doom .card__media {
   border-radius: 14px;
+  /* The green behind the piece is now a suggestion rather than a
+     stage light. At .46 it was the loudest thing in the grid: every
+     card glowed hard enough that the garments -- which are nearly all
+     black -- read as silhouettes sitting in front of a lamp, and the
+     colour of the clothes was the one thing the picture did not
+     carry. Down to a quarter of that it still says which sale this
+     piece belongs to, and the piece is what you see first. */
   background:
-    radial-gradient(ellipse 70% 56% at 50% 42%, rgba(104,236,163,.46), transparent 70%),
-    radial-gradient(ellipse 36% 30% at 50% 38%, rgba(196,255,222,.34), transparent 74%),
+    radial-gradient(ellipse 70% 56% at 50% 42%, rgba(104,236,163,.12), transparent 70%),
+    radial-gradient(ellipse 36% 30% at 50% 38%, rgba(196,255,222,.09), transparent 74%),
     #060c08;
 }
 .theme-doom .card__media::before {
+  /* Screen only ever brightens, so this was adding green light on top
+     of an already green backdrop -- the two compounded. Kept, because
+     without any the piece sits flat, but at a level that lights the
+     edge rather than washing the whole frame. */
   background:
-    radial-gradient(ellipse 52% 44% at 50% 38%, rgba(80,210,138,.42), transparent 72%),
-    radial-gradient(ellipse 24% 19% at 50% 34%, rgba(164,255,210,.28), transparent 76%);
+    radial-gradient(ellipse 52% 44% at 50% 38%, rgba(80,210,138,.12), transparent 72%),
+    radial-gradient(ellipse 24% 19% at 50% 34%, rgba(164,255,210,.08), transparent 76%);
 }
 .theme-doom .card__name { font-size: 17px; letter-spacing: .12em; }
 .theme-doom .card__type { letter-spacing: .28em; }
@@ -1552,11 +1460,3 @@
    one-by-one line their icons up at three different places. Centre
    the COLUMN instead and left-align inside it, so the icons form a
    single edge down the page. */
-@media (max-width: 980px) {
-  .theme-doom .cmp__assure-i:not(.cmp__assure-i--social) a {
-    width: min(280px, 100%);
-    margin: 0 auto;
-    justify-content: flex-start;
-    text-align: left;
-  }
-}

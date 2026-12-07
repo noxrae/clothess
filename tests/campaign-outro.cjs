@@ -67,19 +67,8 @@ function stub(page, theme, outro) {
   });
 }
 
-async function open(browser, theme, width, social, outro) {
+async function open(browser, theme, width, outro) {
   const page = await browser.newPage({ viewport: { width, height: 950 } });
-  if (social) {
-    await page.addInitScript(() => {
-      const t = setInterval(() => {
-        if (window.SITE) {
-          clearInterval(t);
-          window.SITE.social = { instagram: 'https://example.invalid/i',
-            youtube: 'https://example.invalid/y' };
-        }
-      }, 2);
-    });
-  }
   const notFound = [];
   page.on('response', (r) => { if (r.status() === 404) notFound.push(r.url()); });
   await stub(page, theme, outro);
@@ -99,7 +88,7 @@ async function open(browser, theme, width, social, outro) {
        column down the left. One file cannot be cropped well for both,
        so the admin uploads two -- and the foot must actually use the
        second one rather than quietly borrowing the first. */
-    const { page } = await open(browser, 'doom', 1400, false, FOOT);
+    const { page } = await open(browser, 'doom', 1400, FOOT);
     const got = await page.evaluate(() => ({
       top: (document.querySelector('.cmp__banner') || {}).src || '',
       foot: (document.querySelector('.cmp__outro-art') || {}).src || ''
@@ -151,10 +140,15 @@ async function open(browser, theme, width, social, outro) {
       ? ok('  and the lockup splits exactly as the hero splits it' + at)
       : bad('  the band\'s lockup is ' + JSON.stringify(spans) + at);
 
-    const links = await page.$$eval('.cmp__assure-i a', (n) => n.map((a) => a.getAttribute('href')));
-    links.length === 3 && links.every((h) => h && !h.startsWith('#'))
-      ? ok('  three reassurances, each pointing at a real page' + at)
-      : bad('  the reassurance row is ' + JSON.stringify(links) + at);
+    /* The shipping/payments/support strip under the band is gone on
+       purpose. The same three promises are made where they are needed
+       -- the figure at checkout, the payment wording on the terms
+       page, contact in the account area -- and a second copy under a
+       sale was somewhere for them to drift out of step. */
+    const strip = await page.$$('.cmp__assure, .cmp__assure-i');
+    strip.length === 0
+      ? ok('  and no reassurance strip under it' + at)
+      : bad('  the reassurance strip is back (' + strip.length + ' nodes)' + at);
 
     const cta = await page.$('.cmp__outro-cta');
     cta ? ok('  and one way through to the rest of the shop' + at)
@@ -177,23 +171,6 @@ async function open(browser, theme, width, social, outro) {
   {
     const { page } = await open(browser, 'doom', 1400);
 
-    /* The figure in "On orders above X" is not written into the page.
-       It is the free_above the shipping settings hold, so the promise
-       at the foot of the sale and the sum charged at checkout cannot
-       drift apart. The stub says 2499; anything else means the band
-       is quoting a number of its own invention. */
-    const txt = await page.$eval('.cmp__assure', (n) => n.textContent);
-    /2,?499/.test(txt)
-      ? ok('the row quotes the configured free-shipping figure')
-      : bad('the row reads ' + JSON.stringify(txt.replace(/\s+/g, ' ').trim()));
-
-    /* No social accounts are configured by default, so no icons --
-       a link to an account that does not exist is worse than none. */
-    const icons = await page.$$('.cmp__social-i');
-    icons.length === 0
-      ? ok('  and draws no social icons while none are configured')
-      : bad('  ' + icons.length + ' social icons appeared from nowhere');
-
     /* Over a real photograph the theme's own portal ring and drawn
        skyline stand down -- the picture brings its own, and two
        arches on top of each other read as a smear rather than a
@@ -208,29 +185,6 @@ async function open(browser, theme, width, social, outro) {
       ? ok('  and the drawn portal and skyline step aside for the photo')
       : bad('  the drawn scene is still painted over the artwork: ' + drawn);
 
-    await page.close();
-  }
-
-  /* ---- icons appear only once there are accounts to point at ---- */
-  {
-    const { page } = await open(browser, 'doom', 1400, true);
-    const hrefs = await page.$$eval('.cmp__social-i',
-      (n) => n.map((a) => a.getAttribute('href')));
-    const sized = await page.evaluate(() => {
-      const sv = document.querySelector('.cmp__social-i svg');
-      return sv ? Math.round(sv.getBoundingClientRect().width) : 0;
-    });
-    hrefs.length === 2 && hrefs.every((h) => /^https:/.test(h))
-      ? ok('two configured accounts draw two icons')
-      : bad('social icons are ' + JSON.stringify(hrefs));
-
-    /* These anchors sit inside .cmp__assure-i, whose own `a` rule is
-       one class heavier than the social one. When that rule wins the
-       icons are still THERE and still clickable -- they are simply
-       zero pixels wide, which no count of links would ever catch. */
-    sized > 10
-      ? ok('  and each icon is actually drawn (' + sized + 'px wide)')
-      : bad('  the icon svg is ' + sized + 'px wide');
     await page.close();
   }
 
