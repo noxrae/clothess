@@ -953,7 +953,22 @@
         var x = cx + R * Math.sin(phi) * persp;
         var feet = horizon + (floor - horizon) * persp;
         var bottom = H - feet;
-        var blur = sl <= 1 ? 1.8 * sl : Math.min(1.8 + (sl - 1) * 2, 6.5);
+        /* Sharp for the first step out, then depth beyond it.
+
+           The figures are cut-outs now, so a blur has nothing to
+           soften except the silhouette -- the inside of a black
+           hoodie looks the same blurred or not. The only visible
+           effect is a grey halo around the outline, and because sl
+           slides from 0 to 1 as a model moves, that halo used to
+           grow on the very figure being looked at and then vanish
+           again. That is the grey edge that blinked.
+
+           Depth is still carried by scale, position and opacity, all
+           of which are already doing the work here. Blur now starts
+           only once a figure is a full step into the background,
+           where a soft edge reads as distance rather than as a fault
+           in the picture. */
+        var blur = sl <= 1 ? 0 : Math.min((sl - 1) * 2.2, 6.5);
         var op = clamp((Math.cos(phi) + 0.55) / 0.3, 0, 1);
         if (still && sl < 0.02) op = 0;
 
@@ -999,14 +1014,19 @@
           bottom = ay - 22 * e;
           scale = 1 + 0.14 * e;
           op = Math.max(0, 1 - 1.05 * e);
-          blur = 4 * Math.min(e, 1);
+          /* Nothing while it is still legible. It is fading out on
+             opacity anyway, so a blur here only outlines it on the
+             way. */
+          blur = 0;
           z = 1100;
         } else {
           x = W * (ax + sx * k);
           bottom = ay + sy * k;
           scale = Math.pow(sr, k);
           op = k <= dd - 1 ? (1 - 0.13 * k) : Math.max(0, 0.61 * (4 - k));
-          blur = Math.min(0.9 * k, 3.2);
+          /* Same dead zone as the ring: the next model up is sharp,
+             and depth begins behind it. */
+          blur = Math.min(Math.max(0, k - 1) * 1.6, 3.2);
           z = 1000 - Math.round(10 * k);
           if (still && Math.abs(k) < 0.02) op = 0;
         }
