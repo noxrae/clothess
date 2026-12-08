@@ -231,6 +231,20 @@
           drop-shadow(0 0 26px rgba(95,220,150,.30))
           drop-shadow(0 10px 26px rgba(0,0,0,.6));
 }
+
+/* On a desktop the lockup was laid across the middle of the
+   photograph -- which is where the faces are. The stack is aligned to
+   the BOTTOM of the hero, so the only part of it that can move is its
+   own top edge: making the words smaller lowers where they start
+   without moving the countdown or the button by a pixel, and the
+   button stays exactly as far above the fold as it was. At 8.2vw the
+   top half of the picture is clear, against roughly a third before.
+
+   981px, not a new number: it is one past the phone breakpoint below,
+   so nothing at or under 980px -- the whole phone view -- is touched. */
+@media (min-width: 981px) {
+  .theme-doom .cmp__title { font-size: clamp(46px, 8.2vw, 124px); }
+}
 /* The edge and the thickness.
 
    The reference is not flat type on a picture: it is cut from
@@ -456,10 +470,6 @@
 .theme-doom .card:hover .card__media {
   border-color: var(--d-line-2);
   box-shadow: 0 26px 60px -42px var(--d-glow);
-}
-.theme-doom .card__media::after {
-  content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(180deg, transparent 56%, rgba(4,7,5,.6));
 }
 /* The stand-in drawn for a piece with no photograph yet is a light
    line drawing -- a white rectangle in the middle of a black page.
@@ -1124,20 +1134,16 @@
 
    In the reference the garments were produced already cut out on a
    dark ground. These photographs are shot on white, full-length, with
-   a model in them -- so the obvious move, blending the picture into
-   the card, cannot be used. Multiply, darken, any of them: they take
-   the white away by crushing EVERYTHING toward the card, and a pair
-   of blue jeans crushed toward near-black is a card with nothing on
-   it. The trick that works on a cut-out destroys a catalogue shot.
+   a model in them, and an earlier version of this file tried to close
+   that gap in CSS: a graded multiply crush to sink the white backdrop
+   into the panel, an additive aura under it, and the photograph lifted
+   before both so it could survive them.
 
-   So the crush is graded instead of flat. A multiply overlay that is
-   WHITE in the middle and dark green at the edges is the identity
-   function where the garment is and a heavy darkener where the white
-   margin is: the product keeps its own colour and the backdrop it was
-   shot on falls away into the panel. An additive glow sits under it
-   for the aura. It costs nothing, it needs no new photography, and it
-   is safe on a photograph nobody has looked at yet -- which is every
-   photograph an admin uploads after today.
+   It is gone. However carefully it was graded it was still a coloured
+   film laid over somebody's photograph, and what it actually did was
+   make every piece in the sale look faded. The panel, the border and
+   the hover lift carry the theme perfectly well; the garment is the
+   one thing on this page that should arrive exactly as it was shot.
    ================================================================== */
 .theme-doom .card {
   position: relative;
@@ -1155,8 +1161,10 @@
   box-shadow: 0 30px 70px -44px var(--d-glow), 0 0 0 1px rgba(120,214,158,.12);
 }
 
+/* The panel behind the photograph. Nothing is drawn OVER the
+   photograph any more -- this sits under it, and is only ever seen
+   where the shot does not reach the edge of the frame. */
 .theme-doom .card__media {
-  isolation: isolate;
   border: 0;
   border-radius: 10px;
   background:
@@ -1164,49 +1172,6 @@
     radial-gradient(ellipse 40% 34% at 50% 40%, rgba(180,255,214,.26), transparent 74%),
     #070d09;
 }
-/* The graded crush. Multiply maps white to whatever this layer holds
-   and everything else to less, so the value chosen here IS what the
-   shot's white backdrop becomes. Pure white in the middle was the
-   first try and it is wrong: it preserves the backdrop as faithfully
-   as it preserves the garment, and a white rectangle with a hole
-   between the model's legs becomes a glare. A soft sage instead, cool
-   and low, falling to the panel at the rim -- the backdrop sinks to
-   mist, the black garment stays black, and denim is still denim
-   because it only loses the same quarter of its light that the mist
-   does. */
-.theme-doom .card__media::after {
-  content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none;
-  mix-blend-mode: multiply;
-  background:
-    radial-gradient(ellipse 64% 60% at 50% 44%,
-      #7d847f 0%, #666d68 40%, #414744 62%, #1e2220 80%, #0a0c0b 100%),
-    linear-gradient(180deg, #ffffff 56%, #b9c9c0 100%);
-}
-/* and the aura: light ADDED back over the mist, so the garment reads
-   as lit from behind rather than merely dimmed. Screen only ever
-   brightens, so it cannot bury anything. */
-.theme-doom .card__media::before {
-  content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none;
-  mix-blend-mode: screen;
-  background:
-    radial-gradient(ellipse 50% 42% at 50% 40%, rgba(72,190,126,.34), transparent 72%),
-    radial-gradient(ellipse 22% 18% at 50% 36%, rgba(150,255,201,.22), transparent 76%);
-}
-/* Lifted BEFORE the crush, which is the whole reason the crush can be
-   as dark as it is. The backdrop is already white and white cannot go
-   any higher, so brightening costs it nothing -- it still lands on
-   whatever the multiply layer holds. The garment is nowhere near the
-   ceiling, so brightening is the only thing it keeps. Raise the floor
-   first, then drop the ceiling: the gap between the piece and the
-   paper it was shot on widens instead of closing. */
-.theme-doom .card__media img {
-  position: relative; z-index: 1;
-  filter: brightness(1.52) contrast(1.04) saturate(1.06);
-}
-/* The stand-in for a piece with no photograph is a line drawing on
-   white. It was already inverted for this theme; the crush above
-   would bury it, so it keeps clear of the overlay. */
-.theme-doom .card__media img[src^="data:image/svg+xml"] { z-index: 3; }
 
 .theme-doom .card__link { gap: 0; }
 .theme-doom .card__body {
@@ -1564,15 +1529,6 @@
     radial-gradient(ellipse 70% 56% at 50% 42%, rgba(104,236,163,.12), transparent 70%),
     radial-gradient(ellipse 36% 30% at 50% 38%, rgba(196,255,222,.09), transparent 74%),
     #060c08;
-}
-.theme-doom .card__media::before {
-  /* Screen only ever brightens, so this was adding green light on top
-     of an already green backdrop -- the two compounded. Kept, because
-     without any the piece sits flat, but at a level that lights the
-     edge rather than washing the whole frame. */
-  background:
-    radial-gradient(ellipse 52% 44% at 50% 38%, rgba(80,210,138,.12), transparent 72%),
-    radial-gradient(ellipse 24% 19% at 50% 34%, rgba(164,255,210,.08), transparent 76%);
 }
 .theme-doom .card__name { font-size: 17px; letter-spacing: .12em; }
 .theme-doom .card__type { letter-spacing: .28em; }
