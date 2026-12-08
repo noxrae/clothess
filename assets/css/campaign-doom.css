@@ -1327,14 +1327,54 @@
 /* ==================================================================
    THE HERO PICTURE ON A PHONE
 
-   On a desktop the hero is wider than it is tall and the picture is
-   cropped top and bottom. On a phone it is the other way round: the
-   hero is a tall box, so cover crops the SIDES, and a poster that
-   sets its subject right of centre loses exactly that part. The
-   window moves across to follow it. Desktop framing is untouched.
+   On a desktop the hero is wider than it is tall, the picture is
+   close to the shape of the box, and cover trims a little off the top
+   and bottom. On a phone the box turns over: 390 wide by about 625
+   tall, while the picture is 16:9. Cover has to scale it until it is
+   625 tall, by which point it is 1111 wide -- and 721 of those pixels
+   are outside the screen. MEASURED: 35% of the picture was reaching
+   the phone. Sixty-five per cent of what the admin uploaded was
+   being thrown away.
+
+   Moving the window sideways, which is what this block used to do,
+   only chooses WHICH third survives. It was set to 74% for a poster
+   whose subject sat right of centre, and a poster framed any other
+   way -- a centred figure, or a title written across the art -- comes
+   out beheaded at one edge or the other.
+
+   So on a phone the picture stops trying to fill a tall box and is
+   given its own shape instead: a full-width band, 16:9, at the top of
+   the hero, which is the ratio the admin screen asks for. Nothing is
+   cropped, because the box and the picture are now the same shape.
+
+   The band is masked away at its foot rather than stopped, so it
+   settles into the dark the copy sits on instead of ending on a line.
+   Desktop framing is untouched.
    ================================================================== */
 @media (max-width: 980px) {
-  .theme-doom .cmp__banner { object-position: 74% 30%; }
+  .theme-doom .cmp__head.has-banner .cmp__banner {
+    inset: 0 0 auto 0;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    object-position: 50% 50%;
+    -webkit-mask-image: linear-gradient(180deg, #000 68%, transparent 100%);
+            mask-image: linear-gradient(180deg, #000 68%, transparent 100%);
+  }
+  /* The tall box was tall so that a cropped picture had something to
+     fill. It no longer has to, and the height left over would read as
+     a gap between the band and the copy.
+
+     The second term is what stops this breakpoint from reintroducing
+     the very fault it fixes. The band's height follows the WIDTH now,
+     so near 980px it is about 551px tall while a flat 64vh is 540 --
+     the hero would be shorter than its own picture and overflow:
+     hidden would quietly take the bottom off it. Tying the floor to
+     the band's own height plus room for the copy means the picture
+     fits at every width in this range, not only at phone ones. */
+  .theme-doom .cmp__head.has-banner {
+    min-height: max(64vh, calc(56.25vw + 180px));
+  }
 }
 
 /* ==================================================================
