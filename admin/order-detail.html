@@ -52,6 +52,8 @@
 <script type="module">
 import { mountShell, toast, reportError, money, el, qs, fmtDate, fmtDateTime, escapeHtml, emptyState, confirmAction } from './assets/shell.js';
 import { orders, settings, refunds as refundsApi } from '../assets/js/db.js';
+import { sb } from '../assets/js/sb.js';
+import { SUPABASE_URL, SUPABASE_KEY } from '../assets/js/config.js';
 
 const STATUSES = ['pending','confirmed','packed','shipped','delivered','cancelled','returned'];
 const STATUS_LABEL = { pending: 'Pending', confirmed: 'Confirmed', packed: 'Packed', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled', returned: 'Returned' };
@@ -141,8 +143,117 @@ if (profile) {
       timelineCard());
 
     root.className = '';
-    root.replaceChildren(el('div', { class: 'od' }, left, el('div', {}, statusCard(), shipmentCard(), paymentCard())));
+    root.replaceChildren(el('div', { class: 'od' }, left, el('div', {}, statusCard(), shipmentCard(), paymentCard(), emailCard())));
     buildInvoice();
+  }
+
+  /* ------------------------------------------------------------------
+     The confirmation email, and a way to find out what happened to it.
+
+     Every path that places an order sends this automatically, and does
+     it as best-effort: a mail fault must never fail an order that has
+     been paid for or promised to a courier. The cost of that choice is
+     that a failure is a line in an Edge Function log nobody is reading,
+     and the first anybody hears of it is a customer asking where their
+     receipt is.
+
+     This is the other half. It sends the same email, as the same
+     function, from the admin's own session -- send-email already
+     accepts an admin or staff token -- so the customer can be rescued
+     in one click. And because this one is pressed by a person who is
+     waiting for the answer, the refusal is reported to them in plain
+     words instead of being written to a log.
+
+     Nothing new has to be deployed for this. It calls the function that
+     is already live.
+  ------------------------------------------------------------------ */
+  function mailProblem(status, data) {
+    const brevo = data && data.status;          // the provider's own code
+    const said = (data && data.error) || '';
+
+    if (status === 500 && /not configured/i.test(said)) {
+      return 'The mailer is not configured. BREVO_API_KEY and MAIL_FROM have to be '
+           + 'set on the Edge Functions before any order email can go out.';
+    }
+    if (status === 401) {
+      return 'Your sign-in would not be accepted by the mailer. Sign out and in again; '
+           + 'if it keeps happening, this account may no longer have the admin role.';
+    }
+    if (status === 404) {
+      return 'The mailer could not find this order. Nothing was sent.';
+    }
+    if (status === 502 && brevo === 401) {
+      return 'Brevo rejected the API key. This is what happens when a key is regenerated '
+           + 'and the new one was never given to the functions. Make a key in Brevo, then '
+           + 'set BREVO_API_KEY to it and deploy again.';
+    }
+    if (status === 502 && brevo === 400) {
+      return 'Brevo refused the sender address. The address in MAIL_FROM has to be one you '
+           + 'have added and verified in Brevo under Senders. Until it is, every order email '
+           + 'is refused the same way.';
+    }
+    if (status === 502 && (brevo === 402 || brevo === 429)) {
+      return 'Brevo accepted the request but would not send it — the account is out of '
+           + 'sending credit for now, or over its rate for the day.';
+    }
+    if (status === 502) {
+      return 'Brevo refused the message' + (brevo ? ' (its code: ' + brevo + ')' : '')
+           + ". The exact reason is in the send-email function's log.";
+    }
+    return said || 'The email could not be sent.';
+  }
+
+  function emailCard() {
+    const btn = el('button', { class: 'btn btn--solid', type: 'button' },
+      'Send the confirmation again');
+    const out = el('p', { class: 'card__sub', style: 'margin:14px 0 0' },
+      'Nothing sent from here yet.');
+
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      out.textContent = 'Sending…';
+      out.style.color = '';
+      try {
+        const { data: sess } = await sb.auth.getSession();
+        const token = sess && sess.session && sess.session.access_token;
+        if (!token) throw new Error('signed-out');
+
+        const res = await fetch(SUPABASE_URL + '/functions/v1/send-email', {
+          method: 'POST',
+          headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + token,
+                     'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'order_confirmation', order_id: order.id })
+        });
+        let data = null;
+        try { data = await res.json(); } catch (e) { /* not JSON */ }
+
+        if (!res.ok) {
+          const why = mailProblem(res.status, data);
+          out.textContent = why;
+          out.style.color = 'var(--danger)';
+          toast('The email was not sent.', true);
+          return;
+        }
+        out.textContent = 'Sent to ' + order.email + ' just now. If it does not arrive, '
+          + 'ask the customer to look in their spam folder — the mailer accepted it, so '
+          + 'anything after this is delivery, not configuration.';
+        toast('Confirmation sent to ' + order.email + '.');
+      } catch (e) {
+        out.textContent = e && e.message === 'signed-out'
+          ? 'You are no longer signed in. Reload the page and sign in again.'
+          : 'Could not reach the mailer. Check your connection and try again.';
+        out.style.color = 'var(--danger)';
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    return card('Confirmation email',
+      el('p', { class: 'card__sub', style: 'margin:0 0 14px' },
+        "This order's confirmation goes to " + order.email + " on its own when the order "
+        + 'is placed. Send it again if the customer says it never arrived — and if something '
+        + 'is wrong with the mailer, pressing this says what.'),
+      btn, out);
   }
 
   function timelineCard() {
