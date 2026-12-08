@@ -254,7 +254,35 @@ Deno.serve(async (req) => {
   if (!res.ok) {
     const detail = await res.text();
     console.error('Brevo rejected the message', res.status, detail);
-    return json({ error: 'The email provider rejected the message.', status: res.status }, 502);
+
+    /* Relay what the provider actually said.
+
+       It used to be logged here and nowhere else, so the admin pressing
+       the button was told "the provider rejected it" and had to go
+       reading function logs to find out which of half a dozen different
+       problems it was. Brevo distinguishes them precisely -- "Key not
+       found" is a wrong key, "API Key is not enabled" is a disabled
+       one, an IP restriction says so, an unvalidated account says so --
+       and all of that was being thrown away one line before it could
+       be useful.
+
+       This is a diagnostic string from the provider, not a credential,
+       and it only goes to a caller that has already proved it is the
+       service key or an admin. The key itself never appears in it. */
+    let code = null;
+    let message = null;
+    try {
+      const parsed = JSON.parse(detail);
+      code = typeof parsed?.code === 'string' ? parsed.code : null;
+      message = typeof parsed?.message === 'string' ? parsed.message : null;
+    } catch { /* not JSON: the status alone will have to do */ }
+
+    return json({
+      error: 'The email provider rejected the message.',
+      status: res.status,
+      provider_code: code,
+      provider_message: message
+    }, 502);
   }
 
   const result = await res.json().catch(() => ({}));

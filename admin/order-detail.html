@@ -167,6 +167,16 @@ if (profile) {
      Nothing new has to be deployed for this. It calls the function that
      is already live.
   ------------------------------------------------------------------ */
+  /* Brevo's own sentence, in quotes, when send-email relayed one.
+     Written as a fragment so it drops cleanly out of the message on an
+     older deploy of the function that does not send it yet. */
+  function fromBrevo(data) {
+    const m = data && data.provider_message;
+    const c = data && data.provider_code;
+    if (!m && !c) return '.';
+    return ': "' + (m || c) + '".';
+  }
+
   function mailProblem(status, data) {
     const brevo = data && data.status;          // the provider's own code
     const said = (data && data.error) || '';
@@ -183,9 +193,14 @@ if (profile) {
       return 'The mailer could not find this order. Nothing was sent.';
     }
     if (status === 502 && brevo === 401) {
-      return 'Brevo rejected the API key. This is what happens when a key is regenerated '
-           + 'and the new one was never given to the functions. Make a key in Brevo, then '
-           + 'set BREVO_API_KEY to it and deploy again.';
+      /* Brevo's own wording, when the function relayed it. "Key not
+         found" and "API Key is not enabled" are the same 401 and
+         completely different jobs, and guessing between them is how
+         somebody sets a perfectly good key three times over. */
+      return 'Brevo rejected the API key' + fromBrevo(data) + ' Check that the key came '
+           + 'from Brevo under SMTP & API -> API keys, and is a v3 API key rather than '
+           + 'SMTP login details, which look similar and are refused here the same way. '
+           + 'Then set BREVO_API_KEY to it and deploy send-email again.';
     }
     if (status === 502 && brevo === 400) {
       return 'Brevo refused the sender address. The address in MAIL_FROM has to be one you '
@@ -198,7 +213,9 @@ if (profile) {
     }
     if (status === 502) {
       return 'Brevo refused the message' + (brevo ? ' (its code: ' + brevo + ')' : '')
-           + ". The exact reason is in the send-email function's log.";
+           + fromBrevo(data)
+           + " If that is not enough to go on, the full reply is in the send-email"
+           + " function's log.";
     }
     return said || 'The email could not be sent.';
   }

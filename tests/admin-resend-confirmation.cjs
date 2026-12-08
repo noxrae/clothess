@@ -123,9 +123,41 @@ async function press(browser, { status, body }) {
     /key/i.test(text) && /BREVO_API_KEY/.test(text)
       ? ok('it names the key as the thing to replace')
       : bad('it reported: ' + text);
-    !/sender|verif/i.test(text)
+    !/sender|verif.*Senders/i.test(text)
       ? ok('and does not send the admin off to check the sender instead')
       : bad('it confused the two: ' + text);
+    /v3 API key/.test(text)
+      ? ok('and warns that SMTP login details are refused the same way')
+      : bad('nothing distinguishes an API key from SMTP details: ' + text);
+  }
+
+  /* One 401 covers several completely different jobs, and setting a
+     perfectly good key over and over is what happens when the admin
+     cannot tell them apart. send-email relays Brevo's own sentence. */
+  {
+    console.log('\nBrevo says WHY it rejected the key');
+    for (const [said, label] of [
+      ['Key not found', 'a wrong or mistyped key'],
+      ['API Key is not enabled', 'a key that exists but is switched off']
+    ]) {
+      const { text } = await press(browser, { status: 502, body: {
+        error: 'The email provider rejected the message.', status: 401,
+        provider_code: 'unauthorized', provider_message: said } });
+      text.includes('"' + said + '"')
+        ? ok(`${label}: Brevo's own words are quoted back — "${said}"`)
+        : bad('the provider message did not reach the admin: ' + text);
+    }
+  }
+
+  /* The admin's browser can be newer than the deployed function. A
+     missing relay must shorten the message, not break it. */
+  {
+    console.log('\nthe function has not been redeployed with the relay yet');
+    const { text } = await press(browser, { status: 502,
+      body: { error: 'The email provider rejected the message.', status: 401 } });
+    /Brevo rejected the API key\./.test(text) && !/undefined|null/.test(text)
+      ? ok('it still reads as a sentence, with no gap where the quote would be')
+      : bad('it reported: ' + text);
   }
   {
     console.log('\nBrevo refuses the sender (400)');
