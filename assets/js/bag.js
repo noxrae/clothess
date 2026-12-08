@@ -221,7 +221,7 @@
       if (!hit) return;
       var item = hit.item;
       var size = hit.variant.o[0];
-      sum += priceOf(item) * entry.quantity;
+      sum += priceOf(item, hit.variant) * entry.quantity;
 
       var url = safeUrl(item.url);
 
@@ -243,7 +243,7 @@
 
       var meta = d.createElement('p');
       meta.textContent = 'Size ' + size + ' · Quantity ' + entry.quantity +
-        ' · ' + money.format(priceOf(item));
+        ' · ' + money.format(priceOf(item, hit.variant));
       det.appendChild(meta);
 
       var link = d.createElement('a');
@@ -350,9 +350,15 @@
      inside the database when it is created, so nothing shown here can
      change what is charged. But quoting the full price for a piece that
      will be charged less is a confusing way to be right. */
-  function priceOf(item) {
+  function priceOf(item, variant) {
     var pct = Number((w.PurestanceSale || {})[item && item.id]) || 0;
-    var base = Number(item && item.price) || 0;
+    /* The SIZE's price, not the product's. The server prices the order
+       from product_variants.price; item.price is only the cheapest
+       size, kept as a fallback for a caller that has no variant to
+       hand. Quoting it for a size priced differently is how a bag of
+       13,399 became an order of 9,398.62. */
+    var vp = Number(variant && variant.p);
+    var base = vp > 0 ? vp : (Number(item && item.price) || 0);
     if (!(pct > 0) || pct >= 100) return base;
     return Math.round(base * (1 - pct / 100) * 100) / 100;
   }

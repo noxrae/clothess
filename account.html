@@ -190,8 +190,9 @@
       </article>
 
       <article id="shipping"><h2 class="section-title">Shipping &amp; returns</h2>
-        <p>Complimentary shipping on orders over ₹2,000. Standard delivery arrives in three to five
-           working days. Returns are accepted within 30 days, unworn and with tags attached.</p></article>
+        <p><span data-ship-rule>Complimentary shipping on orders over ₹2,000.</span> Standard delivery
+           arrives in three to five working days. Returns are accepted within 30 days, unworn and with
+           tags attached.</p></article>
 
       <article id="care"><h2 class="section-title">Care</h2>
         <p>Cold wash on a gentle cycle, dry flat away from direct heat, and iron on the reverse.</p></article>
@@ -232,6 +233,27 @@
 <script type="module" src="assets/js/cart-sync.js"></script>
 <script type="module" src="assets/js/sale-sync.js"></script>
 <script type="module" src="assets/js/returns-link.js"></script>
+
+<!-- The free-delivery threshold is the admin's to set, so the sentence
+     that promises it is written from the same row the cart and the
+     checkout charge from, rather than from a number typed in here. -->
+<script type="module">
+import { settings } from './assets/js/db.js';
+try {
+  const cfg = await settings.get('shipping');
+  const el = document.querySelector('[data-ship-rule]');
+  if (cfg && el) {
+    const inr = new Intl.NumberFormat('en-IN',
+      { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
+    const above = Number(cfg.free_above);
+    const flat = Number(cfg.flat_rate) || 0;
+    el.textContent = above > 0
+      ? `Complimentary shipping on orders over ${inr.format(above)}, and ${inr.format(flat)} below that.`
+      : (flat > 0 ? `Delivery is ${inr.format(flat)} on every order.`
+                  : 'Complimentary shipping on every order.');
+  }
+} catch { /* unreadable settings: the sentence already in the page stands */ }
+</script>
 
 <script type="module">
 import {

@@ -42,7 +42,43 @@ export function numericId(uuid) {
 
 export const isSellable = (v) => v.is_active !== false && v.stock_quantity > 0;
 
-/** Normalises the first option into [{value, variantId, available, stock}]. */
+/* What one size costs.
+
+   The server prices an order from product_variants.price and nothing
+   else, so that is the only figure the shop is allowed to quote.
+   products.base_price is the default a new variant starts from; it is
+   not kept in step afterwards, and a shop that edits variant prices
+   ends up with a base_price that is simply a different number. Quoting
+   it meant the bag, the cart and the checkout all promised one total
+   and the order was written for another. */
+const priceOfVariant = (v, p) => {
+  const n = Number(v && v.price);
+  return n > 0 ? n : (Number(p && p.base_price) || 0);
+};
+
+/* The one price a card or the PDP heading can show for a product that
+   may have several. The cheapest size somebody can actually buy, so the
+   figure on the card is always a figure they can reach; sold-out sizes
+   are only considered when nothing is in stock, and base_price is left
+   as the last resort for a product with no variants at all. */
+export function headlinePrice(p) {
+  /* Read off the variants rather than through sizeModel, because the
+     lighter selects behind search, the shop grid, a campaign and the
+     lookbook ask for variant prices without the options that pair them
+     to a size. The price is the part every one of them needs. */
+  const vs = p.variants || [];
+  const live = vs.filter(isSellable);
+  const pick = (live.length ? live : vs)
+    .map((v) => ({ price: priceOfVariant(v, p), compare: Number(v.compare_at_price) || 0 }))
+    .filter((x) => x.price > 0)
+    .sort((a, b) => a.price - b.price)[0];
+  if (!pick) {
+    return { price: Number(p.base_price) || 0, compare: Number(p.compare_at_price) || 0 };
+  }
+  return { price: pick.price, compare: pick.compare || Number(p.compare_at_price) || 0 };
+}
+
+/** Normalises the first option into [{value, variantId, available, stock, price, compareAt}]. */
 export function sizeModel(p) {
   const opts = [...(p.options || [])].sort((a, b) => a.position - b.position);
   const variants = [...(p.variants || [])].sort((a, b) => a.position - b.position);
@@ -51,7 +87,9 @@ export function sizeModel(p) {
     return {
       optionName: 'Size',
       sizes: variants.slice(0, 1).map((v) => ({
-        value: 'One size', variantId: v.id, available: isSellable(v), stock: v.stock_quantity
+        value: 'One size', variantId: v.id, available: isSellable(v),
+        stock: v.stock_quantity, price: priceOfVariant(v, p),
+        compareAt: Number(v.compare_at_price) || 0
       }))
     };
   }
@@ -59,7 +97,13 @@ export function sizeModel(p) {
   const sizes = [];
   values.forEach((val) => {
     const v = variants.find((x) => (x.option_values || []).some((o) => o.option_value_id === val.id));
-    if (v) sizes.push({ value: val.value, variantId: v.id, available: isSellable(v), stock: v.stock_quantity });
+    if (v) {
+      sizes.push({
+        value: val.value, variantId: v.id, available: isSellable(v),
+        stock: v.stock_quantity, price: priceOfVariant(v, p),
+        compareAt: Number(v.compare_at_price) || 0
+      });
+    }
   });
   return { optionName: opt.name || 'Size', sizes };
 }
@@ -75,14 +119,17 @@ export function productToItem(p) {
     vendor: catName,
     category: catName,
     blurb: p.short_description || '',
-    price: Number(p.base_price) || 0,
+    price: headlinePrice(p).price,
     image: imageOf(p),
     imageH: 500,
     sheetH: 200,
     optionName: sm.optionName,
     sizes: sm.sizes.map((s) => s.value),
+    /* `p` is the size's own price. The bag quotes from it, so a
+       product whose sizes are priced apart is quoted correctly rather
+       than at whichever one the headline happened to pick. */
     variants: sm.sizes.map((s) => ({
-      id: s.variantId, a: s.available, o: [s.value], uuid: s.variantId
+      id: s.variantId, a: s.available, o: [s.value], uuid: s.variantId, p: s.price
     })),
     url: 'product.html?slug=' + encodeURIComponent(p.slug)
   };
@@ -185,15 +232,20 @@ export const salePriceOf = (base, pct) =>
   Math.round((Number(base) || 0) * (1 - pct / 100) * 100) / 100;
 
 /* The price pair for a product, with any running sale applied. */
-export function priceHTMLFor(p) {
-  const pct = saleOff(p.id);
-  if (pct <= 0) return priceHTML(p.base_price, p.compare_at_price);
+export function pricePairHTML(productId, price, compare) {
+  const pct = saleOff(productId);
+  if (pct <= 0) return priceHTML(price, compare);
   /* The price, the flag and the ribbon are one offer, so they are one
      colour. Three shades on a card reads as three different things. */
-  const accent = esc(readableAccent(saleBadge(p.id)?.accent));
+  const accent = esc(readableAccent(saleBadge(productId)?.accent));
   return `<span class="price__now is-sale" style="--sr-accent:${accent}">${
-    esc(money.format(salePriceOf(p.base_price, pct)))}</span> ` +
-    `<s class="price__was">${esc(money.format(Number(p.base_price) || 0))}</s>`;
+    esc(money.format(salePriceOf(price, pct)))}</span> ` +
+    `<s class="price__was">${esc(money.format(Number(price) || 0))}</s>`;
+}
+
+export function priceHTMLFor(p) {
+  const { price, compare } = headlinePrice(p);
+  return pricePairHTML(p.id, price, compare);
 }
 
 export function productCard(p, i = 0) {
@@ -256,11 +308,30 @@ export function buildPurchase(product) {
   const msg = host.querySelector('.pdp__msg');
   addBtn.disabled = !anyAvail;
 
+  /* The heading shows the cheapest size until one is chosen; after
+     that it has to show the chosen one, or a product whose sizes are
+     priced apart would quote one figure and charge another.
+
+     Found by walking out from this widget rather than by asking the
+     document, because the lookbook puts several of these on one page
+     and each must repaint its own card's price, not the first one. */
+  function headPriceEl() {
+    let node = host.parentNode;
+    while (node && node.querySelector) {
+      const el = node.querySelector('.pdp__price');
+      if (el) return el;
+      node = node.parentNode;
+    }
+    return null;
+  }
+
   function select(s, btn) {
     selected = s;
     host.classList.remove('is-asking');
     if (wrap) Array.from(wrap.children).forEach((x) => x.setAttribute('aria-pressed', x === btn ? 'true' : 'false'));
     stockEl.textContent = s.available && s.stock > 0 && s.stock <= 3 ? `Only ${s.stock} left` : '';
+    const headEl = headPriceEl();
+    if (headEl && s.price > 0) headEl.innerHTML = pricePairHTML(product.id, s.price, s.compareAt);
     msg.textContent = '';
   }
 

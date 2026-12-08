@@ -5,7 +5,7 @@
 ------------------------------------------------------------------- */
 import { categories, products as productsDb } from './db.js';
 import { productCard, inStock, showState, showError,
-         loadSale, saleOff, salePriceOf } from './storefront.js';
+         loadSale, saleOff, salePriceOf, headlinePrice } from './storefront.js';
 
 const grid = document.querySelector('[data-grid]');
 const bar = document.querySelector('[data-filters]');
@@ -81,8 +81,9 @@ function render() {
      the full price puts a discounted piece in the wrong place in
      "price, low to high", which reads as a broken sort. */
   const price = (p) => {
+    const head = headlinePrice(p).price;
     const pct = saleOff(p.id);
-    return pct > 0 ? salePriceOf(p.base_price, pct) : (Number(p.base_price) || 0);
+    return pct > 0 ? salePriceOf(head, pct) : head;
   };
   if (sort === 'price-asc') list.sort((a, b) => price(a) - price(b));
   else if (sort === 'price-desc') list.sort((a, b) => price(b) - price(a));

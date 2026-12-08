@@ -38,6 +38,12 @@ const ok = (m) => console.log('ok    ' + m);
 const bad = (m) => { console.log('FAIL  ' + m); fails++; };
 const read = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
 
+/* Read, not copied: the key is bumped whenever the remembered shape
+   changes, and a stale literal here would seed a bucket nothing reads
+   and pass without testing anything. */
+const CACHE_KEY = (read('assets/js/catalog-cache.js')
+  .match(/const KEY = '([^']+)'/) || [])[1];
+
 /* ------------------------------------------------------------------
    1. the database is the only thing that really decides stock
 ------------------------------------------------------------------- */
@@ -116,9 +122,9 @@ async function browserHalf(browser) {
   ]) {
     const ctx = await browser.newContext();
     /* the snapshot in localStorage, exactly as remember() leaves it */
-    await ctx.addInitScript(([pid, item]) => {
-      localStorage.setItem('purestance-catalog-cache-v1', JSON.stringify({ [pid]: item }));
-    }, [PID, itemWith(snapshot)]);
+    await ctx.addInitScript(([key, pid, item]) => {
+      localStorage.setItem(key, JSON.stringify({ [pid]: item }));
+    }, [CACHE_KEY, PID, itemWith(snapshot)]);
 
     const page = await ctx.newPage();
     const errs = [];
@@ -166,9 +172,9 @@ async function browserHalf(browser) {
   {
     console.log('\na size that did not exist when the snapshot was taken');
     const ctx = await browser.newContext();
-    await ctx.addInitScript(([pid, item]) => {
-      localStorage.setItem('purestance-catalog-cache-v1', JSON.stringify({ [pid]: item }));
-    }, [PID, itemWith(true)]);
+    await ctx.addInitScript(([key, pid, item]) => {
+      localStorage.setItem(key, JSON.stringify({ [pid]: item }));
+    }, [CACHE_KEY, PID, itemWith(true)]);
     const page = await ctx.newPage();
     await page.goto(BASE + '/cart.html', { waitUntil: 'load' });
     await page.waitForFunction(() => window.StylingBag && window.RUNWAY_CATALOG,

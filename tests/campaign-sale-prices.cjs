@@ -60,6 +60,13 @@ async function shopCards(page) {
   })));
 }
 
+/* Read out of the module, not copied: the key is bumped whenever the
+   remembered shape changes, and a stale literal here would wait for a
+   bucket nothing ever writes. */
+const CACHE_KEY = (require('fs').readFileSync(
+  require('path').join(__dirname, '..', 'assets/js/catalog-cache.js'), 'utf8')
+  .match(/const KEY = '([^']+)'/) || [])[1];
+
 const num = (s) => Number(String(s).replace(/[^0-9.]/g, '')) || 0;
 
 (async () => {
@@ -91,14 +98,13 @@ const num = (s) => Number(String(s).replace(/[^0-9.]/g, '')) || 0;
     if (size) await size.click();
     await page.click('.pdp__add');
     await page.waitForFunction(
-      () => Object.keys(JSON.parse(
-        localStorage.getItem('purestance-catalog-cache-v1') || '{}')).length,
-      null, { timeout: 20000 });
-    productId = await page.evaluate((want) => {
-      const all = JSON.parse(localStorage.getItem('purestance-catalog-cache-v1') || '{}');
+      (key) => Object.keys(JSON.parse(localStorage.getItem(key) || '{}')).length,
+      CACHE_KEY, { timeout: 20000 });
+    productId = await page.evaluate(([key, want]) => {
+      const all = JSON.parse(localStorage.getItem(key) || '{}');
       const hit = Object.values(all).find((it) => String(it.url || '').includes('slug=' + want));
       return (hit && hit.id) || Object.keys(all)[0] || '';
-    }, slug);
+    }, [CACHE_KEY, slug]);
     await page.close();
   }
 

@@ -45,6 +45,13 @@ let fetched = {};
    in Postgres when the order is created -- but a summary that quotes
    more than we are about to charge reads as a mistake. If the sale is
    never published, these are simply the usual prices. */
+/* The size's own price, which is what the server will charge; the
+   product's cheapest size only as a fallback. See bag.js priceOf. */
+function priceOfHit(hit) {
+  const vp = Number(hit && hit.variant && hit.variant.p);
+  return vp > 0 ? vp : Number(hit && hit.item && hit.item.price) || 0;
+}
+
 function sale(productId, price) {
   const pct = Number((window.PurestanceSale || {})[productId]) || 0;
   const base = Number(price) || 0;
@@ -255,7 +262,7 @@ function renderSummary() {
     /* Prefer the cache (it knows the option's name, e.g. "Size"), then
        the copy fetched from the database, and only then give up. */
     const line = hit
-      ? { price: sale(hit.item.id, hit.item.price), name: hit.item.name,
+      ? { price: sale(hit.item.id, priceOfHit(hit)), name: hit.item.name,
           image: hit.item.image,
           label: `${hit.item.optionName} ${hit.variant.o[0]}` }
       : alt

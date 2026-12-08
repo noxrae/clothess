@@ -8,7 +8,12 @@
                         cart page / bag dialog can rebuild them later
    It must load before bag.js (script order in each page).
 ------------------------------------------------------------------- */
-const KEY = 'purestance-catalog-cache-v1';
+/* v2 drops every item remembered by v1. Those were priced from
+   products.base_price and their variants carry no price at all, so a
+   returning shopper's remembered bag would go on quoting the old,
+   wrong figure until the catalog happened to be re-read. A new key
+   throws them away once; they are re-remembered correctly. */
+const KEY = 'purestance-catalog-cache-v2';
 const MAX = 40;
 
 export function ensureCatalog() {

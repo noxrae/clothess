@@ -4,7 +4,7 @@
 ------------------------------------------------------------------- */
 import { looks } from './db.js';
 import {
-  products, esc, safeSrc, imageOf, priceHTML, buildPurchase, showState, showError
+  products, esc, safeSrc, imageOf, priceHTMLFor, buildPurchase, showState, showError
 } from './storefront.js';
 
 const slug = new URLSearchParams(location.search).get('slug');
@@ -74,7 +74,7 @@ function render(look, entries) {
         '<p class="pdp__type">' + esc(product.category?.name || '') +
           (lp.tag_label ? ` <span class="lk-card__tag">${esc(lp.tag_label)}</span>` : '') + '</p>' +
         `<h2 class="lk-card__name"><a href="product.html?slug=${encodeURIComponent(product.slug)}">${esc(product.title)}</a></h2>` +
-        `<p class="pdp__price">${priceHTML(product.base_price, product.compare_at_price)}</p>` +
+        `<p class="pdp__price">${priceHTMLFor(product)}</p>` +
         (product.short_description ? `<p class="lk-card__blurb">${esc(product.short_description)}</p>` : '') +
         '<div data-buy></div>' +
         `<a class="lk-card__more" href="product.html?slug=${encodeURIComponent(product.slug)}">View details</a>` +

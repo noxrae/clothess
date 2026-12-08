@@ -23,7 +23,7 @@
       failure that makes a search box feel broken.
 ------------------------------------------------------------------- */
 import { products } from './db.js';
-import { esc, imageOf, inStock, saleOff, salePriceOf } from './storefront.js';
+import { esc, imageOf, inStock, saleOff, salePriceOf, headlinePrice } from './storefront.js';
 import { money } from './config.js';
 
 const QUIET = 220;        /* keystrokes settle before we ask */
@@ -46,10 +46,15 @@ function icon() {
 /* ---- rendering --------------------------------------------------- */
 function row(p) {
   const pct = saleOff(p.id);
+  /* The cheapest size that can actually be bought -- the same figure
+     the card and the product page quote, and the one the order will be
+     written for. base_price is a different column and often a
+     different number. */
+  const head = headlinePrice(p).price;
   const price = pct > 0
-    ? `<span class="srch__now">${esc(money.format(salePriceOf(p.base_price, pct)))}</span> ` +
-      `<s>${esc(money.format(Number(p.base_price) || 0))}</s>`
-    : esc(money.format(Number(p.base_price) || 0));
+    ? `<span class="srch__now">${esc(money.format(salePriceOf(head, pct)))}</span> ` +
+      `<s>${esc(money.format(head))}</s>`
+    : esc(money.format(head));
   const sold = (p.variants || []).length > 0 && !inStock(p);
 
   return `<a class="srch__hit" href="product.html?slug=${encodeURIComponent(p.slug)}">` +
