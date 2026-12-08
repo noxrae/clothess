@@ -149,6 +149,32 @@ async function press(browser, { status, body }) {
     }
   }
 
+  /* The third kind of 401, and the one that cost the most time: the
+     key is correct and Brevo is refusing the CALLER. Telling the admin
+     to replace a working key here is worse than saying nothing. */
+  {
+    console.log('\nBrevo refuses the caller\'s IP, not the key');
+    const { text } = await press(browser, { status: 502, body: {
+      error: 'The email provider rejected the message.', status: 401,
+      provider_code: 'unauthorized',
+      provider_message: 'We have detected you are using an unrecognised IP address '
+        + '2406:da1a:c77:d40a::1. If you performed this action make sure to add the new IP '
+        + 'address in this link: https://app.brevo.com/security/authorised_ips' } });
+
+    /key is fine/i.test(text)
+      ? ok('it says the key is fine, instead of sending the admin to replace it')
+      : bad('it reported: ' + text);
+    !/v3 API key|SMTP login/.test(text)
+      ? ok('and drops the key advice entirely, which does not apply here')
+      : bad('it still tells them to check the key: ' + text);
+    /authorised_ips/.test(text)
+      ? ok('it names the setting to change')
+      : bad('it does not say where to go: ' + text);
+    /different machine|changes/i.test(text)
+      ? ok('and warns that listing the one address will not hold')
+      : bad('nothing warns that whitelisting is temporary: ' + text);
+  }
+
   /* The admin's browser can be newer than the deployed function. A
      missing relay must shorten the message, not break it. */
   {

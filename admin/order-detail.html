@@ -196,7 +196,25 @@ if (profile) {
       /* Brevo's own wording, when the function relayed it. "Key not
          found" and "API Key is not enabled" are the same 401 and
          completely different jobs, and guessing between them is how
-         somebody sets a perfectly good key three times over. */
+         somebody sets a perfectly good key three times over.
+
+         The IP case is a third, and the most misleading of the three:
+         the key is correct and the advice to go and replace it is
+         actively wrong. Brevo's "authorised IPs" setting refuses calls
+         from addresses that are not on its list, and the caller here
+         is a Supabase Edge Function, whose outbound address belongs to
+         Supabase and changes. Listing today's address fixes it until
+         the function next runs somewhere else. */
+      if (/unrecognised ip|unrecognized ip|authorised_ips|authorized_ips/i
+          .test(String(data && data.provider_message))) {
+        return 'Your Brevo key is fine. Brevo is refusing the call because of its '
+             + 'authorised-IP setting' + fromBrevo(data) + ' That address belongs to the '
+             + 'Supabase Edge Function, not to you, and Supabase does not promise to keep '
+             + 'it — so adding this one address will work until the function next runs from '
+             + 'a different machine. Switch the authorised-IP restriction off at '
+             + 'app.brevo.com/security/authorised_ips instead. The API key is the thing '
+             + 'protecting this account, and it lives only in the function secrets.';
+      }
       return 'Brevo rejected the API key' + fromBrevo(data) + ' Check that the key came '
            + 'from Brevo under SMTP & API -> API keys, and is a v3 API key rather than '
            + 'SMTP login details, which look similar and are refused here the same way. '
