@@ -870,19 +870,35 @@
      side, which is why it read as polished chrome where the reference
      reads as something cut out of rock.
 
-     The two repeating layers on top are the rock: hairline strata at
-     opposing angles, far too fine to see as lines at this size, which
-     break the gradient up just enough that it stops looking poured.
+     The two layers on top are the rock. They were hairline strata at
+     opposing angles, and the trouble with strata drawn by a repeating
+     gradient is that they repeat: at this size the eye finds the
+     period and reads them as scratches, which is the one thing stone
+     never looks like. These are fractal noise instead -- feTurbulence
+     rendered inline as SVG, so it costs no network request and no
+     image file. The coarse layer (baseFrequency .05) gives the
+     blotches that make it rock rather than metal; the fine one
+     (baseFrequency .8) gives the grain on top of them. Neither tiles
+     visibly, because the pattern is non-periodic inside the tile and
+     stitchTiles makes the seams meet.
+
      They are the first layers in the stack, so they sit OVER the
-     ramp -- background-image paints first layer frontmost. */
+     ramp -- background-image paints first layer frontmost -- and they
+     are blended into it rather than laid on it: soft-light for the
+     grain so it only perturbs the surface, overlay for the blotches
+     so they deepen the darks without greying the catchlights.
+
+     The '#' in each data URI must stay written as %23. Unencoded it
+     ends the URL, and the whole declaration is dropped. */
   background-image:
-    repeating-linear-gradient(116deg, rgba(0,0,0,.18) 0 1px, transparent 1px 9px),
-    repeating-linear-gradient(-58deg, rgba(255,255,255,.12) 0 1px, transparent 1px 14px),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='220' height='220' filter='url(%23n)'/></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='320' height='320'><filter id='m'><feTurbulence type='fractalNoise' baseFrequency='0.05' numOctaves='5' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='320' height='320' filter='url(%23m)'/></svg>"),
     linear-gradient(176deg,
       #ffffff 0%, #dfe7e1 11%, #9aa7a0 27%,
       #4b574f 44%, #8c9992 54%, #f2f7f3 70%,
       #78857e 86%, #cad5ce 100%);
-  background-size: 100% 100%;
+  background-size: 220px 220px, 320px 320px, 100% 100%;
+  background-blend-mode: soft-light, overlay, normal;
   background-position: 50% 50%;
   -webkit-background-clip: text; background-clip: text;
   color: transparent;
@@ -999,7 +1015,8 @@
   /* Still lit, just no longer moving: the still frame has to be the
      good frame, not whatever the first keyframe happened to be. */
   .theme-doom .cmp__embers i { opacity: .5; }
-  .theme-doom .cmp__title-a { background-position: 30% 50%; }
+  /* The lockup's ramp no longer sweeps, so there is no moving frame
+     to park here -- it is already still at 50% 50%. */
   .theme-doom .cmp__head::after { opacity: .72; }
   .theme-doom .cmp__cta::after { opacity: 0; }
 }
