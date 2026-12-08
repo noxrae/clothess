@@ -86,6 +86,14 @@ function safeTheme(v) {
    Split on the FIRST pipe only, so a title containing two of them
    keeps the rest as part of the second line rather than silently
    losing it. */
+/* The same title with the pipe spent as a space rather than a line
+   break. The hero's artwork, when there is any, needs the name as one
+   plain string: alt text is read aloud in one breath, and "Avengers |
+   Doom's Day" would be read with the bar in it. */
+function titleText(raw) {
+  return String(raw == null ? '' : raw).replace('|', ' ').replace(/\s+/g, ' ').trim();
+}
+
 function titleHTML(raw) {
   const i = String(raw).indexOf('|');
   if (i < 0) return `<span class="cmp__title-a">${esc(raw)}</span>`;
@@ -322,6 +330,7 @@ async function main() {
   /* ---- the hero ---- */
   const head = document.createElement('header');
   const bannerSrc = imgUrl(c.banner_url);
+  const titleArt = imgUrl(c.title_url);
   head.className = 'cmp__head' + (bannerSrc ? ' has-banner' : '');
   head.innerHTML =
     (bannerSrc
@@ -353,7 +362,19 @@ async function main() {
     '<span class="cmp__fog" aria-hidden="true"></span>' +
     '<div class="cmp__headtext">' +
       (pct > 0 ? `<p class="cmp__badge">${Math.round(pct)}% off</p>` : '') +
-      `<h1 class="cmp__title">${titleHTML(c.title)}</h1>` +
+      /* A sale may carry a picture of its own name. When it does it
+         REPLACES the typeset title rather than joining it -- two
+         versions of the same words, one over the other, is not a
+         design anybody chose. The typed title is still what the page
+         is called: it becomes the picture's alt text, so a reader
+         using a screen reader, a search engine, and anyone whose
+         connection dropped the image all still get the name. */
+      (titleArt
+        ? `<h1 class="cmp__title cmp__title--art">` +
+            `<img class="cmp__titleart" src="${esc(titleArt)}" ` +
+            `alt="${esc(titleText(c.title))}" decoding="async">` +
+          `</h1>`
+        : `<h1 class="cmp__title">${titleHTML(c.title)}</h1>`) +
       (c.headline ? `<p class="cmp__headline">${esc(c.headline)}</p>` : '') +
       (c.blurb ? `<p class="cmp__blurb">${esc(c.blurb)}</p>` : '') +
       '<p class="cmp__cd" data-cd hidden></p>' +

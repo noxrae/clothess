@@ -23,6 +23,13 @@
 /* The hero is shown nearly full screen, not as a strip. Previewing it
    at 3:1 would promise a crop the page never makes. */
 .banner-prev--hero { aspect-ratio:16/9; }
+/* The name picture is never cropped at all -- it is shown whole, at
+   whatever shape it was drawn -- so it is previewed the same way:
+   contain, no fixed ratio. On a dark ground, because that is what it
+   will sit on, and because a transparent PNG previewed on this
+   screen's near-white paper looks finished right up until it reaches
+   the page. A JPG's white box gives itself away here instead. */
+.banner-prev--art { aspect-ratio:auto; max-height:160px; object-fit:contain; background:#14181a; padding:10px; }
 /* What to upload, said next to the button that uploads it -- rather
    than in a note somewhere else that nobody reads at the moment they
    are choosing a file. */
@@ -107,6 +114,21 @@
             <li><b>File</b> JPG or PNG, under 400 KB.</li>
           </ul>
           <p class="imgspec__n">Leave it empty and the foot borrows Picture 1 — which is what it did before this slot existed, so nothing changes until you upload something here.</p>
+        </div></div>
+
+      <div class="field"><label for="f-titleart">The sale's name as a picture — optional</label>
+        <img id="titleart-prev" class="banner-prev banner-prev--art" alt="" hidden>
+        <input type="file" id="f-titleart" accept="image/*">
+        <button type="button" class="btn btn--sm" id="titleart-clear" hidden style="margin-top:8px">Use lettering instead</button>
+        <div class="imgspec">
+          <p class="imgspec__t">Only if the sale's name is a logo. Leave this empty and the name is set in the theme's own lettering, which is what almost every sale should do.</p>
+          <ul class="imgspec__l">
+            <li><b>Size</b> About 1600 pixels across. Height is up to you — whatever shape you upload is kept.</li>
+            <li><b>Shape</b> Wide rather than tall. It sits where the sale's name sits, above the countdown.</li>
+            <li><b>File</b> <b>PNG with a transparent background</b>, or SVG. A JPG will show as a solid rectangle over the picture behind it, because a JPG cannot be transparent.</li>
+            <li><b>Rights</b> Only upload artwork you own or are licensed to use. A logo belonging to somebody else is still theirs when it is on your sale page.</li>
+          </ul>
+          <p class="imgspec__n">This <b>replaces</b> the typed name in the header rather than sitting next to it. Keep the Name field filled in anyway — it is what a screen reader reads out and what search engines see.</p>
         </div></div>
 
       <div class="field"><label for="f-accent">Accent colour</label>
@@ -197,6 +219,7 @@ if (profile) {
   let current = null;        /* the row being edited, or null for a new one */
   let bannerUrl = '';
   let outroUrl = '';
+  let titleArtUrl = '';
   let homeBannerUrl = '';
 
   /* A picture's address, out of whatever the column is holding.
@@ -394,6 +417,7 @@ if (profile) {
     current = null;
     bannerUrl = '';
     outroUrl = '';
+    titleArtUrl = '';
     homeBannerUrl = '';
     chapterRows = [];
     filed = {};
@@ -406,6 +430,8 @@ if (profile) {
     $('f-state').value = 'draft';
     $('banner-prev').hidden = true;
     $('outro-prev').hidden = true;
+    $('titleart-prev').hidden = true;
+    $('titleart-clear').hidden = true;
     $('f-theme').value = 'minimal';
     $('f-home').checked = false;
     $('home-extra').hidden = true;
@@ -425,6 +451,7 @@ if (profile) {
     current = c;
     bannerUrl = pickUrl(c.banner_url);
     outroUrl = pickUrl(c.outro_url);
+    titleArtUrl = pickUrl(c.title_url);
     homeBannerUrl = pickUrl(c.home_banner_url);
     $('editor').hidden = false;
     $('ed-title').textContent = c.title;
@@ -441,6 +468,9 @@ if (profile) {
     if (bannerUrl) $('banner-prev').src = bannerUrl;
     $('outro-prev').hidden = !outroUrl;
     if (outroUrl) $('outro-prev').src = outroUrl;
+    $('titleart-prev').hidden = !titleArtUrl;
+    $('titleart-clear').hidden = !titleArtUrl;
+    if (titleArtUrl) $('titleart-prev').src = titleArtUrl;
     $('f-theme').value = c.theme === 'doom' ? 'doom' : 'minimal';
     $('f-home').checked = !!c.show_on_home;
     $('home-extra').hidden = !c.show_on_home;
@@ -510,6 +540,34 @@ if (profile) {
     } catch (err) { reportError(err); }
   });
 
+  $('f-titleart').addEventListener('change', async () => {
+    const file = $('f-titleart').files[0];
+    if (!file) return;
+    try {
+      toast('Uploading...');
+      titleArtUrl = (await uploadImage('content', file, 'campaigns')).url;
+      $('titleart-prev').src = titleArtUrl;
+      $('titleart-prev').hidden = false;
+      $('titleart-clear').hidden = false;
+      toast('Name picture uploaded. Press Save to keep it.');
+    } catch (err) { reportError(err); }
+  });
+
+  /* The other two pictures have no way back because an empty one is a
+     page with a hole in it, so nobody ever wants one. This one is
+     different: empty is the NORMAL state, and an admin who tries a
+     logo and decides the typeset name was better has to be able to
+     get back to it. Without this the only route would be deleting the
+     sale page and building it again. */
+  $('titleart-clear').addEventListener('click', () => {
+    titleArtUrl = '';
+    $('f-titleart').value = '';
+    $('titleart-prev').hidden = true;
+    $('titleart-prev').removeAttribute('src');
+    $('titleart-clear').hidden = true;
+    toast('The name goes back to lettering. Press Save to keep it.');
+  });
+
   $('add-chapter').addEventListener('click', () => {
     chapterRows.push({ key: 'tmp-' + (++tmpSeq), id: null,
                        title: '', tagline: '', image_url: '' });
@@ -570,6 +628,7 @@ if (profile) {
       blurb: $('f-blurb').value.trim() || null,
       banner_url: bannerUrl || null,
       outro_url: outroUrl || null,
+      title_url: titleArtUrl || null,
       accent_colour: $('f-accent').value || null,
       discount_percent: pct,
       starts_at: from, ends_at: to, state,

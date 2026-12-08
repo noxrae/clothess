@@ -918,6 +918,25 @@
   line-height: 1.08;
   letter-spacing: -.01em;
 }
+/* The same heading when the sale's name is a picture rather than
+   type. font-size: 0 on the heading does two jobs: there is no text
+   in it to size, and it removes the line box the <img> would
+   otherwise sit on -- the few pixels of descender space under an
+   inline image that look like a stray margin nobody set.
+
+   The image stays inline-block rather than block so it inherits the
+   hero's alignment: centred in a theme that centres its hero, hard
+   left in one that does not. A height is never given, so the picture
+   keeps its own proportions whatever shape the admin uploads. */
+.cmp__title--art { font-size: 0; line-height: 0; }
+.cmp__titleart {
+  display: inline-block;
+  vertical-align: top;
+  width: auto;
+  height: auto;
+  max-width: min(100%, 900px);
+}
+
 .cmp__headline {
   margin: 14px 0 0;
   font-size: 15px;

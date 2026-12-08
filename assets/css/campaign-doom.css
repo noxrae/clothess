@@ -245,6 +245,40 @@
 @media (min-width: 981px) {
   .theme-doom .cmp__title { font-size: clamp(46px, 8.2vw, 124px); }
 }
+
+/* ---- when the sale's name is a picture instead of type ----
+
+   The theme's own lockup is built out of a background-clip gradient
+   and a chain of drop-shadows, none of which mean anything on an
+   <img>: a background clipped to text with no text in it paints
+   nothing, and the chisel would emboss a picture that already has
+   its own edges. So the heading stops styling itself and the picture
+   is simply shown.
+
+   What it keeps is the light. The same green halo and the same weight
+   on the ground go on the image, because without them a flat PNG
+   floats in front of the scene instead of standing in it. They are on
+   the <img>, not the heading, so they follow the artwork's own
+   transparency rather than its bounding box.
+
+   The width is deliberately smaller than the typeset lockup's. A
+   logo is drawn with its own margins already inside the file, so
+   matching the type's width would make it read as the bigger of the
+   two. */
+.theme-doom .cmp__title--art {
+  background: none;
+  -webkit-background-clip: border-box; background-clip: border-box;
+  color: inherit;
+  filter: none;
+}
+.theme-doom .cmp__titleart {
+  max-width: min(100%, 720px);
+  filter: drop-shadow(0 0 30px rgba(95,220,150,.34))
+          drop-shadow(0 12px 28px rgba(0,0,0,.6));
+}
+@media (max-width: 980px) {
+  .theme-doom .cmp__titleart { max-width: min(100%, 420px); }
+}
 /* The edge and the thickness.
 
    The reference is not flat type on a picture: it is cut from
