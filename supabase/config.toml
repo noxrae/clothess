@@ -1,0 +1,46 @@
+# ------------------------------------------------------------------
+#  Supabase CLI configuration.
+#
+#  This file exists for one line, and that line is load-bearing.
+#
+#  Every Edge Function requires a valid Supabase JWT by default, and
+#  the gateway rejects the request before a single line of the
+#  function runs. Razorpay is not a logged-in user. It sends no JWT —
+#  it proves who it is with X-Razorpay-Signature, which the webhook
+#  checks itself against RAZORPAY_WEBHOOK_SECRET.
+#
+#  So razorpay-webhook must be exempt, and the exemption has to live
+#  HERE rather than in a --no-verify-jwt flag typed at deploy time. A
+#  flag is a property of one command; the next ordinary
+#
+#      supabase functions deploy razorpay-webhook
+#
+#  silently turns the check back on, and the only symptom is a
+#  payment safety net that answers Razorpay 401 and never runs. That
+#  is a fault nobody sees until the day it was needed: the customer
+#  whose browser never came back is charged, and their order sits
+#  pending with no email.
+#
+#  Checking it in means the setting is deployed with the code that
+#  depends on it.
+# ------------------------------------------------------------------
+
+project_id = "muubkbvefrcyromiyrud"
+
+# The safety net Razorpay calls directly. Authenticity is proved by
+# the signature header, verified inside the function.
+[functions.razorpay-webhook]
+verify_jwt = false
+
+# The other three are called by a browser or by another Edge Function,
+# both of which do send a key, so they keep the gateway's check. Named
+# explicitly rather than left to the default, so that the one function
+# that differs is visibly a decision and not an oversight.
+[functions.create-order]
+verify_jwt = true
+
+[functions.verify-payment]
+verify_jwt = true
+
+[functions.send-email]
+verify_jwt = true
