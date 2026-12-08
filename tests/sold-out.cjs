@@ -10,6 +10,40 @@
 const { chromium } = require('playwright');
 const BASE = process.env.BASE || 'http://127.0.0.1:8173';
 
+/* Which product to run this on.
+
+   It used to be the literal slug 'loki'. That product was renamed, and
+   from then on every check in this file was skipped behind a harness
+   error -- the stock gating was unguarded for as long as it took
+   somebody to notice, which was weeks. A test that names one row of
+   live data decays the moment the shop is edited.
+
+   So the product is chosen at run time: whichever active product has
+   the most sizes, since this file needs at least two to tell "that
+   size is gone" from "the whole piece is gone". Set TEST_SLUG to pin
+   it to a particular one. */
+async function pickSlug() {
+  if (process.env.TEST_SLUG) return process.env.TEST_SLUG;
+  const cfg = require('fs').readFileSync(
+    require('path').join(__dirname, '..', 'assets', 'js', 'config.js'), 'utf8');
+  const url = (cfg.match(/SUPABASE_URL\s*=\s*'([^']+)'/) || [])[1];
+  const key = (cfg.match(/SUPABASE_KEY\s*=\s*'([^']+)'/) || [])[1];
+  if (!url || !key) throw new Error('could not read Supabase settings from config.js');
+
+  const sel = 'slug,status,product_variants(id,stock_quantity)';
+  const res = await fetch(`${url}/rest/v1/products?status=eq.active&select=${
+    encodeURIComponent(sel)}&limit=100`, { headers: { apikey: key, Authorization: 'Bearer ' + key } });
+  const rows = await res.json();
+  if (!Array.isArray(rows)) throw new Error('product list came back as ' + JSON.stringify(rows).slice(0, 200));
+
+  const best = rows
+    .map((p) => ({ slug: p.slug, n: (p.product_variants || []).length }))
+    .filter((p) => p.n >= 2)
+    .sort((a, b) => b.n - a.n)[0];
+  if (!best) throw new Error('no active product with two or more sizes to test against');
+  return best.slug;
+}
+
 let fails = 0;
 const ok = (m) => console.log('ok    ' + m);
 const bad = (m) => { console.log('FAIL  ' + m); fails++; };
@@ -51,11 +85,14 @@ const bagOf = (page) => page.evaluate(() => {
   catch (e) { return []; } });
 
 (async () => {
+  const SLUG = await pickSlug();
+  console.log('testing stock gating on: ' + SLUG);
+  console.log('');
   const browser = await chromium.launch();
 
   /* ---------- one size out of stock ---------- */
   {
-    const page = await open(browser, 'loki', (v, i) => { if (i === 0) v.stock_quantity = 0; });
+    const page = await open(browser, SLUG, (v, i) => { if (i === 0) v.stock_quantity = 0; });
     const sizes = await page.$$eval('.size', (els) => els.map((e) => ({
       label: e.textContent, disabled: e.disabled,
       aria: e.getAttribute('aria-disabled'),
@@ -86,7 +123,7 @@ const bagOf = (page) => page.evaluate(() => {
 
   /* ---------- every size out of stock ---------- */
   {
-    const page = await open(browser, 'loki', (v) => { v.stock_quantity = 0; });
+    const page = await open(browser, SLUG, (v) => { v.stock_quantity = 0; });
 
     const banner = await page.evaluate(() => {
       const b = document.querySelector('[data-soldout]');

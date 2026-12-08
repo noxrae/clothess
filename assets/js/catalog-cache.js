@@ -15,12 +15,36 @@ export function ensureCatalog() {
   if (!window.RUNWAY_CATALOG) {
     window.RUNWAY_CATALOG = {
       source: 'shop.html', assetBase: '', sectionId: 'runway',
-      idPrefix: 'purestance-runway', looks: [], items: [], byId: {}
+      idPrefix: 'purestance-runway', looks: [], items: [], byId: {},
+      /* Bumped by every registerItems(). bag.js builds an index of this
+         object and has to know when what it indexed stopped being true.
+         See the note on registerItems below. */
+      rev: 0
     };
   }
   return window.RUNWAY_CATALOG;
 }
 
+/* Merge items into the live catalog.
+
+   The revision counter at the end is the important line. bag.js reads
+   this object once, builds a variant index out of it and memoises
+   that index -- so anything registered afterwards was invisible to the
+   bag until somebody happened to throw the index away.
+
+   That is not a rare case, it is the ordinary one. This module
+   registers the REMEMBERED items on import, from localStorage, which
+   is a snapshot of what was true whenever the shopper last touched
+   those pieces. The product page then fetches the real thing and
+   registers it a moment later. Without a revision the bag keeps the
+   snapshot: a size the admin has since restocked still refuses to go
+   in the bag ("Please choose an available size"), and a size that has
+   since sold out still looks addable.
+
+   Replacing the item object rather than patching it is also why the
+   index cannot be left alone -- it holds references to the OLD item
+   and its variants, so even a correct RUNWAY_CATALOG does not reach
+   it. */
 export function registerItems(items) {
   const c = ensureCatalog();
   (items || []).forEach((it) => {
@@ -33,6 +57,7 @@ export function registerItems(items) {
     }
     c.byId[it.id] = it;
   });
+  c.rev = (c.rev || 0) + 1;
   return c;
 }
 

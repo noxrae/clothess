@@ -28,6 +28,9 @@
   /* ---------- catalog ---------- */
   var catalog = null;
   var variantIndex = null;
+  /* Which revision of RUNWAY_CATALOG variantIndex was built from. null
+     means nothing has been built yet. */
+  var builtRev = null;
 
   function validate(cat) {
     if (!cat || !Array.isArray(cat.items)) throw new Error('The product list is unavailable.');
@@ -49,9 +52,25 @@
     return cat;
   }
 
+  /* The index is memoised, but against a revision rather than for ever.
+
+     catalog-cache.js bumps RUNWAY_CATALOG.rev every time items are
+     registered, and registering REPLACES the item object -- so an
+     index built earlier is holding the previous object and the
+     previous availability, however fresh the catalog itself now is.
+     Comparing the revision we built from with the one on the page is
+     what makes a product page's fetch reach the bag.
+
+     Getting this wrong is not subtle from the shopper's side: the
+     remembered copy in localStorage is registered on import, before
+     any network call, so a size restocked since their last visit was
+     refused with "Please choose an available size" while the admin
+     could see the stock sitting there. */
   function loadCatalog() {
-    if (catalog) return catalog;
     if (!w.RUNWAY_CATALOG) throw new Error('The product list could not load.');
+    var rev = w.RUNWAY_CATALOG.rev || 0;
+    if (catalog && builtRev === rev) return catalog;
+
     catalog = validate(w.RUNWAY_CATALOG);
     variantIndex = {};
     catalog.items.forEach(function (it) {
@@ -59,6 +78,7 @@
         variantIndex[v.id] = { item: it, variant: v };
       });
     });
+    builtRev = rev;
     return catalog;
   }
 
@@ -337,12 +357,17 @@
     return Math.round(base * (1 - pct / 100) * 100) / 100;
   }
 
-  /* loadCatalog() memoises its index. Items registered later -- the
-     products fetched for a restored bag, say -- are invisible to it
-     until it is thrown away. */
+  /* Throw the index away and redraw at once.
+
+     loadCatalog() already notices newly registered items by itself,
+     so this is no longer needed to SEE them. It is kept because the
+     callers that use it -- the restored bag, a sale's prices landing
+     -- also want the dialog and the counter repainted in the same
+     breath, which rebuilding alone does not do. */
   function refreshCatalog() {
     catalog = null;
     variantIndex = null;
+    builtRev = null;
     try { renderDialog(); } catch (e) { /* noop */ }
     renderCount();
     notify();
