@@ -217,23 +217,53 @@
   font-style: normal;
   font-weight: 400;
   font-size: clamp(46px, 10.2vw, 154px);
-  line-height: .9;
+  line-height: .86;
   letter-spacing: -.008em;
   text-transform: uppercase;
   background: var(--d-metal);
   -webkit-background-clip: text; background-clip: text;
   color: transparent;
-  filter: drop-shadow(0 0 28px rgba(95,220,150,.26))
-          drop-shadow(0 3px 0 rgba(0,0,0,.55))
+  /* Chained, so each one is offset from the RESULT of the last: two
+     hard steps walk the shape down and read as the side of a cut
+     letter, then the green light, then the weight on the ground. */
+  filter: drop-shadow(0 .03em 0 #06120a)
+          drop-shadow(0 .03em 0 #040d07)
+          drop-shadow(0 0 26px rgba(95,220,150,.30))
           drop-shadow(0 10px 26px rgba(0,0,0,.6));
 }
+/* The edge and the thickness.
+
+   The reference is not flat type on a picture: it is cut from
+   something, with a hard dark edge and a body that falls away
+   underneath.
+
+   The edge is -webkit-text-stroke, darker and heavier than it was,
+   because at this weight a thin grey edge just looks like a soft
+   screenshot.
+
+   The thickness is NOT here. It is two hard drop-shadows folded into
+   the chain .cmp__title already carries, and the reason is measured.
+   Written the obvious way -- a chain of drop-shadows on each span --
+   it gives every line its own filtered layer on top of the parent's,
+   and the hero's raster fell from 23fps to 13.8 under a 4x CPU
+   throttle. One chain on one element buys the same cut letter for
+   the passes the page was already paying for.
+
+   It is drop-shadow and not text-shadow either way. MEASURED: any
+   text-shadow on an element painted through -webkit-background-clip:
+   text drops the clipped fill entirely -- the gradient vanishes and
+   what is left is the shadow stack, a flat grey slab in the shape of
+   the words. The letters still look like letters, so it reads as a
+   colour that went wrong rather than as one property cancelling
+   another. drop-shadow works on the composited result, so the fill
+   survives. */
 .theme-doom .cmp__title-a,
 .theme-doom .cmp__title-b {
-  -webkit-text-stroke: .014em rgba(2, 10, 5, .55);
+  -webkit-text-stroke: .018em rgba(3, 12, 6, .92);
 }
 
 .theme-doom .cmp__headline {
-  margin: 22px 0 0;
+  margin: 14px 0 0;
   font-size: clamp(12px, 1.3vw, 15px);
   font-weight: 300;
   letter-spacing: .42em;
@@ -248,7 +278,7 @@
 /* ---- countdown ---- */
 .theme-doom .cmp__cd {
   display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;
-  margin: 34px 0 0;
+  margin: 24px 0 0;
 }
 .theme-doom .cmp__cd-cell {
   --bevel: 11px;
@@ -277,7 +307,7 @@
 .theme-doom .cmp__cta {
   display: inline-flex; align-items: center; gap: 14px;
   position: relative;
-  margin-top: 32px; padding: 17px 36px;
+  margin-top: 24px; padding: 17px 36px;
   font-size: 12px; font-weight: 500; letter-spacing: .24em; text-transform: uppercase;
   color: var(--d-ink);
   background: linear-gradient(180deg, rgba(29,92,59,.34), rgba(10,18,12,.6));
@@ -699,7 +729,7 @@
 .theme-doom .cmp__title-a { display: block; }
 .theme-doom .cmp__title-b {
   display: block;
-  margin-top: -.05em;
+  margin-top: -.1em;
   font-size: 1.04em;
   /* The second line leans; the first stands. That contrast is most of
      what makes the reference read as a title rather than as two
@@ -713,12 +743,18 @@
      with the letters instead of sliding the glyphs across a fill that
      stayed upright. */
   transform: skewX(-12deg);
-  background: linear-gradient(177deg, #e4fff1 0%, #8df5bb 32%, #35b473 62%, #9effc8 100%);
+  /* The drop's own colour, taken up to the saturation the reference
+     carries: a white-green catchlight along the top, vivid green
+     through the middle, deep green where the letter turns under, and
+     a bright rim at the very foot so the bottom edge reads as lit
+     rather than as the shape running out. The old ramp was mint all
+     the way down and went grey against a dark photograph. */
+  background: linear-gradient(180deg,
+    #f4ffe6 0%, #c9fa7d 13%, #79e243 32%,
+    #2fb83b 55%, #15842c 77%, #3ccb4e 92%, #93f26e 100%);
   -webkit-background-clip: text;
           background-clip: text;
   color: transparent;
-  filter: drop-shadow(0 0 30px rgba(95, 220, 150, .5))
-          drop-shadow(0 2px 0 rgba(0, 0, 0, .55));
 }
 .theme-doom .cmp__title-b::before { content: none; }
 
@@ -827,11 +863,27 @@
    the lockup now comes from the halo behind it, which costs nothing
    -- see .cmp__head::after. */
 .theme-doom .cmp__title-a {
-  background: linear-gradient(100deg,
-    #6c7b72 0%, #c9d6cd 18%, #ffffff 27%, #c9d6cd 36%,
-    #6c7b72 54%, #93a299 72%, #5c6b62 100%);
-  background-size: 260% 100%;
-  background-position: 30% 50%;
+  /* Steel read top to bottom rather than a sheen swept across it: a
+     white catchlight on the top edge, a dark band where the face of
+     the letter turns away, a second highlight below it, and a cooler
+     grey at the foot. The old ramp ran at 100deg and was lit from the
+     side, which is why it read as polished chrome where the reference
+     reads as something cut out of rock.
+
+     The two repeating layers on top are the rock: hairline strata at
+     opposing angles, far too fine to see as lines at this size, which
+     break the gradient up just enough that it stops looking poured.
+     They are the first layers in the stack, so they sit OVER the
+     ramp -- background-image paints first layer frontmost. */
+  background-image:
+    repeating-linear-gradient(116deg, rgba(0,0,0,.18) 0 1px, transparent 1px 9px),
+    repeating-linear-gradient(-58deg, rgba(255,255,255,.12) 0 1px, transparent 1px 14px),
+    linear-gradient(176deg,
+      #ffffff 0%, #dfe7e1 11%, #9aa7a0 27%,
+      #4b574f 44%, #8c9992 54%, #f2f7f3 70%,
+      #78857e 86%, #cad5ce 100%);
+  background-size: 100% 100%;
+  background-position: 50% 50%;
   -webkit-background-clip: text; background-clip: text;
   color: transparent;
 }
