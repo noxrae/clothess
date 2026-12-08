@@ -63,7 +63,16 @@
 
 <script type="module">
 import { mountShell, reportError, money, el, fmtDate, debounce, downloadCsv, emptyState } from './assets/shell.js';
-import { orders, NEW_ORDER_STATUSES } from '../assets/js/db.js';
+import { orders } from '../assets/js/db.js';
+/* The status list arrives as a namespace rather than a named import.
+   A named import of something a stale cached db.js does not export is
+   a hard link error, and this page opens with a top-level await -- so
+   it would hang on "Loading..." rather than degrade. See the note in
+   assets/shell.js. The fallback is the same list db.js holds; it is
+   reachable only in the minutes after a deploy, and a tab that reads
+   one order status too few is a far smaller thing than a page that
+   never loads. */
+import * as db from '../assets/js/db.js';
 
 const profile = await mountShell();
 if (profile) {
@@ -78,7 +87,8 @@ if (profile) {
      finished work, so they sit in Completed rather than needing a
      fourth tab nobody asked for. */
   const STAGES = {
-    new:      { label: 'New orders',  statuses: NEW_ORDER_STATUSES,
+    new:      { label: 'New orders',
+                statuses: db.NEW_ORDER_STATUSES || ['pending', 'confirmed'],
                 hint: 'Just placed. Confirm payment, then start packing.' },
     progress: { label: 'In progress', statuses: ['packed', 'shipped'],
                 hint: 'Being packed or already on its way.' },

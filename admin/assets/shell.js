@@ -6,8 +6,23 @@ import { sb, requireAdmin, signOut, escapeHtml } from '../../assets/js/sb.js';
 import { money as moneyFmt } from '../../assets/js/config.js';
 /* chrome.js imports nothing, so it has already drawn the sidebar by
    the time this module -- which waits on the Supabase CDN -- runs. */
-import { drawShell, drawnAside, setNavBadge } from './chrome.js';
-import { orders, NEW_ORDER_STATUSES } from '../../assets/js/db.js';
+/* Namespace imports, deliberately, not named ones.
+
+   A missing NAMED export is a hard link error: the module graph fails
+   to assemble, nothing in it runs, and every admin page -- all of
+   which open with `await mountShell()` at the top level -- sits on its
+   loading text for ever with no message. A namespace import cannot
+   fail that way. A name that is not there is simply undefined, and the
+   call below is written to survive that.
+
+   This is not hypothetical. These files are separate HTTP requests
+   with their own cache lifetimes (ten minutes on GitHub Pages), so
+   for a window after every deploy a browser can hold the NEW shell.js
+   against the OLD chrome.js. Pairing a new export with a new named
+   import of it took the whole admin down for exactly that window. The
+   badge is furniture; it must never be able to do that again. */
+import * as chrome from './chrome.js';
+import * as db from '../../assets/js/db.js';
 
 /* config.money is an Intl.NumberFormat (an object), but most admin screens
    call money(value) as a function and would throw as soon as a row existed.
@@ -28,7 +43,7 @@ export async function mountShell() {
      disclosed by drawing it early. With no stored session nothing is
      drawn, so a signed-out visitor is redirected without a flash of
      admin furniture. */
-  let aside = drawnAside();
+  let aside = chrome.drawnAside();
 
   const profile = await requireAdmin();
   if (!profile) {
@@ -41,7 +56,7 @@ export async function mountShell() {
     return null;
   }
 
-  if (!aside) aside = drawShell(profile);
+  if (!aside) aside = chrome.drawShell(profile);
   else {
     const who = aside.querySelector('[data-who]');
     if (who) who.innerHTML = escapeHtml(profile.email || '') + '<br>' + escapeHtml(profile.role);
@@ -90,13 +105,19 @@ export async function mountShell() {
 ------------------------------------------------------------------- */
 async function countNewOrders() {
   try {
-    const counts = await orders.stageCounts({ waiting: NEW_ORDER_STATUSES });
-    setNavBadge('orders.html', counts.waiting);
+    /* Every one of these can be missing against a half-stale copy of
+       its file. None of them may throw, and none of them may guess:
+       a badge drawn from a status list we had to invent would be a
+       confident wrong number, which is worse than no badge. */
+    const statuses = db.NEW_ORDER_STATUSES;
+    if (!statuses || !db.orders || !chrome.setNavBadge) return;
+    const counts = await db.orders.stageCounts({ waiting: statuses });
+    chrome.setNavBadge('orders.html', counts.waiting);
   } catch (err) { /* furniture: never let it reach the page */ }
 }
 
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && drawnAside()) countNewOrders();
+  if (document.visibilityState === 'visible' && chrome.drawnAside()) countNewOrders();
 });
 
 /* ---------------- toast ---------------- */
