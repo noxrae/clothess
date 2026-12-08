@@ -193,16 +193,32 @@
    which is exactly what is wanted here. It is measured in em so it
    stays in proportion from a phone to a wide desktop instead of
    swallowing the letterforms at small sizes. Only this theme does
-   any of it; the shop's serif is untouched everywhere else. */
+   any of it; the shop's serif is untouched everywhere else.
+
+   THE FACE IS ANTON, not the shop's Jost.
+
+   Jost is a geometric sans whose letters are drawn as overlapping
+   shapes, and -webkit-text-stroke outlines every contour it finds --
+   including the internal seams where those shapes meet. At this size
+   that put a visible notch in the bar of the A, the middle of the E
+   and the leg of the R, which read as a decorative inlay nobody had
+   asked for. Anton is drawn as single closed contours, so the stroke
+   finds only the outside edge and the letters come back clean.
+
+   It also happens to be the right shape: heavy, condensed, flat
+   terminals, caps packed tight -- a poster face, which is what a
+   film-style lockup wants. Weight is 400 because that is the only
+   weight Anton has; asking for 700 would make the browser smear a
+   fake bold over a face that is already heavy. */
 .theme-doom .cmp__title {
   position: relative;
   margin: 0;
-  font-family: var(--font-ui--family, 'Jost', system-ui, sans-serif);
+  font-family: 'Anton', var(--font-ui--family, 'Jost', system-ui, sans-serif);
   font-style: normal;
-  font-weight: 700;
+  font-weight: 400;
   font-size: clamp(46px, 10.2vw, 154px);
   line-height: .9;
-  letter-spacing: -.005em;
+  letter-spacing: -.008em;
   text-transform: uppercase;
   background: var(--d-metal);
   -webkit-background-clip: text; background-clip: text;
@@ -685,6 +701,18 @@
   display: block;
   margin-top: -.05em;
   font-size: 1.04em;
+  /* The second line leans; the first stands. That contrast is most of
+     what makes the reference read as a title rather than as two
+     headings.
+
+     It is a skew and not font-style: oblique because Anton ships no
+     italic face, and a browser asked for one it does not have simply
+     declines -- the declaration is valid, applies cleanly, and does
+     nothing at all, which is the worst kind of dead CSS. A transform
+     is geometry, so it always happens, and it leans the metal fill
+     with the letters instead of sliding the glyphs across a fill that
+     stayed upright. */
+  transform: skewX(-12deg);
   background: linear-gradient(177deg, #e4fff1 0%, #8df5bb 32%, #35b473 62%, #9effc8 100%);
   -webkit-background-clip: text;
           background-clip: text;
@@ -1253,10 +1281,10 @@
    disagree about how this sale is set. */
 .theme-doom .cmp__outro-title {
   margin: 0;
-  font-family: var(--font-ui--family, 'Jost', system-ui, sans-serif);
-  font-weight: 700; font-style: normal;
+  font-family: 'Anton', var(--font-ui--family, 'Jost', system-ui, sans-serif);
+  font-weight: 400; font-style: normal;
   font-size: clamp(30px, 4.4vw, 62px);
-  line-height: .92; letter-spacing: -.005em; text-transform: uppercase;
+  line-height: .92; letter-spacing: -.008em; text-transform: uppercase;
   background: var(--d-metal);
   -webkit-background-clip: text; background-clip: text;
   color: transparent;
