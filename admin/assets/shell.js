@@ -6,7 +6,8 @@ import { sb, requireAdmin, signOut, escapeHtml } from '../../assets/js/sb.js';
 import { money as moneyFmt } from '../../assets/js/config.js';
 /* chrome.js imports nothing, so it has already drawn the sidebar by
    the time this module -- which waits on the Supabase CDN -- runs. */
-import { drawShell, drawnAside } from './chrome.js';
+import { drawShell, drawnAside, setNavBadge } from './chrome.js';
+import { orders, NEW_ORDER_STATUSES } from '../../assets/js/db.js';
 
 /* config.money is an Intl.NumberFormat (an object), but most admin screens
    call money(value) as a function and would throw as soon as a row existed.
@@ -56,8 +57,47 @@ export async function mountShell() {
 
   document.documentElement.classList.add('shell-ready');
 
+  countNewOrders();
+
   return profile;
 }
+
+/* ------------------------------------------------------------------
+   The count on the Orders link.
+
+   What it counts is the orders that are still waiting for somebody --
+   the same set the New orders tab shows -- not the ones that have
+   arrived since the admin last looked. That distinction is the whole
+   design. A since-you-last-looked badge is cleared by opening the
+   page, so glancing at Orders and then being interrupted loses the
+   signal entirely; this one is cleared by packing the order, which is
+   the thing that actually needs to happen. Two waiting orders show a
+   2 until both are dealt with, from whichever admin screen you are on.
+
+   It is deliberately not awaited by mountShell. A count is furniture;
+   if it is slow or it fails, the page it decorates has already drawn,
+   and a sidebar with no badge on it is exactly what every admin page
+   looked like yesterday. A failure is swallowed for the same reason --
+   there is nothing useful to tell anybody, and a toast saying the
+   badge could not load would be worse than no badge.
+
+   It runs again when the tab is brought back to the front, which is
+   what makes it feel live: leave the admin open, an order comes in,
+   come back to the tab, the number is there. It does not poll. A
+   query every few seconds, on every open admin tab, all day, to move
+   a number that the admin will see the moment they look anyway, is
+   not worth what it costs.
+------------------------------------------------------------------- */
+async function countNewOrders() {
+  try {
+    const counts = await orders.stageCounts({ waiting: NEW_ORDER_STATUSES });
+    setNavBadge('orders.html', counts.waiting);
+  } catch (err) { /* furniture: never let it reach the page */ }
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && drawnAside()) countNewOrders();
+});
 
 /* ---------------- toast ---------------- */
 let toastEl = null;

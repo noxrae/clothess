@@ -63,7 +63,7 @@
 
 <script type="module">
 import { mountShell, reportError, money, el, fmtDate, debounce, downloadCsv, emptyState } from './assets/shell.js';
-import { orders } from '../assets/js/db.js';
+import { orders, NEW_ORDER_STATUSES } from '../assets/js/db.js';
 
 const profile = await mountShell();
 if (profile) {
@@ -78,7 +78,7 @@ if (profile) {
      finished work, so they sit in Completed rather than needing a
      fourth tab nobody asked for. */
   const STAGES = {
-    new:      { label: 'New orders',  statuses: ['pending', 'confirmed'],
+    new:      { label: 'New orders',  statuses: NEW_ORDER_STATUSES,
                 hint: 'Just placed. Confirm payment, then start packing.' },
     progress: { label: 'In progress', statuses: ['packed', 'shipped'],
                 hint: 'Being packed or already on its way.' },

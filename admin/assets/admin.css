@@ -86,6 +86,36 @@ body > main:not(.main) {
 }
 .sidebar a.nav:hover { background: #f2f0ee; color: var(--ink); }
 .sidebar a.nav[aria-current="page"] { background: var(--ink); color: #fff; }
+
+/* The count of orders still waiting. margin-left:auto, so it sits on
+   the far edge of the link however long the word beside it is.
+
+   It is the only saturated colour in this sidebar, which is the
+   point -- everything else here is ink, paper and grey, so a small
+   red pill is seen without being looked for. min-width with centred
+   text keeps a 1 and a 99+ the same shape, so the edge of the sidebar
+   does not jump about as orders come and go. The line-height is set
+   in pixels rather than inherited: the badge is shorter than the link
+   text and would otherwise sit a pixel low. */
+.sidebar a.nav .nav__count {
+  margin-left: auto;
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+  text-align: center;
+}
+/* On the page you are already on the link's own background is ink and
+   a dark red on near-black is barely a mark. Invert it there. */
+.sidebar a.nav[aria-current="page"] .nav__count {
+  background: #fff;
+  color: var(--ink);
+}
+.sidebar a.nav .nav__count[hidden] { display: none; }
 .sidebar__foot { margin-top: auto; padding: 18px 24px 0; border-top: 1px solid var(--line); }
 .sidebar__who { font-size: 11px; color: var(--muted); line-height: 1.5; word-break: break-all; }
 .sidebar__out {

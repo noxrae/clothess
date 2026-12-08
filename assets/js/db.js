@@ -292,6 +292,18 @@ export const homeSections = {
 /* ==================================================================
    ORDERS
    ================================================================== */
+
+/* The statuses that mean "this order is waiting for somebody".
+
+   Two things read it and they must never disagree: the New orders tab
+   on the orders screen, and the count on the Orders link in the
+   sidebar. If the badge counted a set the tab did not show, it would
+   send the admin to a page that looks empty and leaves the number
+   sitting there -- so there is one list, here, and both import it. */
+/* Frozen, because it is now shared: a caller that sorted or pushed
+   to it in place would quietly change what the other one counts. */
+export const NEW_ORDER_STATUSES = Object.freeze(['pending', 'confirmed']);
+
 export const orders = {
   /* `status` takes one value or a list. The admin's order tabs ask for a
      stage -- new, in progress, completed -- and each stage is several
@@ -634,7 +646,7 @@ export const settings = {
 const CAMPAIGN_COLS =
   'id, slug, title, headline, blurb, banner_url, accent_colour, ' +
   'discount_percent, starts_at, ends_at, state, theme, show_on_home, ' +
-  'home_banner_url, outro_url, created_at, updated_at';
+  'home_banner_url, outro_url, title_url, created_at, updated_at';
 
 /* Both must hold, exactly as campaign_running() in the database says:
    the admin set it live AND the clock is inside the window. Repeated

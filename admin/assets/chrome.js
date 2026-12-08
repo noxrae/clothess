@@ -95,7 +95,8 @@ export function drawShell(who) {
         ${g.items.map((i) => `
           <a class="nav" href="${i.href}"${
             i.href.toLowerCase() === here ? ' aria-current="page"' : ''
-          }>${i.text}</a>`).join('')}
+          }>${i.text}<span class="nav__count" data-count-for="${
+            esc(i.href)}" hidden></span></a>`).join('')}
       </div>`).join('')}
     <div class="sidebar__foot">
       <div class="sidebar__who" data-who>${esc((who && who.email) || '')}${
@@ -125,6 +126,43 @@ export function drawShell(who) {
   });
 
   return aside;
+}
+
+/* ------------------------------------------------------------------
+   The count that sits on a nav link.
+
+   Every link is drawn with an empty, hidden slot for one, so whatever
+   fills it later is only writing text into an element that is already
+   on the page -- no re-render, nothing that can land while somebody is
+   mid-click, and no layout shift beyond the badge itself appearing.
+
+   This file still imports nothing. It knows how to SHOW a number; it
+   does not know how to find one out. shell.js, which has the database
+   client, does the counting and calls this.
+
+   count: a number shows that number (over 99 becomes 99+), 0 or null
+   hides the badge again -- which matters, because the last order
+   getting packed has to take the badge away as surely as a new one
+   brought it.
+------------------------------------------------------------------- */
+export function setNavBadge(href, count) {
+  if (!aside) return;
+  const el = aside.querySelector(`.nav__count[data-count-for="${CSS.escape(href)}"]`);
+  if (!el) return;
+
+  const n = Number(count);
+  if (!Number.isFinite(n) || n <= 0) {
+    el.hidden = true;
+    el.textContent = '';
+    el.removeAttribute('aria-label');
+    return;
+  }
+
+  el.textContent = n > 99 ? '99+' : String(n);
+  /* The number alone is read out as a bare digit after the link's
+     name -- "Orders 2" -- which could be a quantity of anything. */
+  el.setAttribute('aria-label', `${n} new ${n === 1 ? 'order' : 'orders'}`);
+  el.hidden = false;
 }
 
 /* Draw at once, if there is any sign of a session. Runs on import,
