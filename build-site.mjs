@@ -22,7 +22,7 @@
  *
  *   node build-site.mjs
  */
-import { cp, mkdir, rm, readdir, stat } from 'node:fs/promises';
+import { cp, mkdir, rm, readdir, stat, readFile, writeFile } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -72,4 +72,102 @@ for (const dir of DIRS) {
   await cp(join(root, dir), join(dist, dir), { recursive: true });
 }
 
-console.log(`build-site: ${pages.length} pages + _headers + ${DIRS.join(', ')} -> dist/`);
+/* ------------------------------------------------------------------
+   robots.txt and the sitemap
+------------------------------------------------------------------- */
+await cp(join(root, 'robots.txt'), join(dist, 'robots.txt'));
+
+/* One place says where the shop lives, and it is the same line the
+   browser reads, so a canonical link and a sitemap entry can never
+   drift apart. Read rather than imported: this script has no bundler
+   and config.js is an ES module meant for the browser. */
+const config = await readFile(join(root, 'assets/js/config.js'), 'utf8');
+const pick = (name) => (config.match(
+  new RegExp(`export const ${name} = '([^']+)'`)) || [])[1];
+const ORIGIN = pick('SITE_ORIGIN');
+const SB_URL = pick('SUPABASE_URL');
+const SB_KEY = pick('SUPABASE_KEY');
+
+/* The shop is rendered in the browser, so a crawler that will not run
+   JavaScript sees a handful of near-empty pages and no products at
+   all. The sitemap is how the products get found regardless -- it is
+   not a nicety here, it is the only reliable route in.
+
+   Built from the database at deploy time, with the publishable key,
+   which is the same key the browser already carries. */
+const STATIC = [
+  { loc: '/', priority: '1.0', changefreq: 'daily' },
+  { loc: '/shop.html', priority: '0.9', changefreq: 'daily' }
+];
+
+/* A sitemap is worth having and not worth failing a deploy over. If
+   the database cannot be reached the site still goes out, with the
+   pages that do not depend on it, and says so loudly enough to notice.
+   Silently shipping a sitemap with the products missing would be the
+   worse outcome, so each shortfall is named. */
+async function rows(path, label) {
+  if (!SB_URL || !SB_KEY) return [];
+  try {
+    const res = await fetch(`${SB_URL}/rest/v1/${path}`, {
+      headers: { apikey: SB_KEY, accept: 'application/json' }
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    console.warn(`build-site: could not list ${label} for the sitemap `
+      + `(${err.message}) — they will be missing from it`);
+    return [];
+  }
+}
+
+const sources = [
+  ['product.html', 'products?select=slug,updated_at&status=eq.active', 'products', '0.8'],
+  ['campaign.html', 'campaigns?select=slug,updated_at&state=eq.live', 'campaigns', '0.7'],
+  ['look.html', 'looks?select=slug,updated_at&is_published=is.true', 'looks', '0.6'],
+  ['page.html', 'pages?select=slug,updated_at&is_published=is.true', 'pages', '0.3']
+];
+
+const urls = [...STATIC];
+for (const [page, query, label, priority] of sources) {
+  for (const r of await rows(query, label)) {
+    if (!r || !r.slug) continue;
+    urls.push({
+      loc: `/${page}?slug=${encodeURIComponent(r.slug)}`,
+      lastmod: r.updated_at ? String(r.updated_at).slice(0, 10) : null,
+      changefreq: 'weekly',
+      priority
+    });
+  }
+}
+
+/* & and friends are not legal raw in XML, and every product URL here
+   carries a query string. */
+const xmlEscape = (v) => String(v).replace(/[&<>"']/g, (c) => (
+  { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
+
+/* An XML document, so the lines are assembled rather than written as
+   one literal: a sitemap with a stray raw & in a product slug is a
+   sitemap Google refuses whole. */
+const tag = (name, value) => `    <${name}>${xmlEscape(value)}</${name}>`;
+
+const body = urls.map((u) => [
+  '  <url>',
+  tag('loc', ORIGIN + u.loc),
+  ...(u.lastmod ? [tag('lastmod', u.lastmod)] : []),
+  tag('changefreq', u.changefreq),
+  tag('priority', u.priority),
+  '  </url>'
+].join('\n'));
+
+const sitemap = [
+  '<?xml version="1.0" encoding="UTF-8"?>',
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+  ...body,
+  '</urlset>',
+  ''
+].join('\n');
+
+await writeFile(join(dist, 'sitemap.xml'), sitemap);
+
+console.log(`build-site: ${pages.length} pages + _headers + robots.txt + `
+  + `sitemap.xml (${urls.length} urls) + ${DIRS.join(', ')} -> dist/`);

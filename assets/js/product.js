@@ -7,8 +7,11 @@ import { mountWishlistButton } from './wishlist.js';
 import { mountSizeGuide } from './size-chart.js';
 import {
   products, esc, sortedImages, safeSrc, priceHTMLFor, buildPurchase,
-  productCard, showState, showError, inStock, loadSale, saleOff, saleRibbon
+  productCard, showState, showError, inStock, loadSale, saleOff, saleRibbon,
+  headlinePrice, salePriceOf
 } from './storefront.js';
+import { setSeo, setProductJsonLd } from './seo.js';
+import { SITE_NAME } from './config.js';
 
 const slug = new URLSearchParams(location.search).get('slug');
 const pdp = document.querySelector('[data-pdp]');
@@ -37,9 +40,32 @@ function paragraphs(text) {
 function render(p) {
   const imgs = sortedImages(p);
   const first = imgs[0];
-  document.title = p.seo_title || p.title;
-  const meta = document.querySelector('meta[name="description"]');
-  if (meta) meta.content = p.seo_description || p.short_description || 'Product detail.';
+  /* An seo_title the shop typed is used whole -- it is the field that
+     exists so they can overrule this. A plain product name gets the
+     brand after it, because "Loki Hoodie" alone tells a search result
+     nothing about whose it is. */
+  const description = p.seo_description || p.short_description || '';
+  setSeo({
+    title: p.seo_title || `${p.title} | ${SITE_NAME}`,
+    description: description || 'Product detail.',
+    image: safeSrc(first?.url) || undefined,
+    path: `/product.html?slug=${encodeURIComponent(p.slug || slug)}`
+  });
+
+  /* The price Google is shown has to be the price the shop charges:
+     the variant's, with any running sale applied, never base_price. */
+  const pct = saleOff(p.id);
+  const head = headlinePrice(p).price;
+  setProductJsonLd({
+    name: p.title,
+    description,
+    images: imgs.map((i) => safeSrc(i.url)).filter(Boolean),
+    sku: (p.variants || [])[0]?.sku || undefined,
+    price: pct > 0 ? salePriceOf(head, pct) : head,
+    inStock: inStock(p),
+    category: p.category?.name || undefined
+  });
+
   crumb.textContent = p.title;
 
   const details = [

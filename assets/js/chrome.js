@@ -141,8 +141,12 @@
       }));
     }
 
-    /* page title follows the brand */
-    if (d.title.indexOf('—') === -1) d.title = d.title + ' — ' + S.brand.name;
+    /* The page title ends with the brand, unless it already says it.
+       The test used to be for an em dash, which was standing in for
+       "has the brand on it already" -- so a title joined with a pipe,
+       the separator search results truncate least badly, came out as
+       "Shop All | Purestance — Purestance". Ask the real question. */
+    if (d.title.indexOf(S.brand.name) === -1) d.title = d.title + ' — ' + S.brand.name;
   }
 
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', mount);

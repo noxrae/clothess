@@ -1,0 +1,29 @@
+# Purestance
+#
+# The storefront is open to crawlers. The admin, the checkout and
+# anything belonging to one customer are not -- not because this is
+# what protects them (row level security in Postgres is), but because
+# they are of no use in a search result and every one of them crawled
+# is crawl budget not spent on a product.
+#
+# The pages themselves also carry <meta name="robots" content="noindex">,
+# which is the instruction that actually keeps a page OUT of the index.
+# A Disallow here only stops the crawl; a page that is linked from
+# elsewhere can still be listed without ever being fetched. Both are
+# set deliberately.
+
+User-agent: *
+Allow: /
+
+Disallow: /admin/
+Disallow: /checkout.html
+Disallow: /cart.html
+Disallow: /account.html
+Disallow: /order.html
+Disallow: /order-confirmation.html
+Disallow: /track.html
+Disallow: /returns.html
+Disallow: /auth-callback.html
+Disallow: /reset-password.html
+
+Sitemap: https://purestance.fit/sitemap.xml
