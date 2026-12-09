@@ -1,0 +1,94 @@
+# Purestance on Netlify.
+#
+# There is no framework and nothing to compile. The "build" only copies
+# the public pages into dist/, because the repository holds things the
+# website should not serve -- migrations, Edge Functions, tests, the
+# owner's notes. See netlify-build.mjs.
+
+[build]
+  command = "node netlify-build.mjs"
+  publish = "dist"
+
+# ---------------------------------------------------------------- #
+# Caching
+#
+# This is the one that has already cost a morning. On the old host
+# every asset was cached for ten minutes, so for ten minutes after a
+# deploy a browser could hold the NEW shell.js next to the OLD
+# chrome.js. ES modules fail hard on that -- a named export that is
+# missing is a link error, the module graph never assembles, and every
+# admin page sat on "Loading..." until the cache expired.
+#
+# The scripts are not content-hashed (no build step, by design), so the
+# only safe answer is to make the browser ask. must-revalidate still
+# sends an ETag, so an unchanged file costs a 304 and no body -- the
+# bandwidth saving is kept and the torn-deploy window is closed.
+# ---------------------------------------------------------------- #
+
+[[headers]]
+  for = "/*.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/assets/js/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/admin/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/assets/css/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+# Pictures are replaced under a new name, never edited in place, so
+# they can be held for a year.
+[[headers]]
+  for = "/assets/img/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# ---------------------------------------------------------------- #
+# Security headers
+# ---------------------------------------------------------------- #
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    # The shop must not be framed by anybody. This is about OUR pages
+    # being embedded elsewhere; the payment company framing its own
+    # checkout inside our page is a different direction and unaffected.
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(self), interest-cohort=()"
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"
+    Cross-Origin-Opener-Policy = "same-origin-allow-popups"
+
+    # Report-only on purpose, and it should stay that way until it has
+    # been watched through a real checkout.
+    #
+    # Enforcing a wrong CSP does not look like a security setting; it
+    # looks like a shop that silently cannot take money. The risky line
+    # is script-src: several pages carry inline <script type="module">
+    # blocks, so 'unsafe-inline' is there to keep them running, which
+    # is also what makes the directive worth less than it appears.
+    #
+    # To finish the job: open the shop, the product page, the cart and
+    # a real checkout with the console open, add anything it reports to
+    # the right directive, then rename this header to
+    # Content-Security-Policy. Do that AFTER the payment gateway is
+    # wired up, so its own domains are in front of you.
+    Content-Security-Policy-Report-Only = "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://checkout.razorpay.com https://sdk.cashfree.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://muubkbvefrcyromiyrud.supabase.co https://reel-ref-try-the-look.vercel.app; connect-src 'self' https://muubkbvefrcyromiyrud.supabase.co wss://muubkbvefrcyromiyrud.supabase.co https://sdk.cashfree.com https://api.cashfree.com; frame-src https://api.razorpay.com https://checkout.razorpay.com https://payments.cashfree.com https://sdk.cashfree.com; base-uri 'self'; form-action 'self'; object-src 'none'"
+
+# The admin is protected by row level security in Postgres, not by
+# being hard to find -- but there is no reason for it to be in search
+# results either.
+[[headers]]
+  for = "/admin/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
