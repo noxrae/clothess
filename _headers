@@ -1,0 +1,65 @@
+# Response headers for the deployed site.
+#
+# Cloudflare Pages reads this file from the root of the published
+# directory, so build-site.mjs copies it into dist/. The same rules
+# live in netlify.toml for the Netlify project, which is kept as a
+# fallback -- if you change one, change the other.
+#
+# Rules are listed general first, specific after: where two rules match
+# the same request, the later one wins.
+
+# ------------------------------------------------------------------ #
+# Everything
+# ------------------------------------------------------------------ #
+# X-Frame-Options is about OUR pages being embedded elsewhere, which
+# must never happen. The payment company framing its own checkout
+# inside our page is the other direction and is unaffected.
+#
+# Every comment in this file starts at column 0 on purpose: an indented
+# line inside a rule block is read as a header definition, not as a
+# comment.
+/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(self), interest-cohort=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://checkout.razorpay.com https://sdk.cashfree.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://muubkbvefrcyromiyrud.supabase.co https://reel-ref-try-the-look.vercel.app; connect-src 'self' https://muubkbvefrcyromiyrud.supabase.co wss://muubkbvefrcyromiyrud.supabase.co https://sdk.cashfree.com https://api.cashfree.com; frame-src https://api.razorpay.com https://checkout.razorpay.com https://payments.cashfree.com https://sdk.cashfree.com; base-uri 'self'; form-action 'self'; object-src 'none'
+
+# ------------------------------------------------------------------ #
+# Caching
+#
+# The scripts are deliberately not content-hashed -- there is no build
+# step to hash them -- so a browser that caches them can end up holding
+# a new module beside an old one after a deploy. ES modules fail hard
+# on that: a missing named export is a link error, the graph never
+# assembles, and the page sits on "Loading..." until the cache expires.
+# That is not hypothetical; it is where a morning went.
+#
+# must-revalidate makes the browser ask. The ETag still goes out, so an
+# unchanged file costs a 304 and no body.
+# ------------------------------------------------------------------ #
+/*.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/assets/js/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/assets/css/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/admin/assets/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+# Pictures are replaced under a new name, never edited in place.
+/assets/img/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# ------------------------------------------------------------------ #
+# The admin is protected by row level security in Postgres, not by
+# being hard to find -- but there is no reason for it to be in search
+# results either.
+# ------------------------------------------------------------------ #
+/admin/*
+  X-Robots-Tag: noindex, nofollow

@@ -1,5 +1,9 @@
 /* Assemble the public site into dist/.
  *
+ * Host-neutral on purpose. The output is a plain folder of static
+ * files, which is all Cloudflare Pages, Netlify or anything else
+ * needs -- so changing host is a change of command, not of project.
+ *
  * The repository is not the website. Alongside the pages it holds the
  * database migrations, the Edge Functions, the test suite and the
  * owner's notes -- and publishing a directory means publishing every
@@ -16,7 +20,7 @@
  * There is no build step and no dependency -- this only copies -- so it
  * runs the same on a Windows laptop and in Netlify's Linux image.
  *
- *   node netlify-build.mjs
+ *   node build-site.mjs
  */
 import { cp, mkdir, rm, readdir, stat } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
@@ -40,20 +44,32 @@ await mkdir(dist, { recursive: true });
 
 const pages = (await readdir(root)).filter((f) => f.endsWith('.html'));
 if (!pages.includes('index.html')) {
-  console.error('netlify-build: no index.html at the repository root');
+  console.error('build-site: no index.html at the repository root');
   process.exit(1);
 }
 
 for (const page of pages) await cp(join(root, page), join(dist, page));
 
+/* Cloudflare Pages reads _headers from the root of the published
+   directory, so it has to be copied in rather than left behind. The
+   headers are security and caching rules, not decoration: losing this
+   file silently would put the stale-module bug back. */
+try {
+  await cp(join(root, '_headers'), join(dist, '_headers'));
+} catch {
+  console.error('build-site: _headers is missing — the site would deploy '
+    + 'without its security and caching rules');
+  process.exit(1);
+}
+
 for (const dir of DIRS) {
   try {
     if (!(await stat(join(root, dir))).isDirectory()) throw new Error('not a directory');
   } catch {
-    console.error(`netlify-build: ${dir}/ is missing — the site would deploy broken`);
+    console.error(`build-site: ${dir}/ is missing — the site would deploy broken`);
     process.exit(1);
   }
   await cp(join(root, dir), join(dist, dir), { recursive: true });
 }
 
-console.log(`netlify-build: ${pages.length} pages + ${DIRS.join(', ')} -> dist/`);
+console.log(`build-site: ${pages.length} pages + _headers + ${DIRS.join(', ')} -> dist/`);

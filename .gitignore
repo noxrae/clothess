@@ -31,3 +31,6 @@ npm-debug.log*
 
 # Supabase CLI local state (may hold connection strings)
 supabase/.temp/
+
+# Local Netlify folder
+.netlify

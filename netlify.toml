@@ -3,10 +3,13 @@
 # There is no framework and nothing to compile. The "build" only copies
 # the public pages into dist/, because the repository holds things the
 # website should not serve -- migrations, Edge Functions, tests, the
-# owner's notes. See netlify-build.mjs.
+# owner's notes. See build-site.mjs.
+#
+# Kept as a fallback host. The live site is on Cloudflare Pages, whose
+# equivalent rules are in _headers -- change one, change the other.
 
 [build]
-  command = "node netlify-build.mjs"
+  command = "node build-site.mjs"
   publish = "dist"
 
 # ---------------------------------------------------------------- #
