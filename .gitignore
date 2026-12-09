@@ -34,3 +34,9 @@ supabase/.temp/
 
 # Local Netlify folder
 .netlify
+
+# Vendor agent-skill docs dropped in by `netlify init`. Not ours, 436 KB
+# of someone else's documentation, and about a host this shop is leaving.
+# Left on disk for whatever CLI wants them; kept out of the repository.
+.agents/
+.netlify/
