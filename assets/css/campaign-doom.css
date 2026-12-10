@@ -169,7 +169,7 @@
   display: inline-flex; align-items: center; gap: 20px;
   margin: 0 0 16px; padding: 0;
   background: none; color: var(--d-mute);
-  font-size: 11px; letter-spacing: .48em; text-transform: uppercase; font-weight: 400;
+  font-size: 12.5px; letter-spacing: .48em; text-transform: uppercase; font-weight: 400;
   border-radius: 0;
 }
 .theme-doom .cmp__badge::before,
@@ -320,7 +320,7 @@
 }
 .theme-doom .cmp__blurb {
   margin: 14px 0 0; max-width: 56ch;
-  font-size: 13px; line-height: 1.75; color: var(--d-mute);
+  font-size: 14.5px; line-height: 1.75; color: var(--d-mute);
 }
 
 /* ---- countdown ---- */
@@ -347,7 +347,7 @@
 }
 .theme-doom .cmp__cd-l {
   display: block; margin: 7px 0 0;
-  font-size: 9px; letter-spacing: .26em; text-transform: uppercase;
+  font-size: 10.5px; letter-spacing: .26em; text-transform: uppercase;
   color: var(--d-faint);
 }
 
@@ -356,7 +356,7 @@
   display: inline-flex; align-items: center; gap: 14px;
   position: relative;
   margin-top: 24px; padding: 17px 36px;
-  font-size: 12px; font-weight: 500; letter-spacing: .24em; text-transform: uppercase;
+  font-size: 13.5px; font-weight: 500; letter-spacing: .24em; text-transform: uppercase;
   color: var(--d-ink);
   background: linear-gradient(180deg, rgba(29,92,59,.34), rgba(10,18,12,.6));
   border: 1px solid var(--d-line-2);
@@ -392,7 +392,7 @@
 .theme-doom .cmp__rule {
   display: flex; align-items: center; gap: 26px;
   max-width: 1280px; margin: 0 auto 36px; padding: 0 40px;
-  font-size: 10px; letter-spacing: .44em; text-transform: uppercase;
+  font-size: 11.5px; letter-spacing: .44em; text-transform: uppercase;
   color: var(--d-mute);
 }
 .theme-doom .cmp__rule::before,
@@ -459,22 +459,22 @@
 }
 .theme-doom .cmp__chapter-title {
   font-family: var(--font-ui--family, 'Jost', system-ui, sans-serif);
-  font-style: normal; font-weight: 600; font-size: 15px; color: #fff;
+  font-style: normal; font-weight: 600; font-size: 16px; color: #fff;
   letter-spacing: .2em; text-transform: uppercase; line-height: 1.3;
 }
 .theme-doom .cmp__chapter-tag {
-  font-size: 10px; letter-spacing: .18em; text-transform: uppercase;
+  font-size: 11.5px; letter-spacing: .18em; text-transform: uppercase;
   color: var(--d-mute); line-height: 1.6;
 }
 .theme-doom .cmp__chapter-n {
-  font-size: 9px; letter-spacing: .24em; text-transform: uppercase; color: var(--d-faint);
+  font-size: 10.5px; letter-spacing: .24em; text-transform: uppercase; color: var(--d-faint);
 }
 /* The way in, drawn as a button rather than as a line of green text.
    It is still one link -- the whole card -- so this is a signpost, not
    a second target to miss. */
 .theme-doom .cmp__chapter-cta {
   margin-top: 14px; padding: 10px 20px;
-  font-size: 9px; letter-spacing: .22em; text-transform: uppercase;
+  font-size: 10.5px; letter-spacing: .22em; text-transform: uppercase;
   color: var(--d-ink);
   border: 1px solid var(--d-line-2);
   background: rgba(10,18,12,.6);
@@ -524,12 +524,12 @@
 .theme-doom .price__was { color: var(--d-faint); }
 
 .theme-doom .cmp__none {
-  padding: 56px 40px; text-align: center; font-size: 13px; color: var(--d-mute);
+  padding: 56px 40px; text-align: center; font-size: 14.5px; color: var(--d-mute);
 }
 .theme-doom .cmp__note {
   max-width: 1280px; margin: 0 auto; padding: 24px 40px 72px;
   border-top: 1px solid var(--d-line);
-  font-size: 11px; line-height: 1.8; color: var(--d-faint);
+  font-size: 12.5px; line-height: 1.8; color: var(--d-faint);
 }
 
 /* ---- the states the page can end in, wearing the dark ---- */
@@ -555,7 +555,7 @@
   .theme-doom .cmp__chapter { padding: 16px 12px 18px; }
   .theme-doom .cmp__chapter-img img,
   .theme-doom .cmp__chapter-img.is-empty { height: 150px; }
-  .theme-doom .cmp__chapter-title { font-size: 12px; letter-spacing: .16em; }
+  .theme-doom .cmp__chapter-title { font-size: 13.5px; letter-spacing: .16em; }
   .theme-doom .cmp__rule,
   .theme-doom .grid,
   .theme-doom .cmp__note { padding-left: 20px; padding-right: 20px; }
@@ -565,7 +565,7 @@
   .theme-doom .cmp__cd-cell {
     flex: 1 1 0; min-width: 0; padding: 11px 4px 9px;
   }
-  .theme-doom .cmp__cd-n { font-size: 22px; }
+  .theme-doom .cmp__cd-n { font-size: 23px; }
   .theme-doom .cmp__cd-l { letter-spacing: .18em; }
   .theme-doom .cmp__chapter { min-height: 0; }
 }
@@ -1214,18 +1214,18 @@
 }
 .theme-doom .card__type {
   order: 2;
-  font-size: 9px; letter-spacing: .26em;
+  font-size: 10.5px; letter-spacing: .26em;
   color: var(--d-green);
 }
 .theme-doom .card__name {
   order: 1;
   font-family: var(--font-ui--family, 'Jost', system-ui, sans-serif);
   font-style: normal; font-weight: 700;
-  font-size: 15px; letter-spacing: .1em; text-transform: uppercase;
+  font-size: 16px; letter-spacing: .1em; text-transform: uppercase;
   line-height: 1.2;
   color: #f1f8f3;
 }
-.theme-doom .card__price { order: 3; margin-top: 3px; font-size: 13px; }
+.theme-doom .card__price { order: 3; margin-top: 3px; font-size: 14.5px; }
 
 /* The button. It is drawn, not written into the markup: the whole
    card is already one link, so a second focusable control inside it
@@ -1235,7 +1235,7 @@
   content: 'Shop now \2192';
   display: block; margin: 14px 10px 0; padding: 10px 8px;
   font-family: var(--font-ui--family, 'Jost', system-ui, sans-serif);
-  font-size: 10px; letter-spacing: .2em; text-transform: uppercase;
+  font-size: 11.5px; letter-spacing: .2em; text-transform: uppercase;
   text-align: center; color: #cfe6d9;
   border: 1px solid rgba(120,214,158,.4);
   border-radius: 4px;
@@ -1334,7 +1334,7 @@
 .theme-doom .cmp__outro-eyebrow {
   display: inline-flex; align-items: center; gap: 18px;
   margin: 0 0 14px;
-  font-size: 10px; letter-spacing: .46em; text-transform: uppercase;
+  font-size: 11.5px; letter-spacing: .46em; text-transform: uppercase;
   color: #dcebe2;
   text-shadow: 0 1px 12px rgba(0,0,0,.9);
 }
@@ -1564,13 +1564,13 @@
     radial-gradient(ellipse 36% 30% at 50% 38%, rgba(196,255,222,.09), transparent 74%),
     #060c08;
 }
-.theme-doom .card__name { font-size: 17px; letter-spacing: .12em; }
+.theme-doom .card__name { font-size: 18px; letter-spacing: .12em; }
 .theme-doom .card__type { letter-spacing: .28em; }
 
 .theme-doom .card__link::after {
   margin: 16px 4px 0;
   padding: 13px 8px;
-  font-size: 10.5px;
+  font-size: 12px;
   letter-spacing: .22em;
   border-radius: 6px;
   border-color: rgba(120,214,158,.55);

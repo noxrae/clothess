@@ -27,7 +27,7 @@
   line-height: 1;
 }
 
-.bag-note { font-size: 12px; color: #666; line-height: 1.5; }
+.bag-note { font-size: 13.5px; color: #666; line-height: 1.5; }
 
 .bag-row {
   display: grid;
@@ -38,18 +38,18 @@
   border-bottom: 1px solid #ddd;
 }
 .bag-row img { width: 60px; height: 80px; object-fit: contain; }
-.bag-row h3 { font-size: 14px; font-weight: 400; margin: 0 0 8px; }
-.bag-row p { font-size: 12px; margin: 0 0 8px; }
-.bag-row a { font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
+.bag-row h3 { font-size: 15.5px; font-weight: 400; margin: 0 0 8px; }
+.bag-row p { font-size: 13.5px; margin: 0 0 8px; }
+.bag-row a { font-size: 13.5px; text-decoration: underline; text-underline-offset: 3px; }
 .bag-remove {
-  font-size: 20px;
+  font-size: 21px;
   padding: 12px;
   background: none; border: 0;
   cursor: pointer;
   line-height: 1;
 }
 
-#bag-total { text-align: right; font-size: 15px; padding: 12px 0; margin: 0; }
+#bag-total { text-align: right; font-size: 16px; padding: 12px 0; margin: 0; }
 
 /* The bag dialog's two real actions. Checkout is the one being asked
    for; View bag is for changing quantities first. */
@@ -58,7 +58,7 @@
 
 .bag-cta, .bag-view {
   display: block; text-align: center; text-decoration: none;
-  padding: 15px 20px; font-size: 13px; letter-spacing: .06em;
+  padding: 15px 20px; font-size: 14.5px; letter-spacing: .06em;
   text-transform: uppercase; cursor: pointer;
   transition: background .18s ease, color .18s ease;
 }
@@ -76,7 +76,7 @@
   background: #151413;
   color: #fff;
   padding: 12px 20px;
-  font-size: 12px;
+  font-size: 13.5px;
   z-index: 2147483002;
   opacity: 0;
   transition: opacity .25s;

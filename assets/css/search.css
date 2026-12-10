@@ -77,7 +77,7 @@
   flex: 0 0 auto;
   min-width: 40px; min-height: 40px;
   background: none; border: 0; cursor: pointer;
-  font-size: 24px; line-height: 1; color: #66625c;
+  font-size: 25px; line-height: 1; color: #66625c;
   transition: color .25s;
 }
 .srch__close:hover { color: #151413; }
@@ -86,7 +86,7 @@
 
 .srch__busy, .srch__none {
   margin: 0; padding: 22px 0 18px;
-  font-size: 13px; line-height: 1.7; color: #66625c;
+  font-size: 14.5px; line-height: 1.7; color: #66625c;
 }
 .srch__none a { text-decoration: underline; text-underline-offset: 3px; }
 
@@ -104,28 +104,28 @@
 }
 .srch__hit-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .srch__hit-type {
-  font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: #66625c;
+  font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase; color: #66625c;
 }
 .srch__hit-name {
-  font-size: 14px; line-height: 1.35;
+  font-size: 15.5px; line-height: 1.35;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .srch__hit-price {
   margin-left: auto; flex: 0 0 auto; text-align: right;
-  font-size: 13px; font-variant-numeric: tabular-nums;
+  font-size: 14.5px; font-variant-numeric: tabular-nums;
 }
 .srch__hit-price s { color: #66625c; font-size: .88em; margin-left: 5px; }
 .srch__now { color: #8a1c1c; font-weight: 500; }
 .srch__hit-sold {
   display: block; margin-top: 3px;
-  font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: #a12b20;
+  font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: #a12b20;
 }
 
 .srch__all {
   display: flex; align-items: center; gap: 8px;
   padding: 16px 0 6px; margin-top: 6px;
   border-top: 1px solid var(--line, #e7e2da);
-  font-size: 11px; letter-spacing: .14em; text-transform: uppercase;
+  font-size: 12.5px; letter-spacing: .14em; text-transform: uppercase;
 }
 .srch__all:hover { text-decoration: underline; text-underline-offset: 4px; }
 
@@ -136,7 +136,7 @@
   .srch__inner { padding: 0 18px 10px; }
   .srch__form { padding: 16px 0 13px; gap: 10px; }
   .srch.is-open { max-height: calc(100vh - 68px); }
-  .srch__hit-price { font-size: 12px; }
+  .srch__hit-price { font-size: 13.5px; }
 }
 
 /* ==================================================================
