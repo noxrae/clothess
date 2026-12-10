@@ -93,25 +93,45 @@ const bagOf = (page) => page.evaluate(() => {
   /* ---------- one size out of stock ---------- */
   {
     const page = await open(browser, SLUG, (v, i) => { if (i === 0) v.stock_quantity = 0; });
-    const sizes = await page.$$eval('.size', (els) => els.map((e) => ({
-      label: e.textContent, disabled: e.disabled,
+    const sizes = await page.$$eval('.size', (els) => els.map((e, i) => ({
+      i, label: e.textContent, disabled: e.disabled,
       aria: e.getAttribute('aria-disabled'),
       line: getComputedStyle(e).textDecorationLine })));
-    const out = sizes[0];
-    out && out.disabled ? ok('the sold-out size is frozen (' + out.label + ')')
-                        : bad('the sold-out size is still clickable: ' + JSON.stringify(out));
+
+    /* Which button the zeroed variant turns into is not ours to assume.
+       The rewrite above empties the first variant in the PostgREST reply,
+       but the buttons are built by sizeModel in option-value order, and
+       PostgREST returns rows in no particular order at all -- editing a
+       row in the admin moves it physically and reorders the reply. The
+       two orders lined up by luck until a stock edit separated them, and
+       the test failed on a shop whose gating was working correctly.
+
+       So assert the property instead of the position: exactly one size
+       is frozen, and that one -- whichever it turns out to be -- is the
+       one that must look gone and refuse to be chosen. */
+    const frozen = sizes.filter((s) => s.disabled);
+    const out = frozen[0];
+
+    frozen.length === 1
+      ? ok('exactly one size is frozen (' + out.label.trim() + ')')
+      : bad('expected one frozen size, found ' + frozen.length + ': ' + JSON.stringify(sizes));
     out && /line-through/.test(out.line || '')
       ? ok('and it reads as gone, not merely unchosen')
       : bad('the sold-out size looks the same as an unchosen one: ' + JSON.stringify(out));
-    sizes.slice(1).every((s) => !s.disabled)
+    out && sizes.length > frozen.length && sizes.every((s) => s.disabled === (s.i === out.i))
       ? ok('the sizes that do have stock are still choosable')
       : bad('a size with stock was frozen too: ' + JSON.stringify(sizes));
 
     /* clicking it must do nothing at all */
-    await page.$eval('.size', (e) => e.click());
-    await page.waitForTimeout(300);
-    const picked = await page.$eval('.size', (e) => e.getAttribute('aria-pressed'));
-    picked === 'false' ? ok('clicking it selects nothing') : bad('the frozen size got selected');
+    if (out) {
+      const at = (idx) => page.evaluate(
+        (i) => document.querySelectorAll('.size')[i].getAttribute('aria-pressed'), idx);
+      await page.evaluate((i) => document.querySelectorAll('.size')[i].click(), out.i);
+      await page.waitForTimeout(300);
+      (await at(out.i)) === 'false'
+        ? ok('clicking it selects nothing')
+        : bad('the frozen size got selected');
+    }
 
     await page.click('.pdp__add');
     await page.waitForTimeout(500);
