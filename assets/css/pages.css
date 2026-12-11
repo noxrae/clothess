@@ -350,6 +350,15 @@
 .qty__btn:hover { background: color-mix(in srgb, #151413 6%, transparent); }
 .qty__val { min-width: 32px; text-align: center; font-size: 13.5px; font-variant-numeric: tabular-nums; }
 
+/* Why the + stopped: either the stock ran out or the per-line limit
+   did. Shown beside the stepper rather than as an error, because
+   neither is a mistake the shopper made. */
+.cart__cap { display: block; margin-top: 4px; font-size: 12.5px; color: #66625c; }
+
+/* A disabled stepper button must still read as a button, not vanish. */
+.qty__btn:disabled { opacity: .35; cursor: default; }
+.qty__btn:disabled:hover { background: none; }
+
 .cart__empty { padding: 48px 0; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .cart__empty p { margin: 0; font-size: 16px; }
 .cart__empty .btn { margin-top: 12px; }

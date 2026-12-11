@@ -23,7 +23,21 @@
     var money = bag.money;
 
     function render() {
-      var entries = bag.entries();
+      /* Only the entries this page can actually draw. A size the admin
+         has since deleted still sits in storage, and counting it left
+         the cart with no rows at all but a live Summary offering
+         checkout for the shipping alone -- ₹99 of nothing.
+
+         If the catalog cannot be read, lookup throws; that means "we
+         cannot tell yet", not "the bag is empty", so every entry is
+         kept. Telling a shopper their bag is empty because a request
+         was slow would be the worse mistake. */
+      var entries;
+      try {
+        entries = bag.entries().filter(function (e) { return Boolean(bag.lookup(e.id)); });
+      } catch (e) {
+        entries = bag.entries();
+      }
       list.textContent = '';
 
       if (!entries.length) {
@@ -113,6 +127,22 @@
         qty.appendChild(val);
         qty.appendChild(plus);
         info.appendChild(qty);
+
+        /* Stop the stepper where the stock stops, and say so. Letting it
+           climb to 20 over five in stock only moved the disappointment
+           to checkout, after the shopper had typed an address. The limit
+           of 20 a line is a shop rule rather than a shortage, so that
+           one is stated differently. */
+        var cap = bag.capFor(entry.id);
+        if (entry.quantity >= cap) {
+          plus.disabled = true;
+          var note = d.createElement('span');
+          note.className = 'cart__cap';
+          note.textContent = cap < bag.maxPerLine
+            ? 'Only ' + cap + ' left'
+            : 'Up to ' + bag.maxPerLine + ' per piece';
+          info.appendChild(note);
+        }
 
         row.appendChild(info);
 

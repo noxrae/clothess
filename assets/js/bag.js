@@ -117,8 +117,23 @@
   }
 
   /* ---------- counter ---------- */
+  /* The entries the cart would actually be able to draw.
+
+     A size the admin has since deleted still sits in localStorage, and
+     counting it left the header promising "2" over a cart that said
+     the bag was empty. It is only safe to leave such an entry out once
+     the catalog is actually in: before that nothing resolves, and
+     filtering on an empty index would paint 0 on every first load and
+     then correct itself. So an unreadable catalog means count
+     everything, which is exactly the old behaviour. */
+  function countable() {
+    try { loadCatalog(); } catch (e) { return entries; }
+    if (!variantIndex) return entries;
+    return entries.filter(function (e) { return Boolean(variantIndex[e.id]); });
+  }
+
   function renderCount() {
-    var n = entries.reduce(function (s, e) { return s + e.quantity; }, 0);
+    var n = countable().reduce(function (s, e) { return s + e.quantity; }, 0);
     Array.prototype.forEach.call(d.querySelectorAll('[data-cart-count]'), function (el) {
       el.textContent = String(n);
     });
@@ -140,10 +155,11 @@
       for (var i = 0; i < entries.length; i++) {
         if (entries[i].id === req.id) { found = entries[i]; break; }
       }
+      var cap = capFor(req.id);
       if (found) {
-        found.quantity = Math.min(MAX_QTY, found.quantity + qty);
+        found.quantity = Math.min(cap, found.quantity + qty);
       } else if (entries.length < MAX_ENTRIES) {
-        entries.push({ id: req.id, quantity: Math.min(MAX_QTY, qty) });
+        entries.push({ id: req.id, quantity: Math.min(cap, qty) });
       }
     });
 
@@ -166,11 +182,32 @@
     toast(list.length > 1 ? 'Look saved to your styling bag' : 'Piece saved to your styling bag');
   }
 
+  /* How many of a size the bag will hold: the per-line limit, or the
+     stock behind it when that is lower.
+
+     The server is still the authority -- create_pending_order prices
+     and checks stock again, and two shoppers can always want the same
+     last piece. The point here is that the shopper finds out while
+     they are looking at the stepper, instead of being refused at
+     checkout after filling in an address.
+
+     A catalog that has not loaded, or an older remembered item from
+     before stock was carried, leaves `s` undefined; that falls back to
+     MAX_QTY rather than to zero, because guessing low here would
+     refuse to sell something that is actually in stock. */
+  function capFor(id) {
+    var hit = variantIndex && variantIndex[id];
+    var stock = hit && hit.variant && Number(hit.variant.s);
+    if (!isFinite(stock) || stock <= 0) return MAX_QTY;
+    return Math.min(MAX_QTY, stock);
+  }
+
   /* Set an exact quantity; 0 or less removes the entry. */
   function setQuantity(id, qty) {
     qty = Math.floor(qty);
     if (!Number.isSafeInteger(qty) || qty <= 0) { remove(id); return; }
-    qty = Math.min(MAX_QTY, qty);
+    try { loadCatalog(); } catch (e) { /* cap falls back to MAX_QTY */ }
+    qty = Math.min(capFor(id), qty);
     entries.forEach(function (e) { if (e.id === id) e.quantity = qty; });
     write(entries);
     renderCount();
@@ -391,6 +428,13 @@
     setQuantity: setQuantity,
     watch: watch,
     lookup: function (id) { loadCatalog(); return variantIndex[id] || null; },
+    /* The cart draws its stepper against the same ceiling the bag
+       enforces, rather than keeping a second copy of the number. */
+    capFor: function (id) {
+      try { loadCatalog(); } catch (e) { /* fall back to MAX_QTY */ }
+      return capFor(id);
+    },
+    maxPerLine: MAX_QTY,
     exportBag: exportBag,
     money: money
   };

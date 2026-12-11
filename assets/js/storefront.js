@@ -127,9 +127,15 @@ export function productToItem(p) {
     sizes: sm.sizes.map((s) => s.value),
     /* `p` is the size's own price. The bag quotes from it, so a
        product whose sizes are priced apart is quoted correctly rather
-       than at whichever one the headline happened to pick. */
+       than at whichever one the headline happened to pick.
+
+       `s` is how many of that size are left. The bag needs it to stop
+       the stepper above what the shop can actually send: without it
+       the cart happily counted to 20 and the shopper only found out at
+       checkout, when the server refused the order. */
     variants: sm.sizes.map((s) => ({
-      id: s.variantId, a: s.available, o: [s.value], uuid: s.variantId, p: s.price
+      id: s.variantId, a: s.available, o: [s.value], uuid: s.variantId,
+      p: s.price, s: Number(s.stock) || 0
     })),
     url: 'product.html?slug=' + encodeURIComponent(p.slug)
   };

@@ -12,8 +12,16 @@
    products.base_price and their variants carry no price at all, so a
    returning shopper's remembered bag would go on quoting the old,
    wrong figure until the catalog happened to be re-read. A new key
-   throws them away once; they are re-remembered correctly. */
-const KEY = 'purestance-catalog-cache-v2';
+   throws them away once; they are re-remembered correctly.
+
+   v3 does the same for stock. A v2 item's variants carry no `s`, so
+   the cart could not tell five left from twenty and went on letting
+   the stepper climb past the stock for a returning shopper until the
+   catalog was re-read. The fallback for a missing `s` is deliberately
+   the old ceiling rather than zero -- it must never refuse to sell
+   something that is in stock -- which is precisely why the stale
+   entries have to be discarded rather than tolerated. */
+const KEY = 'purestance-catalog-cache-v3';
 const MAX = 40;
 
 export function ensureCatalog() {
