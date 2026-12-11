@@ -5,8 +5,20 @@
 # website should not serve -- migrations, Edge Functions, tests, the
 # owner's notes. See build-site.mjs.
 #
-# Kept as a fallback host. The live site is on Cloudflare Pages, whose
-# equivalent rules are in _headers -- change one, change the other.
+# This is the live host. purestance.fit is served by the Netlify site
+# "purestance-store" (project c17b8a24), and answers Server: Netlify.
+#
+# An earlier version of this comment said the live site was on
+# Cloudflare Pages. It is not, and believing it cost an afternoon:
+# the site had silently stopped deploying and the search started at
+# the wrong host. If that ever changes, change this line with it.
+#
+# _headers carries the same rules in the format Cloudflare Pages reads.
+# Netlify honours it too, so the two stay in step -- change one, change
+# the other.
+#
+# What is actually live is answered by /version.json, which the build
+# stamps with the commit it came from.
 
 [build]
   command = "node build-site.mjs"
