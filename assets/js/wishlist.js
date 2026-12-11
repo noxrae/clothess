@@ -5,6 +5,7 @@
 import { wishlist } from './db.js';
 import { currentUser } from './sb.js';
 import { h } from './dom.js';
+import { accountHrefBackHere } from './safe-next.js';
 
 const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3 5 6.4 5c2 0 3.4 1.1 4.1 2.3h3C14.2 6.1 15.600 5 17.600 5 21 5 22.800 8.600 21.500 11.800 19.500 16.400 12 21 12 21z" stroke-linejoin="round"/></svg>';
 
@@ -36,7 +37,7 @@ export async function mountWishlistButton(host, productId) {
   btn.addEventListener('click', async () => {
     msg.replaceChildren();
     if (!user) {
-      const a = h('a', null, 'Sign in', { href: 'account.html' });
+      const a = h('a', null, 'Sign in', { href: accountHrefBackHere() });
       msg.append(a, ' to save pieces to your account.');
       return;
     }

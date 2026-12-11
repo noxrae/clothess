@@ -10,6 +10,7 @@
 import { myOrders } from './db.js';
 import { currentUser } from './sb.js';
 import { money } from './config.js';
+import { accountHrefBackHere } from './safe-next.js';
 import { safeSrc, showState, showError } from './storefront.js';
 import { h } from './dom.js';
 
@@ -37,7 +38,7 @@ function signInPrompt() {
   showState(host, {
     title: 'Sign in to view this order',
     text: 'Orders are private to the account that placed them.',
-    action: { label: 'Sign in', href: 'account.html' }
+    action: { label: 'Sign in', href: accountHrefBackHere() }
   });
 }
 

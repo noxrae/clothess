@@ -54,3 +54,23 @@ export function safeNext(raw, opts) {
   const re = opts && opts.allowAdmin ? ADMIN_PAGE : PAGE;
   return re.test(v) ? v : null;
 }
+
+/**
+ * A sign-in link that comes back to where the shopper is standing.
+ *
+ * Prompts like "Sign in to save this piece" used to point at a bare
+ * account.html, so signing in landed on the account page and the
+ * product -- the whole reason they signed in -- was gone.
+ *
+ * Built through the same allow-list rather than beside it, so a page
+ * this cannot express (a host rewriting away the .html, say) returns
+ * the plain link instead of an address that would be refused on
+ * arrival anyway.
+ *
+ * @returns {string} 'account.html' or 'account.html?next=<page>'
+ */
+export function accountHrefBackHere() {
+  const here = location.pathname.replace(/^.*\//, '') + location.search;
+  const ok = safeNext(here);
+  return ok ? `account.html?next=${encodeURIComponent(ok)}` : 'account.html';
+}
