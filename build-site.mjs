@@ -120,19 +120,25 @@ async function rows(path, label) {
   }
 }
 
+/* The fifth field is the query parameter the page itself reads. It is
+   not always "slug": campaign.js takes ?sale=, and writing ?slug= for
+   it sent every crawler, and anyone following a search result, to a
+   page that answered "No sale chosen". A sitemap full of dead links is
+   worse than a short one, so the name is carried here beside the page
+   rather than assumed. */
 const sources = [
-  ['product.html', 'products?select=slug,updated_at&status=eq.active', 'products', '0.8'],
-  ['campaign.html', 'campaigns?select=slug,updated_at&state=eq.live', 'campaigns', '0.7'],
-  ['look.html', 'looks?select=slug,updated_at&is_published=is.true', 'looks', '0.6'],
-  ['page.html', 'pages?select=slug,updated_at&is_published=is.true', 'pages', '0.3']
+  ['product.html', 'products?select=slug,updated_at&status=eq.active', 'products', '0.8', 'slug'],
+  ['campaign.html', 'campaigns?select=slug,updated_at&state=eq.live', 'campaigns', '0.7', 'sale'],
+  ['look.html', 'looks?select=slug,updated_at&is_published=is.true', 'looks', '0.6', 'slug'],
+  ['page.html', 'pages?select=slug,updated_at&is_published=is.true', 'pages', '0.3', 'slug']
 ];
 
 const urls = [...STATIC];
-for (const [page, query, label, priority] of sources) {
+for (const [page, query, label, priority, param] of sources) {
   for (const r of await rows(query, label)) {
     if (!r || !r.slug) continue;
     urls.push({
-      loc: `/${page}?slug=${encodeURIComponent(r.slug)}`,
+      loc: `/${page}?${param}=${encodeURIComponent(r.slug)}`,
       lastmod: r.updated_at ? String(r.updated_at).slice(0, 10) : null,
       changefreq: 'weekly',
       priority
