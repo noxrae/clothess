@@ -85,6 +85,42 @@ await cp(join(root, 'robots.txt'), join(dist, 'robots.txt'));
    live site, which is the bug it was added to fix. */
 await cp(join(root, 'favicon.ico'), join(dist, 'favicon.ico'));
 
+/* ------------------------------------------------------------------
+   What is actually live.
+
+   The repository being right is not the same as the site being right,
+   and there was no way to tell the two apart from outside. A site that
+   had quietly stopped deploying served perfectly valid old pages, and
+   the only way to notice was to guess at a file that should exist and
+   watch it 404 -- which is how eleven commits, one of them a security
+   fix, sat undeployed without anyone seeing it.
+
+   So the build says what it built. `curl https://<site>/version.json`
+   now answers the question in one request.
+
+   The commit comes from the host's own environment where there is one
+   (Netlify sets COMMIT_REF, Cloudflare Pages CF_PAGES_COMMIT_SHA) and
+   falls back to asking git. If none of them answer, the stamp still
+   goes out saying "unknown" rather than failing a build over a label.
+------------------------------------------------------------------- */
+async function commitRef() {
+  const fromHost = process.env.COMMIT_REF || process.env.CF_PAGES_COMMIT_SHA;
+  if (fromHost) return fromHost;
+  try {
+    const { execFile } = await import('node:child_process');
+    const { promisify } = await import('node:util');
+    const { stdout } = await promisify(execFile)('git', ['rev-parse', 'HEAD'], { cwd: root });
+    return stdout.trim();
+  } catch {
+    return 'unknown';
+  }
+}
+
+await writeFile(join(dist, 'version.json'), JSON.stringify({
+  commit: await commitRef(),
+  built_at: new Date().toISOString()
+}, null, 2) + '\n');
+
 /* One place says where the shop lives, and it is the same line the
    browser reads, so a canonical link and a sitemap entry can never
    drift apart. Read rather than imported: this script has no bundler

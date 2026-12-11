@@ -41,6 +41,15 @@ const adminPages = fs.readdirSync(path.join(root, 'admin')).filter((f) => f.ends
     ? ok('apple-touch-icon.png exists')
     : bad('apple-touch-icon.png is missing');
 
+  /* ---- the build says what it built ----
+     A repository that is right is not a site that is right. Without a
+     stamp the only way to tell what is live is to guess at a file that
+     should exist and watch it 404, which is how a stale deploy hid a
+     security fix for eleven commits. */
+  build.includes("'version.json'")
+    ? ok('build-site.mjs stamps dist/version.json')
+    : bad('build-site.mjs writes no version stamp — what is live stays unknowable');
+
   /* ---- every page points at it ---- */
   const missing = [];
   pages.forEach((f) => {
