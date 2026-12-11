@@ -87,6 +87,11 @@
           li.hidden = true;
           li.setAttribute('data-when', link.when);
         }
+        /* A category link stays visible until something establishes
+           the category is empty -- the opposite way round to `when`,
+           because a failed lookup should leave the shop's own aisles
+           listed rather than strip them all out. */
+        if (link.category) li.setAttribute('data-category', link.category);
         ul.appendChild(li);
       });
       c.appendChild(ul);

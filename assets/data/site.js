@@ -33,11 +33,16 @@
         title: 'Shop',
         links: [
           { label: 'All pieces', href: 'shop.html' },
-          { label: 'Sweatshirts', href: 'shop.html?category=sweatshirt' },
-          { label: 'Hoodies', href: 'shop.html?category=hoodie' },
-          { label: 'Jackets', href: 'shop.html?category=embroidery-jacket' },
-          { label: 'Jeans', href: 'shop.html?category=embroidery-jeans' },
-          { label: 'Accessories', href: 'shop.html?category=accessories' }
+          /* `category` names the slug behind the link. category-links.js
+             takes the ones with nothing in them back out: a footer that
+             offers Jackets and then answers "No pieces match" reads as a
+             broken shop rather than an empty shelf. They come back on
+             their own as soon as the category has a piece in it. */
+          { label: 'Sweatshirts', href: 'shop.html?category=sweatshirt', category: 'sweatshirt' },
+          { label: 'Hoodies', href: 'shop.html?category=hoodie', category: 'hoodie' },
+          { label: 'Jackets', href: 'shop.html?category=embroidery-jacket', category: 'embroidery-jacket' },
+          { label: 'Jeans', href: 'shop.html?category=embroidery-jeans', category: 'embroidery-jeans' },
+          { label: 'Accessories', href: 'shop.html?category=accessories', category: 'accessories' }
         ]
       },
       {

@@ -201,11 +201,18 @@
       /* ---- head ---- */
       var head = el('div', 'rw__head');
       var intro = el('div', 'rw__intro');
-      var h2 = el('h2', 'rw__title');
-      h2.textContent = this.copy.title || 'Try the Look.';
+      /* An h1, not an h2. This is the home page's leading heading --
+         the largest type on it -- and the page had no h1 at all while
+         the runway was showing, so a screen reader's heading list and
+         every indexer started the document at level 2. The only other
+         h1 on the page is the empty state's, and runway-data.js hides
+         this whole section before revealing that one, so exactly one
+         is present in either state. */
+      var h1 = el('h1', 'rw__title');
+      h1.textContent = this.copy.title || 'Try the Look.';
       var sub = el('p', 'rw__sub');
       sub.textContent = this.copy.sub || 'Six looks, styled head to toe. Tap a pin to see the piece.';
-      intro.appendChild(h2);
+      intro.appendChild(h1);
       intro.appendChild(sub);
       head.appendChild(intro);
       var live = el('span', 'rw__sr', {

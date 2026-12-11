@@ -77,6 +77,14 @@ for (const dir of DIRS) {
 ------------------------------------------------------------------- */
 await cp(join(root, 'robots.txt'), join(dist, 'robots.txt'));
 
+/* The favicon has to sit at the root of the site, not under assets/,
+   because a browser that is given no <link rel="icon"> -- an RSS
+   reader, a link preview, an old Safari -- asks for /favicon.ico and
+   nothing else. Only *.html is copied from the root above, so without
+   this line the file would exist in the repository and 404 on the
+   live site, which is the bug it was added to fix. */
+await cp(join(root, 'favicon.ico'), join(dist, 'favicon.ico'));
+
 /* One place says where the shop lives, and it is the same line the
    browser reads, so a canonical link and a sitemap entry can never
    drift apart. Read rather than imported: this script has no bundler

@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <meta name="theme-color" content="#ffffff">
 <title>Account | Purestance</title>
 <meta name="description" content="Your account, orders, addresses, sizing, shipping and care.">
@@ -139,8 +141,8 @@
           <h2 class="section-title">Your details</h2>
           <form class="form" id="profile-form" style="margin-bottom:56px">
             <div class="acct-grid2">
-              <label class="field"><span>Name</span><input type="text" name="full_name" autocomplete="name"></label>
-              <label class="field"><span>Phone</span><input type="text" name="phone" inputmode="tel" autocomplete="tel"></label>
+              <label class="field"><span>Name</span><input type="text" name="full_name" autocomplete="name" maxlength="80"></label>
+              <label class="field"><span>Phone</span><input type="text" name="phone" inputmode="tel" autocomplete="tel" maxlength="20"><small class="field__err" id="profile-phone-err" role="status" aria-live="polite"></small></label>
             </div>
             <label class="acct-check">
               <input type="checkbox" name="marketing"> Email me about new pieces and looks
@@ -234,6 +236,7 @@
 <script type="module" src="assets/js/cart-sync.js"></script>
 <script type="module" src="assets/js/sale-sync.js"></script>
 <script type="module" src="assets/js/returns-link.js"></script>
+<script type="module" src="assets/js/category-links.js"></script>
 
 <!-- The free-delivery threshold is the admin's to set, so the sentence
      that promises it is written from the same row the cart and the
@@ -262,7 +265,7 @@ import {
   signInWithGoogle, signInWithEmailLink, sendPasswordReset, updatePassword
 } from './assets/js/sb.js';
 import { settings } from './assets/js/db.js';
-import { mountMe, mountNewsletter } from './assets/js/account-area.js';
+import { mountMe, mountNewsletter, normalisePhone } from './assets/js/account-area.js';
 import { safeNext } from './assets/js/safe-next.js';
 
 const $ = (id) => document.getElementById(id);
@@ -316,20 +319,41 @@ $('link-form').addEventListener('submit', async (e) => {
 });
 
 /* ---------------- password ---------------- */
+/* Hold the three buttons of this form while a request is in flight.
+   Double-clicking "Sign in" used to send two sign-in attempts, which
+   is two rows against the rate limit for one shopper's impatience, and
+   on "Create an account" it was two sign-ups. The whole group goes
+   quiet because they share one email and password between them. */
+const pwButtons = () => [...$('pw-form').querySelectorAll('button')];
+async function whileBusy(btn, label, work) {
+  const buttons = pwButtons();
+  if (buttons.some((b) => b.disabled)) return;      // already running
+  const was = btn.textContent;
+  buttons.forEach((b) => { b.disabled = true; });
+  btn.textContent = label;
+  try { await work(); } finally {
+    buttons.forEach((b) => { b.disabled = false; });
+    btn.textContent = was;
+  }
+}
+
 $('pw-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const email = e.target.email.value.trim();
   const password = e.target.password.value;
   if (!EMAIL_RE.test(email)) { say('Enter a valid email address.'); return; }
   if (password.length < 8) { say('Your password must be at least 8 characters.'); return; }
-  try {
-    await signIn(email, password);
-    await render();
-  } catch (err) {
-    say(/invalid login/i.test(err.message || '')
-      ? 'That email and password do not match.'
-      : (err.message || 'Could not sign in.'));
-  }
+  await whileBusy(e.submitter || $('pw-form').querySelector('[type="submit"]'),
+    'Signing in…', async () => {
+      try {
+        await signIn(email, password);
+        await render();
+      } catch (err) {
+        say(/invalid login/i.test(err.message || '')
+          ? 'That email and password do not match.'
+          : (err.message || 'Could not sign in.'));
+      }
+    });
 });
 
 $('create').addEventListener('click', async () => {
@@ -337,20 +361,31 @@ $('create').addEventListener('click', async () => {
   const password = $('pw-form').password.value;
   if (!EMAIL_RE.test(email)) { say('Enter a valid email address.'); return; }
   if (password.length < 8) { say('Choose a password of at least 8 characters.'); return; }
-  try {
-    const { session } = await signUp(email, password);
-    if (session) await render();
-    else say(`Account created. Confirm it from the email we sent to ${email}.`, false);
-  } catch (err) { say(err.message || 'Could not create the account.'); }
+  await whileBusy($('create'), 'Creating…', async () => {
+    try {
+      const { session } = await signUp(email, password);
+      if (session) { await render(); return; }
+      /* Deliberately not "Account created". Supabase answers a sign-up
+         for an address that already has an account exactly as it
+         answers a new one, so that this box cannot be used to find out
+         who is registered -- and saying "created" would both give that
+         away by its absence elsewhere and mislead someone who simply
+         forgot they had signed up before. */
+      say(`Check ${email} for a link to confirm your account. `
+        + `If you already have one, sign in instead.`, false);
+    } catch (err) { say(err.message || 'Could not create the account.'); }
+  });
 });
 
 $('forgot').addEventListener('click', async () => {
   const email = $('pw-form').email.value.trim();
   if (!EMAIL_RE.test(email)) { say('Enter your email first.'); return; }
-  try {
-    await sendPasswordReset(email);
-    say(`If an account exists for ${email}, a reset link is on its way.`, false);
-  } catch (err) { say(err.message || 'Could not send the reset link.'); }
+  await whileBusy($('forgot'), 'Sending…', async () => {
+    try {
+      await sendPasswordReset(email);
+      say(`If an account exists for ${email}, a reset link is on its way.`, false);
+    } catch (err) { say(err.message || 'Could not send the reset link.'); }
+  });
 });
 
 /* ---------------- signed in ---------------- */
@@ -362,12 +397,31 @@ $('signout').addEventListener('click', async () => {
 $('profile-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const pm = $('profile-msg');
+  const phoneErr = $('profile-phone-err');
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return;
   try {
+    /* The same rule checkout applies, from the same module. This box
+       used to save whatever was typed, so a number the shop would
+       refuse at checkout could still be stored on the account -- and
+       the order page would read it back as a delivery contact. Stored
+       in the normalised 10-digit form for the same reason. */
+    const typed = e.target.phone.value.trim();
+    const phone = typed ? normalisePhone(typed) : null;
+    if (typed && !phone) {
+      phoneErr.textContent = 'Please enter a 10-digit mobile number.';
+      e.target.phone.setAttribute('aria-invalid', 'true');
+      e.target.phone.focus();
+      pm.style.color = '#a12b20';
+      pm.textContent = 'Please correct the highlighted field.';
+      return;
+    }
+    phoneErr.textContent = '';
+    e.target.phone.removeAttribute('aria-invalid');
+
     const { error } = await sb.from('profiles').update({
       full_name: e.target.full_name.value.trim() || null,
-      phone: e.target.phone.value.trim() || null,
+      phone,
       marketing_opt_in: e.target.marketing.checked
     }).eq('id', user.id);
     if (error) throw error;
