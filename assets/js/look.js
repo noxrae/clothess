@@ -6,6 +6,13 @@ import { looks } from './db.js';
 import {
   products, esc, safeSrc, imageOf, priceHTMLFor, buildPurchase, showState, showError
 } from './storefront.js';
+import { SITE_NAME } from './config.js';
+
+/* chrome.js adds the brand to any title that lacks it, but it runs on
+   load and this page only learns the look's name after the fetch comes
+   back -- so by the time the title is set, nothing is left to add it.
+   Hence the brand goes on here, as product.js already does. */
+const titled = (name) => `${name} | ${SITE_NAME}`;
 
 const slug = new URLSearchParams(location.search).get('slug');
 const host = document.querySelector('[data-look]');
@@ -13,7 +20,7 @@ const crumb = document.querySelector('[data-crumb]');
 
 function notFound() {
   crumb.textContent = 'Not found';
-  document.title = 'Look not found';
+  document.title = titled('Look not found');
   host.removeAttribute('aria-busy');
   showState(host, {
     title: 'That look could not be found',
@@ -28,7 +35,7 @@ function hot(n, on) {
 }
 
 function render(look, entries) {
-  document.title = look.name;
+  document.title = titled(look.name);
   crumb.textContent = look.name;
   const meta = document.querySelector('meta[name="description"]');
   if (meta && look.description) meta.content = look.description;
@@ -114,7 +121,7 @@ async function main() {
       .filter((e) => e.product && e.product.status === 'active');
 
     if (!entries.length) {
-      document.title = look.name;
+      document.title = titled(look.name);
       crumb.textContent = look.name;
       host.removeAttribute('aria-busy');
       showState(host, {
