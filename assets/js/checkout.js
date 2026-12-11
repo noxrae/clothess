@@ -9,6 +9,7 @@
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 import { sb, currentProfile, currentUser } from './sb.js';
 import { settings, coupons, payments, variants } from './db.js';
+import { normalisePhone, validPin, capField } from './field-rules.js';
 
 const bag = window.StylingBag;
 const money = bag && bag.money;
@@ -103,6 +104,7 @@ function buildAddress(host, kind) {
     input.autocomplete = (kind === 'bill' ? 'billing ' : 'shipping ') + ac;
     input.required = req;
     if (name === 'postal_code') input.inputMode = 'numeric';
+    capField(input, name);
     if (name === 'country') input.value = 'India';
     wrap.appendChild(input);
     host.appendChild(wrap);
@@ -127,13 +129,6 @@ function flag(input, text) {
 }
 
 /* ---------------- validation ---------------- */
-function normalisePhone(raw) {
-  let d = String(raw || '').replace(/\D/g, '');
-  if (d.length === 12 && d.startsWith('91')) d = d.slice(2);
-  else if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
-  return /^[6-9]\d{9}$/.test(d) ? d : null;
-}
-
 function validate() {
   let first = null;
   const check = (input, text) => {
@@ -153,7 +148,7 @@ function validate() {
     const v = input.value.trim();
     let text = '';
     if (req && !v) text = 'This field is required.';
-    else if (name === 'postal_code' && v && !/^\d{6}$/.test(v)) text = 'Please enter a 6-digit PIN code.';
+    else if (name === 'postal_code' && v && !validPin(v)) text = 'Please enter a valid 6-digit PIN code.';
     check(input, text);
   }));
 

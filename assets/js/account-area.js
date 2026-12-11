@@ -9,6 +9,7 @@ import { currentUser } from './sb.js';
 import { money } from './config.js';
 import { productCard, showState, loadSale } from './storefront.js';
 import { h } from './dom.js';
+import { normalisePhone, validPin, capField } from './field-rules.js';
 
 const $ = (id) => document.getElementById(id);
 const say = (node, text, ok = false) => {
@@ -18,14 +19,9 @@ const say = (node, text, ok = false) => {
 };
 const underline = (a) => { a.style.cssText = 'text-decoration:underline;text-underline-offset:3px'; return a; };
 
-/* Same rules as checkout.js (which cannot be imported: it runs on load).
-   Accepts +91 / 0 prefixes, returns the bare 10-digit number or null. */
-export function normalisePhone(raw) {
-  let d = String(raw || '').replace(/\D/g, '');
-  if (d.length === 12 && d.startsWith('91')) d = d.slice(2);
-  else if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
-  return /^[6-9]\d{9}$/.test(d) ? d : null;
-}
+/* Re-exported so account.html's profile panel has one import for the
+   whole account area rather than reaching past it. */
+export { normalisePhone } from './field-rules.js';
 
 /* ================= tabs ================= */
 const TABS = ['orders', 'addresses', 'wishlist', 'details'];
@@ -117,7 +113,7 @@ function validateAddress(v) {
   const e = {};
   REQUIRED.forEach((k) => { if (!v[k]) e[k] = 'This field is required.'; });
   if (v.phone && !normalisePhone(v.phone)) e.phone = 'Please enter a 10-digit mobile number.';
-  if (v.postal_code && !/^\d{6}$/.test(v.postal_code)) e.postal_code = 'Please enter a 6-digit PIN code.';
+  if (v.postal_code && !validPin(v.postal_code)) e.postal_code = 'Please enter a valid 6-digit PIN code.';
   return e;
 }
 
@@ -131,6 +127,7 @@ function addressForm(existing) {
     const input = h('input', null, null, { name, autocomplete: ac, type: 'text' });
     if (name === 'postal_code') input.inputMode = 'numeric';
     if (name === 'phone') input.inputMode = 'tel';
+    capField(input, name);
     input.value = existing?.[name] ?? (name === 'country' ? 'India' : '');
     const err = h('small', 'field__err', null, { id: `addr-${name}-err`, 'aria-live': 'polite' });
     input.setAttribute('aria-describedby', err.id);
