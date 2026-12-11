@@ -162,6 +162,23 @@ async function cartPage(browser, { entries, shipping }) {
   const errs = [];
   page.on('pageerror', (e) => errs.push(e.message));
 
+  /* bag-reconcile.js asks the shop which of the bag's variants still
+     exist, and removes the ones it does not recognise. This bag is a
+     fixture -- V_M and V_L are invented so the two sizes can be priced
+     apart -- so the shop would rightly answer that neither is real and
+     empty the bag before this test could read it.
+
+     Only reconcile's own lookup is refused, matched on the `product_id`
+     projection it alone asks for; every other variant read on the page
+     goes through untouched. A refused lookup is the one case
+     bag-reconcile treats as "unknown, change nothing", which leaves the
+     fixture intact. Reconciliation itself is covered by
+     tests/bag-reconcile.cjs, against real rows. */
+  await page.route('**/rest/v1/product_variants*', (route) => (
+    route.request().url().includes('select=product_id')
+      ? route.abort()
+      : route.continue()));
+
   /* The admin's rule, as cart.html reads it out of `settings`. */
   await page.route('**/rest/v1/settings*', (route) => route.fulfill({
     status: 200, contentType: 'application/json',

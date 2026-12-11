@@ -10,6 +10,7 @@ import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 import { sb, currentProfile, currentUser } from './sb.js';
 import { settings, coupons, payments, variants } from './db.js';
 import { normalisePhone, validPin, capField } from './field-rules.js';
+import { reconcile } from './bag-reconcile.js';
 
 const bag = window.StylingBag;
 const money = bag && bag.money;
@@ -604,6 +605,25 @@ async function onSubmit(e) {
       help.href = 'account.html#contact';
       help.className = 'co__help';
       help.textContent = 'Contact us';
+    }
+    /* "One of the pieces in your bag is no longer available" was a dead
+       end. The offending line was one the cart could not draw and so
+       did not show, which left the shopper staring at a bag that looked
+       fine and an order that would not go through, with nothing to act
+       on. Ask the shop what is still real, take out what is not, and
+       say so -- then the next press works. */
+    if (err.status === 400 && /no longer|unavailable|on sale/i.test(err.message)) {
+      const { checked, removed } = await reconcile();
+      if (checked && removed) {
+        renderSummary();
+        say(removed === 1
+          ? 'A piece in your bag is no longer sold, so we have taken it out. '
+            + 'Your total has been updated — press “Continue to payment” to carry on.'
+          : `${removed} pieces in your bag are no longer sold, so we have taken them out. `
+            + 'Your total has been updated — press “Continue to payment” to carry on.',
+        true);
+        return;
+      }
     }
     say(createError(err), true, help);
     return;

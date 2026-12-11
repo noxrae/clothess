@@ -117,20 +117,27 @@
   }
 
   /* ---------- counter ---------- */
-  /* The entries the cart would actually be able to draw.
+  /* What the header counts.
 
-     A size the admin has since deleted still sits in localStorage, and
-     counting it left the header promising "2" over a cart that said
-     the bag was empty. It is only safe to leave such an entry out once
-     the catalog is actually in: before that nothing resolves, and
-     filtering on an empty index would paint 0 on every first load and
-     then correct itself. So an unreadable catalog means count
-     everything, which is exactly the old behaviour. */
-  function countable() {
-    try { loadCatalog(); } catch (e) { return entries; }
-    if (!variantIndex) return entries;
-    return entries.filter(function (e) { return Boolean(variantIndex[e.id]); });
-  }
+     This used to count only the entries the current page could resolve
+     against its catalog, to stop a deleted size leaving the header
+     promising "2" over an empty cart. That treated the symptom: the
+     dead entry was hidden from the count and left in localStorage,
+     where it still went to the server at checkout and had the whole
+     order refused.
+
+     It also broke the ordinary case. The catalog is page-dependent --
+     the home page carries every piece, other pages carry only what
+     this browser has added before -- so a perfectly real bag counted
+     0 on a page that had not loaded those pieces, and the shopper was
+     shown an empty bag.
+
+     bag-reconcile.js now asks the server what is real and REMOVES
+     what is not, so there is nothing left to hide and the honest
+     count is the right one: what is in the bag.
+
+     Quantity, not line count: two of one size is two pieces. */
+  function countable() { return entries; }
 
   function renderCount() {
     var n = countable().reduce(function (s, e) { return s + e.quantity; }, 0);
