@@ -263,6 +263,7 @@ import {
 } from './assets/js/sb.js';
 import { settings } from './assets/js/db.js';
 import { mountMe, mountNewsletter } from './assets/js/account-area.js';
+import { safeNext } from './assets/js/safe-next.js';
 
 const $ = (id) => document.getElementById(id);
 const msg = $('msg');
@@ -415,10 +416,7 @@ let meMounted = false;
    protocol-relative value would turn this into an open redirect, which
    is how phishing links are dressed up as a real sign-in. */
 function nextDestination() {
-  const raw = new URLSearchParams(location.search).get('next');
-  if (!raw) return null;
-  if (!/^[a-z0-9._-]+\.html(\?[^#]*)?$/i.test(raw)) return null;
-  return raw;
+  return safeNext(new URLSearchParams(location.search).get('next'));
 }
 
 async function render() {

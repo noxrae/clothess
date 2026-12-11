@@ -59,12 +59,18 @@
 
 <script type="module">
 import { signIn, currentProfile, signInWithGoogle, sendPasswordReset } from '../assets/js/sb.js';
+import { safeNext } from '../assets/js/safe-next.js';
 
 const form = document.getElementById('form');
 const msg = document.getElementById('msg');
 const submit = document.getElementById('submit');
 
-const next = new URLSearchParams(location.search).get('next') || 'index.html';
+/* Vetted once, at the single point it enters the page: all three
+   location.replace() calls below read this constant, so none of them
+   can be handed a "javascript:" or off-site URL from the address bar.
+   These targets are already inside /admin/, so a bare page name is the
+   whole allow-list -- no admin/ prefix is wanted here. */
+const next = safeNext(new URLSearchParams(location.search).get('next')) || 'index.html';
 
 /* Already signed in and already an admin? Skip the form. */
 try {

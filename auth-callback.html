@@ -49,6 +49,7 @@
 
 <script type="module">
 import { sb, currentProfile } from './assets/js/sb.js';
+import { safeNext } from './assets/js/safe-next.js';
 
 const msg = document.getElementById('msg');
 const spin = document.getElementById('spin');
@@ -74,7 +75,11 @@ const oauthError = hash.get('error_description') || query.get('error_description
 if (oauthError) {
   fail(decodeURIComponent(oauthError).replace(/\+/g, ' '));
 } else {
-  const next = query.get('next') || '';
+  /* Vetted here rather than where it is used, so there is no path from
+     the address bar to location.replace() that skips the check. An
+     unacceptable value becomes null and the default destination below
+     takes over. */
+  const next = safeNext(query.get('next'), { allowAdmin: true }) || '';
 
   /* detectSessionInUrl runs on import, but it is asynchronous — wait for
      the session rather than assuming it has already landed. */
