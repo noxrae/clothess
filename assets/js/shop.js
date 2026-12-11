@@ -26,17 +26,33 @@ const params = new URLSearchParams(location.search);
 let cats = [];
 let activeSlug = params.get('category') || '';
 let search = params.get('q') || '';
-let sort = 'featured';
-let onlyStock = false;
+/* Sort and the in-stock toggle live in the address too, so that a
+   refresh, a shared link or the back button out of a product all come
+   back to the listing the shopper had arranged -- they used to reset
+   to "Featured" and lose the choice silently.
+
+   The select is the authority on which sorts exist: a value typed into
+   the address that it does not offer falls back to the default rather
+   than being handed to the sorter. */
+const SORTS = sortSel ? [...sortSel.options].map((o) => o.value) : [];
+const wanted = params.get('sort') || '';
+let sort = SORTS.includes(wanted) ? wanted : 'featured';
+let onlyStock = params.get('stock') === 'in';
 let rows = [];
 let ticket = 0;
 
 if (searchEl) searchEl.value = search;
+if (sortSel) sortSel.value = sort;
+if (stockEl) stockEl.checked = onlyStock;
 
 function syncUrl() {
   const u = new URL(location.href);
   activeSlug ? u.searchParams.set('category', activeSlug) : u.searchParams.delete('category');
   search ? u.searchParams.set('q', search) : u.searchParams.delete('q');
+  /* Only when they differ from the default, so an untouched shop keeps
+     a clean address and the canonical link stays the bare page. */
+  sort && sort !== 'featured' ? u.searchParams.set('sort', sort) : u.searchParams.delete('sort');
+  onlyStock ? u.searchParams.set('stock', 'in') : u.searchParams.delete('stock');
   history.replaceState(null, '', u);
 }
 
@@ -133,8 +149,8 @@ async function load() {
   }
 }
 
-sortSel.addEventListener('change', () => { sort = sortSel.value; render(); });
-stockEl.addEventListener('change', () => { onlyStock = stockEl.checked; render(); });
+sortSel.addEventListener('change', () => { sort = sortSel.value; syncUrl(); render(); });
+stockEl.addEventListener('change', () => { onlyStock = stockEl.checked; syncUrl(); render(); });
 /* Skip the reload when the trimmed text is unchanged (e.g. trailing space). */
 searchEl.addEventListener('input', debounce(() => {
   const next = searchEl.value.trim();

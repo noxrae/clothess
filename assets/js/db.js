@@ -78,7 +78,12 @@ export const products = {
       /* Same precedent as orders.list: strip PostgREST filter syntax so the
          search box cannot alter the .or() expression it is embedded in. */
       const safe = String(search).replace(/[,()%*\\]/g, '').trim();
-      if (safe) q = q.or(`title.ilike.%${safe}%,description.ilike.%${safe}%`);
+      /* A term made only of the characters we strip -- "%%%", "***" --
+         leaves nothing to search for. Skipping the filter would apply
+         no filter at all, which answered a search for "%%%" with the
+         entire shop. Nothing matched it, so nothing is the answer. */
+      if (!safe) return [];
+      q = q.or(`title.ilike.%${safe}%,description.ilike.%${safe}%`);
     }
 
     return unwrap(await q);
@@ -321,7 +326,10 @@ export const orders = {
       /* Strip the characters PostgREST treats as syntax in an .or() filter,
          so a search box cannot alter the query it is embedded in. */
       const safe = String(search).replace(/[,()%*\\]/g, '').trim();
-      if (safe) q = q.or(`order_number.ilike.%${safe}%,email.ilike.%${safe}%`);
+      /* As in products.list: a term that is entirely stripped must
+         match nothing, not everything. */
+      if (!safe) { const empty = []; empty.totalCount = 0; return empty; }
+      q = q.or(`order_number.ilike.%${safe}%,email.ilike.%${safe}%`);
     }
     const { data, error, count } = await q;
     if (error) throw error;
