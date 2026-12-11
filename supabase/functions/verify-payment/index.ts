@@ -17,6 +17,7 @@
    trusted with key_secret.
 ------------------------------------------------------------------- */
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.47.10';
+import { settle } from '../_shared/razorpay.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -49,10 +50,11 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
 
+  const KEY_ID = Deno.env.get('RAZORPAY_KEY_ID');
   const KEY_SECRET = Deno.env.get('RAZORPAY_KEY_SECRET');
   const URL_ = Deno.env.get('SUPABASE_URL')!;
   const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-  if (!KEY_SECRET) return json({ error: 'Payments are not configured yet.' }, 503);
+  if (!KEY_ID || !KEY_SECRET) return json({ error: 'Payments are not configured yet.' }, 503);
 
   let body: any;
   try { body = await req.json(); } catch { return json({ error: 'Invalid JSON body.' }, 400); }
@@ -89,13 +91,75 @@ Deno.serve(async (req) => {
     return json({ error: 'That payment does not belong to this order.' }, 400);
   }
 
+  /* ---- the money must actually have been taken ----
+
+     A valid signature proves the callback is genuine. It says nothing
+     about whether the payment was CAPTURED, and an authorised-only
+     payment is released back to the customer after about five days.
+     Confirming on the signature alone therefore shipped goods against
+     money that was never collected whenever capture did not happen --
+     which is what the dashboard's "Automatic capture" setting switched
+     off produces, silently.
+
+     So the gateway is asked. settle() reads the payment, checks it
+     against what the DATABASE says is owed, captures it if Razorpay
+     left it authorised, and refuses anything it cannot turn into money
+     in hand. */
+  const { data: ord } = await admin
+    .from('orders').select('grand_total, currency').eq('id', order_id).maybeSingle();
+  if (!ord) {
+    console.error('Order vanished between creation and verification', order_id);
+    return json({ error: 'That order could not be found.' }, 400);
+  }
+  const owedPaise = Math.round(Number(ord.grand_total) * 100);
+  const currency = ord.currency || 'INR';
+
+  let settled;
+  try {
+    settled = await settle(KEY_ID, KEY_SECRET, razorpay_payment_id,
+                           razorpay_order_id, owedPaise, currency);
+  } catch (e) {
+    /* Razorpay could not be read. The signature was good, so the
+       customer has very likely paid -- saying otherwise would make
+       them pay twice. Leave the order pending and say we are still
+       confirming: the payment.captured webhook finishes the job
+       without the browser. */
+    console.error('Could not reach Razorpay to confirm capture', e);
+    return json({ error: 'Payment taken. We are still confirming your order.' }, 503);
+  }
+
+  if (!settled.ok) {
+    console.error('Refusing to confirm an uncaptured payment', settled);
+    if (settled.reason === 'failed') {
+      await admin.rpc('fail_order', { p_order_id: order_id, p_reason: settled.detail });
+      /* `not_paid` matters. The browser's default reading of any failure
+         here is "paid, but not yet confirmed" -- which was sound only
+         while the widget's success handler was taken to mean the money
+         was taken. It does not, so the one case where the gateway says
+         outright that it failed has to say so, or the shopper is told
+         their payment went through when it did not. */
+      return json({
+        error: 'That payment did not go through. Nothing has been charged.',
+        not_paid: true
+      }, 400);
+    }
+    /* Authorised but not capturable, or the figures do not agree. The
+       money may be held, so this must never read as "payment failed":
+       it is a confirmation problem for a human to look at. */
+    await admin.from('order_events').insert({
+      order_id, status: 'pending',
+      note: `Payment ${razorpay_payment_id} not confirmed: ${settled.detail}`
+    });
+    return json({ error: 'Payment taken. We are still confirming your order.' }, 503);
+  }
+
   /* ---- confirm: mark paid, decrement stock, redeem coupon, all in one txn ---- */
   const { data, error } = await admin.rpc('confirm_order_payment', {
     p_order_id: order_id,
     p_provider_payment_id: razorpay_payment_id,
     p_provider_order_id: razorpay_order_id,
-    p_method: body.method ?? null,
-    p_raw: body.raw ?? null
+    p_method: settled.payment.method ?? null,
+    p_raw: settled.payment as unknown as Record<string, unknown>
   });
 
   if (error) {

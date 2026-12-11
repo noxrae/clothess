@@ -19,6 +19,7 @@
    twice with no double stock decrement.
 ------------------------------------------------------------------- */
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.47.10';
+import { settle } from '../_shared/razorpay.ts';
 
 async function hmacHex(secret: string, message: string) {
   const key = await crypto.subtle.importKey(
@@ -40,6 +41,8 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return new Response('Method not allowed', { status: 405 });
 
   const SECRET = Deno.env.get('RAZORPAY_WEBHOOK_SECRET');
+  const KEY_ID = Deno.env.get('RAZORPAY_KEY_ID');
+  const KEY_SECRET = Deno.env.get('RAZORPAY_KEY_SECRET');
   const URL_ = Deno.env.get('SUPABASE_URL')!;
   const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
   if (!SECRET) return new Response('Webhook not configured', { status: 503 });
@@ -83,6 +86,15 @@ Deno.serve(async (req) => {
 
   try {
     switch (event.event) {
+      /* `authorized` is here as well as `captured` because they are the
+         same job seen at different moments. If the dashboard's automatic
+         capture is off -- or the shopper closed the tab before the
+         browser could confirm -- the gateway stops at authorized and no
+         payment.captured ever arrives. The money is then released back
+         after about five days and the order sits pending forever.
+         settle() takes the money in that case, so the outcome does not
+         depend on a dashboard toggle nobody can see from here. */
+      case 'payment.authorized':
       case 'payment.captured': {
         const rzpOrderId = payload.order_id;
         if (!rzpOrderId) break;
@@ -95,12 +107,54 @@ Deno.serve(async (req) => {
           break;
         }
 
+        if (!KEY_ID || !KEY_SECRET) {
+          console.error('Razorpay API keys missing; cannot confirm capture');
+          return new Response('Not configured', { status: 503 });
+        }
+
+        /* Priced from the database, never from the event. */
+        const { data: ord } = await admin
+          .from('orders').select('grand_total, currency')
+          .eq('id', pay.order_id).maybeSingle();
+        if (!ord) { console.error('Webhook for a missing order', pay.order_id); break; }
+        const owedPaise = Math.round(Number(ord.grand_total) * 100);
+        const currency = ord.currency || 'INR';
+
+        let settled;
+        try {
+          settled = await settle(KEY_ID, KEY_SECRET, payload.id,
+                                 rzpOrderId, owedPaise, currency);
+        } catch (e) {
+          /* Razorpay unreadable. A 500 asks for the retry this deserves --
+             but the event row is already written, and the duplicate guard
+             would swallow the retry, so take it back out first. */
+          console.error('Could not reach Razorpay from the webhook', e);
+          await admin.from('webhook_events').delete()
+            .eq('provider', 'razorpay').eq('event_id', eventId);
+          return new Response('Upstream unavailable', { status: 500 });
+        }
+
+        if (!settled.ok) {
+          console.error('Webhook refused to confirm', settled);
+          if (settled.reason === 'failed') {
+            await admin.rpc('fail_order', {
+              p_order_id: pay.order_id, p_reason: settled.detail
+            });
+          } else {
+            await admin.from('order_events').insert({
+              order_id: pay.order_id, status: 'pending',
+              note: `Payment ${payload.id} not confirmed: ${settled.detail}`
+            });
+          }
+          break;
+        }
+
         const { data: confirmed, error } = await admin.rpc('confirm_order_payment', {
           p_order_id: pay.order_id,
-          p_provider_payment_id: payload.id,
+          p_provider_payment_id: settled.payment.id,
           p_provider_order_id: rzpOrderId,
-          p_method: payload.method ?? null,
-          p_raw: payload
+          p_method: settled.payment.method ?? null,
+          p_raw: settled.payment as unknown as Record<string, unknown>
         });
         /* P0002 = sold out in the gap. Leave it pending and alert; a human
            must refund. Swallowing it would hide a real customer problem. */

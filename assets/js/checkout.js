@@ -492,10 +492,32 @@ async function verify(order, resp) {
   try {
     await post('verify-payment', body);
   } catch (err) {
-    /* The widget's success handler only fires once the bank has taken the
-       money, so ANY failure here is a confirmation problem, not a payment
-       problem. We must never suggest the payment failed or the customer will
-       pay twice. This covers network drops, 5xx and signature rejections. */
+    /* The default reading is that the money HAS been taken and only the
+       confirmation is in doubt: network drops, 5xx, a gateway we could
+       not re-read. Suggesting failure there makes the customer pay
+       twice, so it must not be the guess.
+
+       The exception is the gateway telling us plainly that the payment
+       failed, which the server marks `not_paid`. That used to be
+       impossible to distinguish -- the old reasoning was that the
+       widget's success handler only fires once the bank has the money,
+       and that turns out not to be true of an authorised-but-uncaptured
+       payment. Telling that shopper "your payment went through" would
+       be a plain lie. */
+    if (err.data && err.data.not_paid) {
+      verifying = false;
+      /* The server has just marked this order failed, so it must not be
+         reopened -- `pending` is what the button would otherwise reuse,
+         and paying into a cancelled order confirms nothing. Dropping it
+         sends the next press back through create-order for a fresh one,
+         and re-prices the bag on the way, which is right if the delay
+         changed what is in stock. */
+      pending = null;
+      fields.disabled = false;
+      setBusy(false);
+      say(`${err.message} Please check your details and press “Pay securely” to try again.`, true);
+      return;
+    }
     postPaymentFailure(order, body, err);
     return;
   }

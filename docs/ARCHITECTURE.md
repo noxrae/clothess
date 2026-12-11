@@ -224,12 +224,25 @@ Browser                    Edge Function              Razorpay
    │◄──  order_number ────────────┤                       │
 ```
 
-Plus `POST /razorpay-webhook` for `payment.captured`, `payment.failed` and
-`refund.processed` — deduplicated through `webhook_events.event_id`, so the
-order completes even if the customer closes the tab mid-redirect.
+Plus `POST /razorpay-webhook` for `payment.authorized`, `payment.captured`,
+`payment.failed`, `refund.created` and `refund.processed` — deduplicated
+through `webhook_events.event_id`, so the order completes even if the customer
+closes the tab mid-redirect.
+
+`payment.authorized` is subscribed as well as `payment.captured` because they
+are the same job seen at different moments. With the dashboard's automatic
+capture switched off the gateway stops at *authorized*, no `payment.captured`
+ever arrives, and the money is released back to the customer after about five
+days. The webhook captures it instead, so the outcome does not depend on a
+dashboard setting this code cannot see. **Add this event in the Razorpay
+dashboard** — the function handles it, but Razorpay only sends what you
+subscribe to.
 
 **Rules enforced server-side:** amount always recomputed from the DB; stock
-decremented only on *verified* payment; one order per `razorpay_order_id`.
+decremented only on *verified* payment; one order per `razorpay_order_id`;
+and an order is marked paid only once Razorpay's own record of the payment
+says `captured` for at least the amount owed — a valid signature proves the
+callback is genuine, not that the money was taken.
 
 ---
 
