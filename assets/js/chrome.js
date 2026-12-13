@@ -23,6 +23,21 @@
     var h = el('header', 'site-header shopify-section-group-header-group');
 
     var brand = el('a', 'brand', { href: 'index.html', 'aria-label': S.brand.name + ' home' });
+
+    /* The monogram, beside the wordmark rather than instead of it. The
+       drawn lockup stacks the mark above the letters and is close to
+       square, which in an 88px bar would leave the word too small to
+       read; set side by side, each stays the size it wants to be.
+
+       alt is empty on purpose -- the anchor already carries the name
+       for a screen reader, and labelling the picture too would read
+       the brand out twice. */
+    var logo = el('img', 'brand-logo', {
+      src: 'assets/brand/purestance-monogram.png',
+      alt: '', width: '303', height: '360', decoding: 'async'
+    });
+    brand.appendChild(logo);
+
     var mark = el('span', 'brand-mark');
     mark.textContent = S.brand.name;
     /* A custom property, not an inline letter-spacing: inline styles

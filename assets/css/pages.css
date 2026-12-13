@@ -15,8 +15,45 @@
 .brand-mark--lg { font-size: 26px; }
 .site-header .brand { align-items: center; }
 
+/* The drawn monogram, standing to the left of the wordmark.
+
+   runway.css already sets `.site-header .brand img` to 68x24 -- a
+   landscape slot from the theme this shell came from. The monogram is
+   taller than it is wide, so it gets its own class and its own size
+   rather than being squeezed into that box; three class names beat
+   two-plus-a-tag, so this wins without !important.
+
+   Height is what is set and width follows, so the mark keeps its own
+   proportions whatever the artwork is replaced with later. */
+.site-header .brand .brand-logo {
+  width: auto;
+  height: 36px;
+  object-fit: contain;
+  display: block;
+  margin-right: 12px;
+  flex: none;
+}
+
+/* The campaign theme paints the header near-black, and a #151413 mark
+   on it is a mark nobody can see. Inverted it lands on #eaebec, which
+   is the same ink the nav and the wordmark wear there. */
+.theme-doom .site-header .brand .brand-logo { filter: invert(1); }
+
+/* On a phone the two cannot both have their way. The header is a nowrap
+   flex row -- wordmark, nav, search, bag -- and at 390px it was already
+   using every pixel it had; adding a 28px picture and its margin pushed
+   the page 26px sideways, which is the exact bug the 379px block below
+   was written to fix.
+
+   So below 750px the monogram speaks for the brand on its own and the
+   spelt-out wordmark steps aside. It is the more recognisable of the
+   two at that size, and the header comes out NARROWER than it was
+   before the logo existed rather than wider. The footer keeps its
+   wordmark, so the name is still written on every page. */
 @media (max-width: 749px) {
   .brand-mark { font-size: 16px; }
+  .site-header .brand-mark { display: none; }
+  .site-header .brand .brand-logo { height: 30px; margin-right: 0; }
   .site-header nav a.hide-phone { display: none; }
 }
 
@@ -34,6 +71,7 @@
 @media (max-width: 379px) {
   .brand-mark { font-size: 13px; letter-spacing: .12em; }
   .brand-mark--lg { font-size: 21px; }
+  .site-header .brand .brand-logo { height: 26px; }
 
   .site-header { padding: 0 14px; gap: 10px; }
   .site-header nav { gap: 12px; }
